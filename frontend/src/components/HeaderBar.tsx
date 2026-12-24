@@ -11,7 +11,9 @@ import {
 
 import type { ThemeMode } from "../hooks/useTheme";
 import type { ExportFormat, HealthResponse } from "../types/rat";
+import type { WorkspaceInfo } from "../types/workspaces";
 import { StatusBadge } from "./StatusBadge";
+import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 export type WorkspaceTab = "rat" | "shadow" | "incidents" | "dsar";
 
@@ -21,6 +23,12 @@ interface HeaderBarProps {
   theme: ThemeMode;
   activeTab: WorkspaceTab;
   exportingFormat: ExportFormat | null;
+  activeWorkspace: string;
+  workspaces: WorkspaceInfo[];
+  onSwitchWorkspace: (name: string) => Promise<void>;
+  onCreateWorkspace: (name: string) => Promise<void>;
+  onDownloadWorkspaceBackup: (name: string) => Promise<void>;
+  onRestoreWorkspaceBackup: (name: string, file: File) => Promise<void>;
   onTabChange: (tab: WorkspaceTab) => void;
   onToggleTheme: () => void;
   onCreateNew: () => void;
@@ -41,6 +49,12 @@ export function HeaderBar({
   theme,
   activeTab,
   exportingFormat,
+  activeWorkspace,
+  workspaces,
+  onSwitchWorkspace,
+  onCreateWorkspace,
+  onDownloadWorkspaceBackup,
+  onRestoreWorkspaceBackup,
   onTabChange,
   onToggleTheme,
   onCreateNew,
@@ -60,17 +74,15 @@ export function HeaderBar({
               <h1 className="font-heading text-lg font-bold tracking-tight whitespace-nowrap text-[var(--text-primary)]">
                 DPO Ops Hub
               </h1>
-              {connected ? (
-                <StatusBadge tone="ok">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--ok)]" aria-hidden="true" />
-                  {health?.demo_mode ? "Modo Demo" : "Local-First"}
-                </StatusBadge>
-              ) : (
-                <StatusBadge tone="critical">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--critical)]" aria-hidden="true" />
-                  Desconectado
-                </StatusBadge>
-              )}
+              <WorkspaceSwitcher
+                connected={connected}
+                activeWorkspace={activeWorkspace}
+                workspaces={workspaces}
+                onSwitch={onSwitchWorkspace}
+                onCreate={onCreateWorkspace}
+                onDownloadBackup={onDownloadWorkspaceBackup}
+                onRestoreBackup={onRestoreWorkspaceBackup}
+              />
               {connected && health && !health.telemetry_enabled && (
                 <StatusBadge tone="neutral">Telemetría: Off</StatusBadge>
               )}

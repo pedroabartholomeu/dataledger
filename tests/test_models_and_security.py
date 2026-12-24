@@ -81,3 +81,59 @@ def test_log_sanitizer_redacts_spanish_pii():
     clean = sanitize_log_text(raw)
     for secret in ["12345678Z", "X1234567L", "test@demo.es", "612 345 678", "ES9121000418450200051332"]:
         assert secret not in clean
+
+
+def test_dsar_draft_response_uses_local_ollama_when_enabled_and_falls_back(monkeypatch, tmp_path):
+    import httpx
+    from fastapi.testclient import TestClient
+
+    from backend.core.ai_client import LocalAIClient
+    from backend.core.config import settings
+    from backend.core.workspaces import WorkspaceManager, get_workspace_manager
+    from backend.main import app
+
+    manager = WorkspaceManager(base_dir=tmp_path / "ws", legacy_demo_db=tmp_path / "none.db")
+    app.dependency_overrides[get_workspace_manager] = lambda: manager
+    try:
+        with TestClient(app) as client:
+            payload = {
+                "request_id": "DSAR-LLM-1",
+                "requester_ref": "TIT-2026-0999",
+                "right_type": "access",
+                "department_assigned": "IT",
+                "channel": "web_form",
+                "received_at": "2026-12-01",
+                "identity_status": "verified",
+                "identity_verified_at": "2026-12-02",
+                "status": "in_progress",
+                "extended": False,
+                "linked_rat_ids": [],
+                "lodge_lock_art32_lopdgdd": False,
+                "summary_note": "Prueba fallback Ollama local.",
+            }
+            assert client.post("/api/v1/dsar/requests", json=payload).status_code == 200
+
+            monkeypatch.setattr(settings, "ollama_enabled", True)
+
+            async def _ok_avail(self):
+                return True
+
+            async def _ok_gen(self, system_prompt: str, user_prompt: str) -> str:
+                return "BORRADOR OLLAMA LOCAL VERIFICADO"
+
+            monkeypatch.setattr(LocalAIClient, "is_available", _ok_avail)
+            monkeypatch.setattr(LocalAIClient, "generate_draft", _ok_gen)
+            ok_resp = client.post("/api/v1/dsar/requests/DSAR-LLM-1/draft-response")
+            assert ok_resp.status_code == 200
+            assert ok_resp.json()["source"] == "local_ollama"
+            assert "OLLAMA LOCAL" in ok_resp.json()["draft"]
+
+            async def _fail_gen(self, system_prompt: str, user_prompt: str) -> str:
+                raise httpx.ConnectError("offline")
+
+            monkeypatch.setattr(LocalAIClient, "generate_draft", _fail_gen)
+            fb_resp = client.post("/api/v1/dsar/requests/DSAR-LLM-1/draft-response")
+            assert fb_resp.status_code == 200
+            assert fb_resp.json()["source"] == "deterministic_fallback"
+    finally:
+        app.dependency_overrides.clear()

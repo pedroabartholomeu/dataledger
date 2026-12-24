@@ -12,6 +12,7 @@ from backend.core.exporters import (
     export_to_json_str,
 )
 from backend.core.logging_config import get_logger
+from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.incidents.models import IncidentDecisionRecord, SecurityIncidentTicket
 from backend.modules.incidents.repository import IncidentRepository, SQLiteIncidentRepository
 from backend.modules.incidents.risk import compute_enisa_risk
@@ -28,8 +29,10 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/api/v1/incidents", tags=["Triaje SOC ↔ DPO (RGPD + NIS2)"])
 
 
-def get_incident_repository() -> IncidentRepository:
-    repo = SQLiteIncidentRepository()
+def get_incident_repository(
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+) -> IncidentRepository:
+    repo = SQLiteIncidentRepository(database_url=manager.get_active_database_url())
     repo.init_schema()
     return repo
 

@@ -17,6 +17,13 @@ import {
   upsertActivity,
 } from "./api/ratClient";
 import { listScans } from "./api/shadowClient";
+import {
+  activateWorkspace,
+  createWorkspace,
+  downloadWorkspaceBackup,
+  listWorkspaces,
+  restoreWorkspaceBackup,
+} from "./api/workspacesClient";
 import { ActivitiesTable } from "./components/ActivitiesTable";
 import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
 import { ActivityFormModal } from "./components/ActivityFormModal";
@@ -41,6 +48,7 @@ import type {
   TreatmentActivity,
 } from "./types/rat";
 import type { ShadowDataScanRecord } from "./types/shadow";
+import type { WorkspaceInfo } from "./types/workspaces";
 import { computeRatKpis, filterActivities, type ActivityFilters } from "./utils/metrics";
 import { buildRatDraftFromScan } from "./utils/shadowMetrics";
 
@@ -55,6 +63,8 @@ export default function App() {
   const [incidents, setIncidents] = useState<EvaluatedIncident[]>([]);
   const [dsarRequests, setDsarRequests] = useState<EvaluatedDSAR[]>([]);
   const [analytics, setAnalytics] = useState<PrivacyOpsExecutiveKPIs | null>(null);
+  const [activeWorkspace, setActiveWorkspace] = useState("demo");
+  const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [rulesVersion, setRulesVersion] = useState("1.0.0");
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -98,6 +108,7 @@ export default function App() {
         incidentsRes,
         dsarRes,
         analyticsRes,
+        workspacesRes,
       ] = await Promise.all([
         getHealth(),
         getControls(),
@@ -106,6 +117,7 @@ export default function App() {
         listIncidents(),
         listDsarRequests(),
         getPrivacyOpsAnalytics(),
+        listWorkspaces(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
@@ -114,6 +126,8 @@ export default function App() {
       setIncidents(incidentsRes.data);
       setDsarRequests(dsarRes.data);
       setAnalytics(analyticsRes.data);
+      setActiveWorkspace(workspacesRes.active_workspace);
+      setWorkspaces(workspacesRes.workspaces);
       setRulesVersion(activitiesRes.rules_version);
     } catch {
       setHealth(null);
@@ -206,6 +220,40 @@ export default function App() {
     setFormOpen(true);
   };
 
+  const resetDrawers = () => {
+    setSelectedActivityId(null);
+    setSelectedScan(null);
+    setSelectedIncidentId(null);
+    setSelectedDsarId(null);
+  };
+
+  const handleSwitchWorkspace = async (name: string) => {
+    await activateWorkspace(name);
+    resetDrawers();
+    await loadWorkspace();
+    showNotice(`Workspace "${name}" activado.`);
+  };
+
+  const handleCreateWorkspace = async (name: string) => {
+    await createWorkspace(name);
+    await activateWorkspace(name);
+    resetDrawers();
+    await loadWorkspace();
+    showNotice(`Workspace "${name}" creado y activado.`);
+  };
+
+  const handleDownloadWorkspaceBackup = async (name: string) => {
+    await downloadWorkspaceBackup(name);
+    showNotice(`Backup SQLite de "${name}" descargado.`);
+  };
+
+  const handleRestoreWorkspaceBackup = async (name: string, file: File) => {
+    await restoreWorkspaceBackup(name, file);
+    resetDrawers();
+    await loadWorkspace();
+    showNotice(`Backup restaurado correctamente en "${name}".`);
+  };
+
   const connected = health !== null && connectionError === null;
 
   return (
@@ -216,6 +264,12 @@ export default function App() {
         theme={theme}
         activeTab={activeTab}
         exportingFormat={exportingFormat}
+        activeWorkspace={activeWorkspace}
+        workspaces={workspaces}
+        onSwitchWorkspace={handleSwitchWorkspace}
+        onCreateWorkspace={handleCreateWorkspace}
+        onDownloadWorkspaceBackup={handleDownloadWorkspaceBackup}
+        onRestoreWorkspaceBackup={handleRestoreWorkspaceBackup}
         onTabChange={setActiveTab}
         onToggleTheme={toggleTheme}
         onCreateNew={() => {

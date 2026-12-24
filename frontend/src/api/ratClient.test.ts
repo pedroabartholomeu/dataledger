@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, listActivities, parseApiErrorDetail, upsertActivity } from "./ratClient";
+import {
+  ApiError,
+  listActivities,
+  parseApiErrorDetail,
+  resolveApiBaseUrl,
+  upsertActivity,
+} from "./ratClient";
 import { computeRatKpis, filterActivities } from "../utils/metrics";
 import type { EvaluatedActivity, TreatmentActivity } from "../types/rat";
 
@@ -53,6 +59,16 @@ describe("parseApiErrorDetail", () => {
   it("handles string detail and unknown payloads cleanly", () => {
     expect(parseApiErrorDetail({ detail: "No encontrada" }).message).toBe("No encontrada");
     expect(parseApiErrorDetail(null).message).toBe("Error inesperado al comunicar con la API.");
+  });
+});
+
+describe("resolveApiBaseUrl", () => {
+  it("uses relative path in production build and loopback in dev", () => {
+    expect(resolveApiBaseUrl({ PROD: true })).toBe("");
+    expect(resolveApiBaseUrl({ PROD: false })).toBe("http://127.0.0.1:8000");
+    expect(resolveApiBaseUrl({ PROD: true, VITE_API_BASE_URL: "http://127.0.0.1:9000/" })).toBe(
+      "http://127.0.0.1:9000",
+    );
   });
 });
 

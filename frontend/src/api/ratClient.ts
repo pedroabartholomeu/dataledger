@@ -10,10 +10,17 @@ import type {
   UpsertResponse,
 } from "../types/rat";
 
-export const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL ?? "http://127.0.0.1:8000").replace(
-  /\/$/,
-  "",
-);
+export function resolveApiBaseUrl(env?: {
+  VITE_API_BASE_URL?: string;
+  PROD?: boolean;
+}): string {
+  if (env?.VITE_API_BASE_URL !== undefined) {
+    return env.VITE_API_BASE_URL.replace(/\/$/, "");
+  }
+  return env?.PROD ? "" : "http://127.0.0.1:8000";
+}
+
+export const API_BASE_URL = resolveApiBaseUrl(import.meta.env);
 
 export class ApiError extends Error {
   status: number;

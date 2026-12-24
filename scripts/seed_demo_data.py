@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from backend.core.workspaces import DEFAULT_WORKSPACE, WorkspaceManager
 from backend.modules.dsar_ops.models import DSARRequest
 from backend.modules.dsar_ops.repository import SQLiteDSARRepository
 from backend.modules.dsar_ops.rules import evaluate_dsar_request
@@ -16,11 +17,13 @@ def main():
     sample_file = Path("sample_data/demo_company_profile.json")
     data = json.loads(sample_file.read_text(encoding="utf-8"))
 
-    rat_repo = SQLiteRATRepository()
+    manager = WorkspaceManager()
+    demo_db_url = manager.get_workspace_database_url(DEFAULT_WORKSPACE)
+    rat_repo = SQLiteRATRepository(database_url=demo_db_url)
     rat_repo.init_schema()
     rat_activities: list[TreatmentActivity] = []
 
-    print(f"Cargando Modo Demo para: {data['company']['name']}")
+    print(f"Cargando Modo Demo en workspace '{DEFAULT_WORKSPACE}' para: {data['company']['name']}")
     for item in data["rat_activities"]:
         activity = TreatmentActivity.model_validate(item)
         rat_repo.upsert(activity)
@@ -31,7 +34,7 @@ def main():
     incidents_file = Path("sample_data/demo_incidents.json")
     if incidents_file.exists():
         inc_data = json.loads(incidents_file.read_text(encoding="utf-8"))
-        inc_repo = SQLiteIncidentRepository()
+        inc_repo = SQLiteIncidentRepository(database_url=demo_db_url)
         inc_repo.init_schema()
         print("Cargando tickets demo SOC ↔ DPO:")
         for item in inc_data["incidents"]:
@@ -43,7 +46,7 @@ def main():
     dsar_file = Path("sample_data/demo_dsar.json")
     if dsar_file.exists():
         dsar_data = json.loads(dsar_file.read_text(encoding="utf-8"))
-        dsar_repo = SQLiteDSARRepository()
+        dsar_repo = SQLiteDSARRepository(database_url=demo_db_url)
         dsar_repo.init_schema()
         print("Cargando solicitudes demo DSAR (ARSOPOL):")
         for item in dsar_data["dsar_requests"]:

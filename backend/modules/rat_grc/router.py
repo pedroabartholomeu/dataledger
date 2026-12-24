@@ -9,6 +9,7 @@ from backend.core.exporters import (
     export_to_json_str,
 )
 from backend.core.legal_catalog import TECHNICAL_CONTROLS_CATALOG
+from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.rat_grc.models import DPOReviewRecord, TreatmentActivity
 from backend.modules.rat_grc.repository import RATRepository, SQLiteRATRepository
 from backend.modules.rat_grc.rules import RULES_VERSION, evaluate_treatment_compliance
@@ -16,8 +17,10 @@ from backend.modules.rat_grc.rules import RULES_VERSION, evaluate_treatment_comp
 router = APIRouter(prefix="/api/v1/rat", tags=["RAT & Controles Art. 32"])
 
 
-def get_rat_repository() -> RATRepository:
-    repo = SQLiteRATRepository()
+def get_rat_repository(
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+) -> RATRepository:
+    repo = SQLiteRATRepository(database_url=manager.get_active_database_url())
     repo.init_schema()
     return repo
 

@@ -108,6 +108,7 @@ export interface ActivityAuditDetail {
 export interface HealthResponse {
   status: string;
   app: string;
+  active_workspace?: string;
   demo_mode: boolean;
   telemetry_enabled: boolean;
 }

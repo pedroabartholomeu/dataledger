@@ -15,6 +15,17 @@ Plataforma modular *local-first* que une la operativa diaria de una Oficina de P
 
 ## Inicio rápido en local
 
+### Opción A — Modo aplicación única (1 clic, Windows)
+```powershell
+.\start_dpo_hub.ps1
+```
+Compila `frontend/dist/` si falta, precarga el workspace `demo` (`data/workspaces/demo.db`), arranca FastAPI solo en loopback `http://127.0.0.1:8000` y abre la aplicación en ventana independiente (Edge/Chrome `--app=`). Pulsa `Ctrl+C` en la consola para detener el servidor limpiamente.
+
+### Workspaces aislados y Backups SQLite
+- Cada cliente dispone de su propia base de datos SQLite en `data/workspaces/<slug>.db` (excluido de Git en `.gitignore`).
+- Desde el selector de workspace del encabezado puedes cambiar de cliente, crear uno nuevo, descargar un backup consistente `.db` o restaurarlo (validando integridad y esquema).
+
+### Opción B — Modo desarrollo (dos terminales)
 ```bash
 # 1. Crear entorno virtual e instalar dependencias
 python -m venv .venv

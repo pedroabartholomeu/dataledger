@@ -1,26 +1,25 @@
 # PROJECT_STATUS.md — DPO Ops Hub
 
 ## Fase actual
-- **Estado:** **Release `v4.0.0` completada en `main`** (4 fases MVP cerradas, verificadas y etiquetadas).
-- **Versión:** `4.0.0` (`pyproject.toml`, `backend/main.py`, `frontend/package.json`).
+- **Estado:** **Release `v4.1.0` completada en `main`** (MVP 4 fases + modo app única 1 clic + Workspaces aislados + backup/restore SQLite).
+- **Versión:** `4.1.0` (`pyproject.toml`, `backend/main.py`, `frontend/package.json`).
 
 ## Último checkpoint válido
-- `2026-12-24` — Cierre Release `v4.0.0` (Fase 4 — DSAR ARSOPOL + Analítica Privacy Ops):
-  - Backend: `pytest -q` → **72 passed, 1 warning**, `ruff check .` → **All checks passed!**
-  - E2E 4 fases sobre SQLite temporal: `E2E_V4_OK` (`RAT=3`, `Shadow=1`, `Incidents=3`, `DSAR=4`, `overdue=1`, `Marketing` cuello de botella, exportaciones `CSV`/`MD`/`JSON` y borrador determinista OK).
-  - Frontend: `npm test` → **4 archivos, 20 passed**, `npm run typecheck` → **0 errores**, `npm run build` → **OK**, `npm audit` → **found 0 vulnerabilities**.
+- `2026-12-24` — Cierre Release `v4.1.0`:
+  - Higiene previa: tag `v4.0.1` en `0a4263b` y limpieza de 3 ramas locales mergeadas.
+  - Backend: `pytest -q` → **80 passed, 1 warning**, `ruff check .` → **All checks passed!**.
+  - Frontend: `npm test` → **5 archivos, 25 passed**, `npm run typecheck` → **0 errores**, `npm run build` → **OK**, `npm audit` → **found 0 vulnerabilities**.
+  - Ollama local: `scripts/setup_local_ai.py` comprobado (`127.0.0.1:11434` no activo en esta máquina); fallback determinista y ruta loopback verificados con test mockeado.
+  - Revisión visual `1280×800` sobre `http://127.0.0.1:8000` (same-origin): **PASS** (`header` `1280×69` px en 1 sola fila, 0 errores consola/red, popover `WorkspaceSwitcher`, etiquetas ES y `nowrap` en SOC, borrador DSAR en español).
 
 ## Tareas completadas
-- [x] **Fase 1 (`v1.0.0`):** RAT Vivo + Mapeo de Controles Art. 32 (ISO 27001 / ENS).
-- [x] **Fase 2 (`v2.0.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT).
-- [x] **Fase 3 (`v3.0.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD).
-- [x] **Fase 4 (`v4.0.0`):** Gestor DSAR (ARSOPOL) + Analítica Privacy Ops (KPIs transversales de 4 fases y cuellos de botella por departamento).
-  - Bloque 1 Backend TDD (`a39bf62`).
-  - Bloque 2 Frontend `DSAR & KPIs` (`45015db`).
-  - Bloque 3 Cierre release `v4.0.0`, merge a `main` y tag `v4.0.0`.
+- [x] **Fases 1–4 (`v1.0.0`–`v4.0.1`):** cerradas y etiquetadas en `main`.
+- [x] **`v4.1.0` — Bloque 1:** `mount_spa` en `backend/main.py`, API relativa en producción y `start_dpo_hub.ps1` (`f8f393e`).
+- [x] **`v4.1.0` — Bloque 2:** `WorkspaceManager`, API `/api/v1/workspaces`, `WorkspaceSwitcher.tsx` y tests TDD (`a2339c8`).
+- [x] **`v4.1.0` — Bloque 3:** Verificación Ollama (`setup_local_ai.py`), bump `4.1.0`, docs y preparación de merge/tag `v4.1.0`.
 
 ## Tareas pendientes
-- Ninguna dentro del alcance del MVP de 4 fases.
+- Ninguna dentro del alcance de `v4.1.0`.
 
 ## Próxima acción exacta
-Proyecto en estado estable `v4.0.0` en `main`. Listo para evolución post-`v4.0` (ej. pruebas visuales en navegador, integración opcional con Ollama local o empaquetado de despliegue local).
+Proyecto estable en `main` (`v4.1.0`). Opcional: arrancar `.\start_dpo_hub.ps1` para uso diario o activar Ollama local (`OLLAMA_ENABLED=true` en `.env`) cuando se instale en el equipo.
