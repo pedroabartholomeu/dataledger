@@ -211,3 +211,125 @@ def export_rat_to_markdown(
 
     lines.append("")
     return "\n".join(lines)
+
+
+SHADOW_CSV_HEADERS = [
+    "scan_id",
+    "filename_sanitized",
+    "file_format",
+    "sheet_name",
+    "column_name",
+    "detected_pii_types",
+    "inferred_rat_category",
+    "detection_method",
+    "match_ratio",
+    "sample_hits_count",
+    "is_special_category_art9",
+    "confidence",
+    "rules_version",
+]
+
+
+def export_shadow_scan_to_csv(record: dict[str, Any]) -> str:
+    """Exporta hallazgos agregados de Shadow Data (sin PII cruda) en CSV UTF-8 con BOM."""
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=SHADOW_CSV_HEADERS, lineterminator="\n")
+    writer.writeheader()
+
+    for col in record.get("column_findings", []):
+        row = {
+            "scan_id": record.get("scan_id", ""),
+            "filename_sanitized": record.get("filename_sanitized", ""),
+            "file_format": record.get("file_format", ""),
+            "sheet_name": col.get("sheet_name", ""),
+            "column_name": col.get("column_name", ""),
+            "detected_pii_types": col.get("detected_pii_types", []),
+            "inferred_rat_category": col.get("inferred_rat_category", ""),
+            "detection_method": col.get("detection_method", ""),
+            "match_ratio": col.get("match_ratio", 0.0),
+            "sample_hits_count": col.get("sample_hits_count", 0),
+            "is_special_category_art9": col.get("is_special_category_art9", False),
+            "confidence": col.get("confidence", ""),
+            "rules_version": record.get("rules_version", ""),
+        }
+        writer.writerow({k: sanitize_csv_cell(v) for k, v in row.items()})
+
+    return "\ufeff" + buffer.getvalue()
+
+
+def export_shadow_scan_to_markdown(record: dict[str, Any]) -> str:
+    """Genera informe auditable de un escaneo de Shadow Data (cero valores crudos)."""
+    col_findings = record.get("column_findings", [])
+    shd_findings = record.get("shadow_findings", [])
+
+    lines = [
+        f"# Informe Shadow Data — `{record.get('scan_id', '')}`",
+        "",
+        f"- **Archivo (saneado):** `{record.get('filename_sanitized', '')}` ({record.get('file_format', '')})",
+        f"- **SHA-256:** `{record.get('file_sha256', '')}`",
+        f"- **Fecha (UTC):** `{record.get('scanned_at_utc', '')}`",
+        f"- **Filas muestreadas / columnas:** `{record.get('rows_sampled', 0)}` / `{record.get('columns_analyzed', 0)}`",
+        f"- **Departamento / RAT vinculado:** `{record.get('department_declared') or '—'}` / `{record.get('linked_rat_id') or '—'}`",
+        f"- **Versión de reglas:** `{record.get('rules_version', '')}`",
+        f"- **Disposición DPO:** `{record.get('dpo_disposition', 'pending')}`",
+        "",
+        "## 1. Columnas con Indicios PII (solo metadatos agregados)",
+        "",
+    ]
+
+    if not col_findings:
+        lines.append("_No se detectaron columnas con indicios de datos personales._")
+    else:
+        lines.extend(
+            [
+                "| Hoja | Columna | Tipos PII | Categoría RAT | Método | Ratio | Art. 9 | Confianza |",
+                "| :--- | :--- | :--- | :--- | :--- | ---: | :--- | :--- |",
+            ]
+        )
+        for col in col_findings:
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        _escape_md_cell(col.get("sheet_name", "")),
+                        _escape_md_cell(col.get("column_name", "")),
+                        _escape_md_cell(col.get("detected_pii_types", [])),
+                        _escape_md_cell(col.get("inferred_rat_category", "")),
+                        _escape_md_cell(col.get("detection_method", "")),
+                        f"{float(col.get('match_ratio', 0.0)):.2f}",
+                        _escape_md_cell(bool(col.get("is_special_category_art9", False))),
+                        _escape_md_cell(col.get("confidence", "")),
+                    ]
+                )
+                + " |"
+            )
+
+    lines.extend(["", "## 2. Hallazgos Frente al RAT Oficial (R-SHD-*)", ""])
+    if not shd_findings:
+        lines.append("_Sin hallazgos ni desviaciones frente al RAT._")
+    else:
+        lines.extend(
+            [
+                "| Regla | Severidad | Columna | Categoría | Referencia | Explicación | Revisión Humana |",
+                "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+            ]
+        )
+        for f in shd_findings:
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        _escape_md_cell(f.get("rule_triggered", "")),
+                        _escape_md_cell(f.get("severity", "")),
+                        _escape_md_cell(f.get("column_name") or "—"),
+                        _escape_md_cell(f.get("inferred_category", "")),
+                        _escape_md_cell(f.get("legal_ref", "")),
+                        _escape_md_cell(f.get("explanation", "")),
+                        "Requerida",
+                    ]
+                )
+                + " |"
+            )
+
+    lines.append("")
+    return "\n".join(lines)
