@@ -1,0 +1,36 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from backend.core.config import settings
+from backend.modules.rat_grc.router import router as rat_router
+
+is_production = settings.app_env.lower() == "production"
+
+app = FastAPI(
+    title=settings.app_name,
+    version="1.0.0",
+    description="Oficina del DPO Técnica (Privacy Ops + GRC) local-first",
+    docs_url=None if is_production else "/docs",
+    redoc_url=None if is_production else "/redoc",
+)
+
+# CORS restringido estrictamente a orígenes locales de desarrollo
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(rat_router)
+
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "ok",
+        "app": settings.app_name,
+        "demo_mode": settings.demo_mode,
+        "telemetry_enabled": settings.telemetry_enabled,
+    }

@@ -1,0 +1,53 @@
+# DPO Ops Hub — Oficina del DPO Técnica (Privacy Ops + GRC)
+
+Plataforma modular *local-first* que une la operativa diaria de una Oficina de Protección de Datos (DPO) con controles técnicos de ciberseguridad (ISO 27001 / ENS / NIS2) y analítica operativa.
+
+## Principios del proyecto
+- **Lógica legal determinista y auditable:** Las reglas de cumplimiento, plazos y brechas de control son código Python probado con tests unitarios, no cajas negras de IA.
+- **IA Local opcional (Ollama):** Reservada exclusivamente para apoyo en redacción de borradores y resúmenes, garantizando que ningún documento salga del equipo.
+- **Modo Demo inmediato:** Incluye un script de datos 100% ficticios para explorar el panel y las alertas sin datos reales.
+
+## Hoja de Ruta
+- [x] **Fase 1 (`v1.0`):** RAT Vivo + Mapeo de Controles Art. 32 (ISO 27001 / ENS) *(Completada)*
+- [ ] **Fase 2 (`v2.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT)
+- [ ] **Fase 3 (`v3.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD)
+- [ ] **Fase 4 (`v4.0`):** Gestor DSAR (ARSOPOL) + Analítica de cuellos de botella y KPIs
+
+## Inicio rápido en local
+
+```bash
+# 1. Crear entorno virtual e instalar dependencias
+python -m venv .venv
+# En Windows:
+.venv\Scripts\activate
+# En Linux/macOS:
+# source .venv/bin/activate
+
+pip install -e ".[dev]"
+
+# 2. Configurar entorno local
+cp .env.example .env
+
+# 3. (Opcional) Comprobar modelo local recomendado con llmfit y Ollama
+python scripts/setup_local_ai.py
+
+# 4. Cargar datos ficticios del Modo Demo
+python scripts/seed_demo_data.py
+
+# 5. Ejecutar tests unitarios
+pytest
+
+# 6. Arrancar el backend FastAPI
+uvicorn backend.main:app --reload
+
+# 7. Arrancar el frontend (en otra terminal)
+cd frontend
+npm install
+npm run dev
+# Abrir http://127.0.0.1:5173
+```
+
+## Documentación técnica
+- `ARCHITECTURE.md`: Visión, invariantes de auditoría y arquitectura modular.
+- `docs/specs/fase_1_rat.md`: Especificación detallada y criterios de cierre de la Fase 1.
+- `docs/antigravity_workflow.md`: Flujo de trabajo con agentes y control de calidad.

@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Entorno y secretos
+.env
+.env.local
+*.key
+*.pem
+
+# Bases de datos locales y datos reales
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/real/
+exports/
+logs/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.next/
+
+# SO / Editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

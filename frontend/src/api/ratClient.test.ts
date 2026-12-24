@@ -1,0 +1,159 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ApiError, listActivities, parseApiErrorDetail, upsertActivity } from "./ratClient";
+import { computeRatKpis, filterActivities } from "../utils/metrics";
+import type { EvaluatedActivity, TreatmentActivity } from "../types/rat";
+
+function makeActivity(overrides: Partial<TreatmentActivity> = {}): TreatmentActivity {
+  return {
+    id: "RAT-001",
+    name: "Historiales Clínicos",
+    department: "Dirección Médica",
+    controller_name: "Clínica Demo S.L.",
+    controller_contact: "privacidad@demo.invalid",
+    purpose_bases: [],
+    purpose: "Prestación sanitaria",
+    legal_basis: "Art. 6.1.b RGPD",
+    special_category_basis: "Art. 9.2.h RGPD",
+    data_subjects: ["Pacientes"],
+    data_categories: ["Identificativos", "Salud"],
+    recipients: ["Personal sanitario"],
+    has_special_categories: true,
+    involves_minors: false,
+    involves_financial_data: false,
+    international_transfers: false,
+    transfer_destinations: [],
+    transfer_mechanism: null,
+    retention_period: "5 años (Ley 41/2002)",
+    review_cycle_months: 6,
+    last_reviewed_at: "2026-10-15",
+    implemented_controls: ["CTRL-RBAC", "CTRL-BACKUP"],
+    control_assessments: [],
+    dpo_validated: false,
+    ...overrides,
+  };
+}
+
+describe("parseApiErrorDetail", () => {
+  it("parses FastAPI 422 validation errors into readable message and fieldErrors", () => {
+    const parsed = parseApiErrorDetail({
+      detail: [
+        { loc: ["body", "transfer_mechanism"], msg: "Field required" },
+        { loc: ["body", "implemented_controls"], msg: "Unknown control" },
+      ],
+    });
+    expect(parsed.fieldErrors).toEqual({
+      transfer_mechanism: "Field required",
+      implemented_controls: "Unknown control",
+    });
+    expect(parsed.message).toContain("transfer_mechanism: Field required");
+    expect(parsed.message).toContain("implemented_controls: Unknown control");
+  });
+
+  it("handles string detail and unknown payloads cleanly", () => {
+    expect(parseApiErrorDetail({ detail: "No encontrada" }).message).toBe("No encontrada");
+    expect(parseApiErrorDetail(null).message).toBe("Error inesperado al comunicar con la API.");
+  });
+});
+
+describe("ratClient", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("calls GET /api/v1/rat/activities and returns audit envelope", async () => {
+    const envelope = {
+      exported_at_utc: "2026-12-24T17:00:00+00:00",
+      module: "rat_grc",
+      rules_version: "1.0.0",
+      deterministic_engine: true,
+      data: [],
+    };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(envelope), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const result = await listActivities();
+    expect(fetchMock).toHaveBeenCalledWith("http://127.0.0.1:8000/api/v1/rat/activities", undefined);
+    expect(result.rules_version).toBe("1.0.0");
+    expect(result.data).toEqual([]);
+  });
+
+  it("throws ApiError with status 422 on validation failure", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          detail: [{ loc: ["body", "retention_period"], msg: "Invalid value" }],
+        }),
+        { status: 422, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    await expect(upsertActivity(makeActivity())).rejects.toMatchObject({
+      name: "ApiError",
+      status: 422,
+      fieldErrors: { retention_period: "Invalid value" },
+    });
+    expect(new ApiError(422, "err")).toBeInstanceOf(Error);
+  });
+});
+
+describe("metrics helpers", () => {
+  const sampleEntries: EvaluatedActivity[] = [
+    {
+      activity: makeActivity({ id: "RAT-001", department: "Médico", dpo_validated: false }),
+      findings_count: 2,
+      findings: [
+        {
+          treatment_id: "RAT-001",
+          rule_triggered: "R-RAT-03",
+          severity: "critical",
+          control_id: "CTRL-ENC-REST",
+          legal_ref: "Art. 32.1.a",
+          explanation: "Falta cifrado",
+          requires_human_review: true,
+        },
+        {
+          treatment_id: "RAT-001",
+          rule_triggered: "R-RAT-06",
+          severity: "medium",
+          legal_ref: "Art. 5.1.e",
+          explanation: "Plazo vago",
+          requires_human_review: true,
+        },
+      ],
+    },
+    {
+      activity: makeActivity({
+        id: "RAT-002",
+        name: "Nóminas",
+        department: "RRHH",
+        purpose: "Pago de salarios",
+        has_special_categories: false,
+        dpo_validated: true,
+      }),
+      findings_count: 0,
+      findings: [],
+    },
+  ];
+
+  it("computes deterministic KPIs", () => {
+    expect(computeRatKpis(sampleEntries)).toEqual({
+      totalActivities: 2,
+      totalFindings: 2,
+      criticalFindings: 1,
+      compliantActivities: 1,
+      validatedByDpo: 1,
+    });
+  });
+
+  it("filters by search, department and compliance status", () => {
+    expect(filterActivities(sampleEntries, { search: "salarios", department: "ALL", status: "all" })).toHaveLength(1);
+    expect(filterActivities(sampleEntries, { search: "", department: "Médico", status: "all" })).toHaveLength(1);
+    expect(filterActivities(sampleEntries, { search: "", department: "ALL", status: "compliant" })).toHaveLength(1);
+    expect(filterActivities(sampleEntries, { search: "", department: "ALL", status: "with_gaps" })).toHaveLength(1);
+  });
+});

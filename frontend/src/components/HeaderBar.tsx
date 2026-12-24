@@ -1,0 +1,114 @@
+import { DownloadSimple, Moon, Plus, ShieldCheck, Sun } from "@phosphor-icons/react";
+
+import type { ThemeMode } from "../hooks/useTheme";
+import type { ExportFormat, HealthResponse } from "../types/rat";
+import { StatusBadge } from "./StatusBadge";
+
+interface HeaderBarProps {
+  health: HealthResponse | null;
+  connected: boolean;
+  theme: ThemeMode;
+  exportingFormat: ExportFormat | null;
+  onToggleTheme: () => void;
+  onCreateNew: () => void;
+  onExport: (format: ExportFormat) => void;
+}
+
+const EXPORT_OPTIONS: { format: ExportFormat; label: string }[] = [
+  { format: "csv", label: "CSV" },
+  { format: "markdown", label: "MD" },
+  { format: "json", label: "JSON" },
+];
+
+export function HeaderBar({
+  health,
+  connected,
+  theme,
+  exportingFormat,
+  onToggleTheme,
+  onCreateNew,
+  onExport,
+}: HeaderBarProps) {
+  return (
+    <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)]">
+            <ShieldCheck size={20} weight="duotone" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--text-primary)]">
+                DPO Ops Hub
+              </h1>
+              {connected ? (
+                <StatusBadge tone="ok">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--ok)]" aria-hidden="true" />
+                  {health?.demo_mode ? "Modo Demo" : "Local-First"}
+                </StatusBadge>
+              ) : (
+                <StatusBadge tone="critical">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--critical)]" aria-hidden="true" />
+                  Desconectado
+                </StatusBadge>
+              )}
+              {connected && health && !health.telemetry_enabled && (
+                <StatusBadge tone="neutral">Telemetría: Off</StatusBadge>
+              )}
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">
+              RAT Vivo · Art. 30 y Controles Art. 32 RGPD (ISO 27001 / ENS)
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5"
+            role="group"
+            aria-label="Exportar RAT oficial"
+          >
+            <span className="inline-flex items-center gap-1 px-2 text-xs text-[var(--text-secondary)]">
+              <DownloadSimple size={14} aria-hidden="true" />
+              <span className="hidden md:inline">Exportar</span>
+            </span>
+            {EXPORT_OPTIONS.map(({ format, label }) => {
+              const isBusy = exportingFormat === format;
+              return (
+                <button
+                  key={format}
+                  type="button"
+                  disabled={!connected || exportingFormat !== null}
+                  onClick={() => onExport(format)}
+                  className="cursor-pointer rounded px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isBusy ? "..." : label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={onCreateNew}
+            disabled={!connected}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-3 py-1.5 text-xs font-medium text-[var(--surface)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus size={14} weight="bold" aria-hidden="true" />
+            Nuevo tratamiento
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg)]"
+          >
+            {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

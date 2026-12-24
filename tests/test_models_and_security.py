@@ -1,0 +1,83 @@
+from datetime import date, timedelta
+
+import pytest
+from pydantic import ValidationError
+
+from backend.core.ai_client import validate_loopback_url
+from backend.core.database import resolve_sqlite_target
+from backend.core.logging_config import sanitize_log_text
+from backend.modules.rat_grc.models import (
+    ControlAssessment,
+    LegalBasisArt6,
+    PurposeLegalBasis,
+    TreatmentActivity,
+)
+
+
+def _base_payload(**overrides):
+    data = {
+        "id": "RAT-SEC-01",
+        "name": "Tratamiento Base",
+        "department": "IT",
+        "controller_name": "Demo S.L.",
+        "controller_contact": "privacidad@demo.invalid",
+        "purpose_bases": [
+            PurposeLegalBasis(
+                purpose="Gestión interna de soporte técnico",
+                legal_basis_code=LegalBasisArt6.LEGITIMATE_INTEREST,
+            )
+        ],
+        "data_subjects": ["Empleados"],
+        "data_categories": ["Identificativos"],
+        "review_cycle_months": 12,
+        "last_reviewed_at": date(2026, 11, 1),
+    }
+    data.update(overrides)
+    return data
+
+
+def test_rejects_unknown_control_id():
+    with pytest.raises(ValidationError):
+        ControlAssessment(control_id="CTRL-INVENTADO", status="implemented")
+
+
+def test_rejects_not_applicable_without_justification():
+    with pytest.raises(ValidationError):
+        ControlAssessment(control_id="CTRL-MFA", status="not_applicable", justification="corto")
+
+
+def test_rejects_contradictory_sensitive_category():
+    with pytest.raises(ValidationError):
+        TreatmentActivity(**_base_payload(data_categories=["Salud"], has_special_categories=False))
+
+
+def test_rejects_future_review_date_and_invalid_cycle():
+    with pytest.raises(ValidationError):
+        TreatmentActivity(**_base_payload(last_reviewed_at=date.today() + timedelta(days=5)))
+    with pytest.raises(ValidationError):
+        TreatmentActivity(**_base_payload(review_cycle_months=0))
+
+
+def test_rejects_international_transfer_without_destination_or_safeguard():
+    with pytest.raises(ValidationError):
+        TreatmentActivity(**_base_payload(international_transfers=True))
+
+
+def test_ai_client_blocks_remote_hosts():
+    assert validate_loopback_url("http://127.0.0.1:11434") == "http://127.0.0.1:11434"
+    assert validate_loopback_url("http://localhost:11434/") == "http://localhost:11434"
+    with pytest.raises(ValueError):
+        validate_loopback_url("https://api.remota-externa.example.com")
+
+
+def test_database_url_rejects_non_sqlite():
+    assert resolve_sqlite_target("sqlite:///:memory:") == ":memory:"
+    with pytest.raises(ValueError):
+        resolve_sqlite_target("postgresql://user:pass@localhost/db")
+
+
+def test_log_sanitizer_redacts_spanish_pii():
+    raw = "DNI 12345678Z NIE X1234567L email test@demo.es tel +34 612 345 678 IBAN ES9121000418450200051332"
+    clean = sanitize_log_text(raw)
+    for secret in ["12345678Z", "X1234567L", "test@demo.es", "612 345 678", "ES9121000418450200051332"]:
+        assert secret not in clean

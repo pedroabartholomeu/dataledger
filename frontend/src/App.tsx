@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowClockwise, Warning } from "@phosphor-icons/react";
+
+import {
+  deleteActivity,
+  downloadRatExport,
+  getControls,
+  getHealth,
+  listActivities,
+  upsertActivity,
+} from "./api/ratClient";
+import { ActivitiesTable } from "./components/ActivitiesTable";
+import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
+import { ActivityFormModal } from "./components/ActivityFormModal";
+import { HeaderBar } from "./components/HeaderBar";
+import { KpiStrip } from "./components/KpiStrip";
+import { useTheme } from "./hooks/useTheme";
+import type {
+  EvaluatedActivity,
+  ExportFormat,
+  HealthResponse,
+  TechnicalControl,
+  TreatmentActivity,
+} from "./types/rat";
+import { computeRatKpis, filterActivities, type ActivityFilters } from "./utils/metrics";
+
+export default function App() {
+  const { theme, toggleTheme } = useTheme();
+
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [controls, setControls] = useState<Record<string, TechnicalControl>>({});
+  const [entries, setEntries] = useState<EvaluatedActivity[]>([]);
+  const [rulesVersion, setRulesVersion] = useState("1.0.0");
+  const [loading, setLoading] = useState(true);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null);
+
+  const [filters, setFilters] = useState<ActivityFilters>({
+    search: "",
+    department: "ALL",
+    status: "all",
+  });
+
+  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<TreatmentActivity | null>(null);
+
+  const showNotice = useCallback((message: string) => {
+    setNotice(message);
+    window.setTimeout(() => {
+      setNotice((current) => (current === message ? null : current));
+    }, 3500);
+  }, []);
+
+  const loadWorkspace = useCallback(async () => {
+    setLoading(true);
+    setConnectionError(null);
+    try {
+      const [healthRes, controlsRes, activitiesRes] = await Promise.all([
+        getHealth(),
+        getControls(),
+        listActivities(),
+      ]);
+      setHealth(healthRes);
+      setControls(controlsRes);
+      setEntries(activitiesRes.data);
+      setRulesVersion(activitiesRes.rules_version);
+    } catch {
+      setHealth(null);
+      setConnectionError(
+        "No se pudo conectar con la API local en http://127.0.0.1:8000. Arranca el backend con uvicorn backend.main:app --reload.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadWorkspace();
+  }, [loadWorkspace]);
+
+  const departments = useMemo(() => {
+    return [...new Set(entries.map((e) => e.activity.department))].sort((a, b) =>
+      a.localeCompare(b, "es"),
+    );
+  }, [entries]);
+
+  const kpis = useMemo(() => computeRatKpis(entries), [entries]);
+  const filteredEntries = useMemo(() => filterActivities(entries, filters), [entries, filters]);
+
+  const handleSaveActivity = async (activity: TreatmentActivity) => {
+    await upsertActivity(activity);
+    await loadWorkspace();
+    showNotice(`Tratamiento ${activity.id} guardado correctamente.`);
+  };
+
+  const handleDeleteActivity = async (activityId: string) => {
+    await deleteActivity(activityId);
+    if (selectedActivityId === activityId) {
+      setSelectedActivityId(null);
+    }
+    await loadWorkspace();
+    showNotice(`Tratamiento ${activityId} eliminado.`);
+  };
+
+  const handleExport = async (format: ExportFormat) => {
+    setExportingFormat(format);
+    try {
+      await downloadRatExport(format);
+      showNotice(`Exportación RAT (${format.toUpperCase()}) descargada.`);
+    } catch (err) {
+      setConnectionError(
+        err instanceof Error ? err.message : "No se pudo exportar el RAT oficial.",
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  const connected = health !== null && connectionError === null;
+
+  return (
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
+      <HeaderBar
+        health={health}
+        connected={connected}
+        theme={theme}
+        exportingFormat={exportingFormat}
+        onToggleTheme={toggleTheme}
+        onCreateNew={() => {
+          setEditingActivity(null);
+          setFormOpen(true);
+        }}
+        onExport={handleExport}
+      />
+
+      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+        {connectionError && (
+          <div className="flex flex-col gap-3 rounded border border-[var(--critical)]/40 bg-[var(--critical)]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5 text-xs text-[var(--critical)]">
+              <Warning size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="font-medium">Error de conexión local</p>
+                <p className="mt-0.5">{connectionError}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadWorkspace()}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-[var(--critical)]/40 bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg)]"
+            >
+              <ArrowClockwise size={14} aria-hidden="true" />
+              Reintentar
+            </button>
+          </div>
+        )}
+
+        {notice && (
+          <div
+            role="status"
+            className="rounded border border-[var(--ok)]/40 bg-[var(--ok)]/10 px-4 py-2 text-xs font-medium text-[var(--ok)]"
+          >
+            {notice}
+          </div>
+        )}
+
+        <KpiStrip kpis={kpis} loading={loading} />
+
+        <ActivitiesTable
+          entries={filteredEntries}
+          totalCount={entries.length}
+          departments={departments}
+          filters={filters}
+          loading={loading}
+          onFiltersChange={setFilters}
+          onAudit={(id) => setSelectedActivityId(id)}
+          onEdit={(entry) => {
+            setEditingActivity(entry.activity);
+            setFormOpen(true);
+          }}
+          onDelete={handleDeleteActivity}
+          onCreateNew={() => {
+            setEditingActivity(null);
+            setFormOpen(true);
+          }}
+        />
+      </main>
+
+      <footer className="mx-auto max-w-7xl px-4 py-4 text-[11px] text-[var(--text-secondary)] sm:px-6">
+        <div className="flex flex-col gap-1 border-t border-[var(--border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <span>Motor determinista local-first · Reglas RAT v{rulesVersion}</span>
+          <span>Las señales técnicas requieren validación humana del DPO.</span>
+        </div>
+      </footer>
+
+      <ActivityDetailDrawer
+        activityId={selectedActivityId}
+        controlsCatalog={controls}
+        rulesVersion={rulesVersion}
+        onClose={() => setSelectedActivityId(null)}
+        onReviewAdded={async () => {
+          await loadWorkspace();
+          showNotice("Revisión DPO registrada en el histórico append-only.");
+        }}
+      />
+
+      <ActivityFormModal
+        open={formOpen}
+        editingActivity={editingActivity}
+        controlsCatalog={controls}
+        onClose={() => setFormOpen(false)}
+        onSave={handleSaveActivity}
+      />
+    </div>
+  );
+}

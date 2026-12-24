@@ -1,0 +1,34 @@
+{
+  "theme": {
+    "light": {
+      "background": "#F7F6F2",
+      "surface": "#FFFFFF",
+      "border": "#E5E3DC",
+      "text_primary": "#141517",
+      "text_secondary": "#5C6066"
+    },
+    "dark": {
+      "background": "#121316",
+      "surface": "#1A1C20",
+      "border": "#262930",
+      "text_primary": "#F3F4F6",
+      "text_secondary": "#9CA3AF"
+    },
+    "semantic": {
+      "ok": "#16A34A",
+      "warning": "#D97706",
+      "critical": "#DC2626",
+      "accent": "#2563EB"
+    }
+  },
+  "typography": {
+    "heading_font": "Josefin Sans, sans-serif",
+    "body_font": "Poppins, sans-serif",
+    "numeric_variant": "tabular-nums"
+  },
+  "rules": {
+    "allow_emojis_as_icons": false,
+    "icon_library": "Phosphor Icons",
+    "component_library": "shadcn/ui"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "company": {
+    "name": "Clínica Digital Levante S.L. (FICTICIA)",
+    "sector": "HealthTech / Telemedicina",
+    "country": "España",
+    "employees": 65,
+    "note": "Datos 100% ficticios creados exclusivamente para Modo Demo y pruebas."
+  },
+  "rat_activities": [
+    {
+      "id": "RAT-001",
+      "name": "Gestión de Historiales Clínicos y Teleconsulta",
+      "department": "Dirección Médica",
+      "controller_name": "Clínica Digital Levante S.L. (FICTICIA)",
+      "controller_contact": "privacidad@clinica-levante.invalid",
+      "dpo_contact": "dpo@clinica-levante.invalid",
+      "purpose_bases": [
+        {
+          "purpose": "Prestación de asistencia sanitaria y seguimiento clínico de pacientes.",
+          "legal_basis_code": "art_6_1_b",
+          "legal_basis_detail": "Art. 6.1.b RGPD (Ejecución de contrato)"
+        }
+      ],
+      "purpose": "Prestación de asistencia sanitaria y seguimiento clínico de pacientes.",
+      "legal_basis": "Art. 6.1.b RGPD (Ejecución de contrato)",
+      "special_category_basis": "Art. 9.2.h RGPD (Asistencia sanitaria)",
+      "data_subjects": [
+        "Pacientes"
+      ],
+      "data_categories": [
+        "Identificativos",
+        "Salud",
+        "Historial clínico"
+      ],
+      "recipients": [
+        "Personal sanitario autorizado"
+      ],
+      "has_special_categories": true,
+      "involves_minors": true,
+      "involves_financial_data": false,
+      "international_transfers": false,
+      "transfer_destinations": [],
+      "retention_period": "Mínimo 5 años desde el alta de cada proceso asistencial (Ley 41/2002)",
+      "review_cycle_months": 6,
+      "last_reviewed_at": "2026-10-15",
+      "implemented_controls": [
+        "CTRL-RBAC",
+        "CTRL-BACKUP",
+        "CTRL-ENC-TRANSIT",
+        "CTRL-AUDIT-LOG"
+      ],
+      "dpo_validated": false
+    },
+    {
+      "id": "RAT-002",
+      "name": "Nóminas y Gestión de Personal",
+      "department": "Recursos Humanos",
+      "controller_name": "Clínica Digital Levante S.L. (FICTICIA)",
+      "controller_contact": "privacidad@clinica-levante.invalid",
+      "dpo_contact": "dpo@clinica-levante.invalid",
+      "purpose_bases": [
+        {
+          "purpose": "Gestión laboral, pago de nóminas y cumplimiento con Seguridad Social y AEAT.",
+          "legal_basis_code": "art_6_1_b",
+          "legal_basis_detail": "Art. 6.1.b / 6.1.c RGPD (Contrato y obligación legal)"
+        }
+      ],
+      "purpose": "Gestión laboral, pago de nóminas y cumplimiento con Seguridad Social y AEAT.",
+      "legal_basis": "Art. 6.1.b / 6.1.c RGPD (Contrato y obligación legal)",
+      "special_category_basis": null,
+      "data_subjects": [
+        "Empleados"
+      ],
+      "data_categories": [
+        "Identificativos",
+        "Financieros",
+        "Laborales"
+      ],
+      "recipients": [
+        "Seguridad Social",
+        "AEAT",
+        "Entidad bancaria"
+      ],
+      "has_special_categories": false,
+      "involves_minors": false,
+      "involves_financial_data": true,
+      "international_transfers": false,
+      "transfer_destinations": [],
+      "retention_period": "4 años obligaciones fiscales/laborales (LGT/LISOS) + bloqueo Art. 32 LOPDGDD",
+      "review_cycle_months": 12,
+      "last_reviewed_at": "2026-09-01",
+      "implemented_controls": [
+        "CTRL-RBAC",
+        "CTRL-BACKUP",
+        "CTRL-MFA",
+        "CTRL-ENC-TRANSIT",
+        "CTRL-AUDIT-LOG"
+      ],
+      "dpo_validated": true
+    },
+    {
+      "id": "RAT-003",
+      "name": "Campañas de Newsletter y Captación Comercial",
+      "department": "Marketing",
+      "controller_name": "Clínica Digital Levante S.L. (FICTICIA)",
+      "controller_contact": "privacidad@clinica-levante.invalid",
+      "dpo_contact": "dpo@clinica-levante.invalid",
+      "purpose_bases": [
+        {
+          "purpose": "Envío de comunicaciones comerciales sobre nuevos servicios de telemedicina.",
+          "legal_basis_code": "art_6_1_a",
+          "legal_basis_detail": "Art. 6.1.a RGPD (Consentimiento)"
+        }
+      ],
+      "purpose": "Envío de comunicaciones comerciales sobre nuevos servicios de telemedicina.",
+      "legal_basis": "Art. 6.1.a RGPD (Consentimiento)",
+      "special_category_basis": null,
+      "data_subjects": [
+        "Clientes",
+        "Potenciales clientes"
+      ],
+      "data_categories": [
+        "Identificativos",
+        "Contacto"
+      ],
+      "recipients": [
+        "Proveedor de email marketing (encargado)"
+      ],
+      "has_special_categories": false,
+      "involves_minors": false,
+      "involves_financial_data": false,
+      "international_transfers": true,
+      "transfer_destinations": [
+        "Estados Unidos"
+      ],
+      "transfer_mechanism": "EU-US Data Privacy Framework",
+      "retention_period": "El tiempo necesario",
+      "review_cycle_months": 12,
+      "last_reviewed_at": "2025-05-10",
+      "implemented_controls": [
+        "CTRL-RBAC"
+      ],
+      "dpo_validated": false
+    }
+  ]
+}

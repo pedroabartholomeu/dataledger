@@ -1,0 +1,54 @@
+@import "@fontsource/josefin-sans/500.css";
+@import "@fontsource/josefin-sans/600.css";
+@import "@fontsource/josefin-sans/700.css";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-heading: "Josefin Sans", sans-serif;
+  --font-sans: "Poppins", sans-serif;
+}
+
+:root {
+  --bg: #F7F6F2;
+  --surface: #FFFFFF;
+  --border: #E5E3DC;
+  --text-primary: #141517;
+  --text-secondary: #5C6066;
+  --ok: #16A34A;
+  --warning: #D97706;
+  --critical: #DC2626;
+  --accent: #2563EB;
+}
+
+.dark {
+  --bg: #121316;
+  --surface: #1A1C20;
+  --border: #262930;
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
