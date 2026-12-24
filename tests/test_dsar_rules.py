@@ -10,7 +10,11 @@ from backend.modules.dsar_ops.models import (
     DSARStatus,
     IdentityStatus,
 )
-from backend.modules.dsar_ops.rules import add_calendar_months, evaluate_dsar_request
+from backend.modules.dsar_ops.rules import (
+    add_calendar_months,
+    build_deterministic_dsar_draft,
+    evaluate_dsar_request,
+)
 from backend.modules.rat_grc.models import TreatmentActivity
 
 
@@ -163,3 +167,31 @@ def test_r_dsar_05_erasure_on_rat_with_retention_requires_art32_lopdgdd_lock_and
     )
     _, alerts_ok = evaluate_dsar_request(erasure_locked, [_rat_payroll()], reference_date=date(2026, 12, 10))
     assert not any(a.rule_triggered == "R-DSAR-05" for a in alerts_ok)
+
+
+def test_deterministic_dsar_draft_uses_spanish_labels_for_right_and_sla():
+    access_req = _make_request(
+        right_type=DSARRightType.ACCESS,
+        received_at=date(2026, 12, 1),
+    )
+    ev_access, alerts_access = evaluate_dsar_request(
+        access_req, [_rat_payroll()], reference_date=date(2026, 12, 10)
+    )
+    draft_access = build_deterministic_dsar_draft(access_req, ev_access, alerts_access)
+    assert "Derecho ejercido: Acceso" in draft_access
+    assert "derecho de acceso" in draft_access
+    assert "estado SLA: En plazo" in draft_access
+    assert "derecho de access" not in draft_access
+    assert "on_track" not in draft_access
+
+    erasure_req = _make_request(
+        right_type=DSARRightType.ERASURE,
+        received_at=date(2026, 11, 1),
+        lodge_lock_art32_lopdgdd=False,
+    )
+    ev_erasure, alerts_erasure = evaluate_dsar_request(
+        erasure_req, [_rat_payroll()], reference_date=date(2026, 12, 20)
+    )
+    draft_erasure = build_deterministic_dsar_draft(erasure_req, ev_erasure, alerts_erasure)
+    assert "derecho de supresión" in draft_erasure
+    assert "estado SLA: Vencida" in draft_erasure

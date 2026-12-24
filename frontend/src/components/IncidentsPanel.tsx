@@ -10,7 +10,12 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 
-import type { DeadlineStatus, EvaluatedIncident, RiskLevel } from "../types/incidents";
+import type {
+  ContainmentStatus,
+  DeadlineStatus,
+  EvaluatedIncident,
+  RiskLevel,
+} from "../types/incidents";
 import {
   computeIncidentKpis,
   formatRemainingHours,
@@ -33,6 +38,13 @@ const RISK_META: Record<RiskLevel, { label: string; tone: BadgeTone }> = {
   medium: { label: "Medio", tone: "warning" },
   high: { label: "Alto", tone: "warning" },
   very_high: { label: "Muy alto", tone: "critical" },
+};
+
+const CONTAINMENT_LABELS: Record<ContainmentStatus, string> = {
+  investigating: "En investigación",
+  contained: "Contenido",
+  eradicated: "Erradicado",
+  closed: "Cerrado",
 };
 
 const CLOCK_TONE: Record<DeadlineStatus, BadgeTone> = {
@@ -94,7 +106,7 @@ export function IncidentsPanel({
     {
       label: "Sin constancia formal",
       value: String(kpis.pendingAwarenessCount),
-      detail: "Relojes en pending_awareness",
+      detail: "Relojes pendientes de constancia",
       icon: HourglassMedium,
       toneClass: kpis.pendingAwarenessCount > 0 ? "text-[var(--accent)]" : "text-[var(--text-primary)]",
     },
@@ -189,7 +201,7 @@ export function IncidentsPanel({
 
                   return (
                     <tr key={ticket.incident_id} className="transition-colors hover:bg-[var(--bg)]/50">
-                      <td className="px-4 py-3 font-mono text-[11px] font-medium text-[var(--text-primary)] tabular-nums">
+                      <td className="px-4 py-3 font-mono text-[11px] font-medium whitespace-nowrap text-[var(--text-primary)] tabular-nums">
                         {ticket.incident_id}
                       </td>
                       <td className="px-4 py-3">
@@ -224,7 +236,9 @@ export function IncidentsPanel({
                         {ticket.linked_rat_ids.join(", ") || "—"}
                       </td>
                       <td className="px-4 py-3">
-                        <StatusBadge tone="neutral">{ticket.containment_status}</StatusBadge>
+                        <StatusBadge tone="neutral">
+                          {CONTAINMENT_LABELS[ticket.containment_status]}
+                        </StatusBadge>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">

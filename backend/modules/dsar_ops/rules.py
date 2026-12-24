@@ -196,28 +196,58 @@ def evaluate_dsar_request(
     return evaluation, alerts
 
 
+RIGHT_TYPE_LABELS_ES: dict[DSARRightType, str] = {
+    DSARRightType.ACCESS: "acceso",
+    DSARRightType.RECTIFICATION: "rectificación",
+    DSARRightType.ERASURE: "supresión",
+    DSARRightType.RESTRICTION: "limitación",
+    DSARRightType.PORTABILITY: "portabilidad",
+    DSARRightType.OBJECTION: "oposición",
+    DSARRightType.AUTOMATED_DECISION: "decisiones automatizadas",
+}
+
+SLA_STATUS_LABELS_ES: dict[str, str] = {
+    "on_track": "En plazo",
+    "due_soon": "Próxima a vencer",
+    "overdue": "Vencida",
+    "met": "Cumplido",
+    "breached": "Fuera de plazo",
+}
+
+SEVERITY_LABELS_ES: dict[str, str] = {
+    "critical": "crítica",
+    "high": "alta",
+    "medium": "media",
+}
+
+
 def build_deterministic_dsar_draft(
     request: DSARRequest,
     evaluation: DSARDeadlineEvaluation,
     alerts: list[DSARRuleAlert],
 ) -> str:
     """Borrador estructurado determinista para contestación DSAR (fallback sin Ollama)."""
+    right_label = RIGHT_TYPE_LABELS_ES.get(request.right_type, request.right_type.value)
+    sla_label = SLA_STATUS_LABELS_ES.get(evaluation.sla_status, evaluation.sla_status)
     lock_note = (
         "Se aplicará el bloqueo de los datos conforme al Art. 32 LOPDGDD durante los plazos legales de conservación."
         if request.right_type == DSARRightType.ERASURE and request.lodge_lock_art32_lopdgdd
         else "La ejecución concreta del derecho queda sujeta a verificación interna del DPO."
     )
-    alert_lines = [f"- {a.rule_triggered} ({a.severity}): {a.explanation}" for a in alerts]
+    alert_lines = [
+        f"- {a.rule_triggered} ({SEVERITY_LABELS_ES.get(a.severity, a.severity)}): {a.explanation}"
+        for a in alerts
+    ]
 
     return "\n".join(
         [
             f"BORRADOR DE CONTESTACIÓN DSAR — {request.request_id} (Ref. {request.requester_ref})",
-            f"Derecho ejercido: {request.right_type.value} | Departamento: {request.department_assigned}",
-            f"Plazo efectivo (Art. 12.3 RGPD): {evaluation.effective_due_date} (estado SLA: {evaluation.sla_status})",
+            f"Derecho ejercido: {right_label.capitalize()} | Departamento: {request.department_assigned}",
+            f"Plazo efectivo (Art. 12.3 RGPD): {evaluation.effective_due_date} (estado SLA: {sla_label})",
             "",
             "Cuerpo sugerido:",
             (
-                f"En respuesta a su solicitud de ejercicio del derecho de {request.right_type.value} "
+                f"En respuesta a su solicitud de ejercicio del derecho de {right_label} "
                 f"registrada el {request.received_at} bajo referencia {request.requester_ref}, "
                 "le informamos de que la Oficina de Protección de Datos ha completado el análisis preliminar."
             ),

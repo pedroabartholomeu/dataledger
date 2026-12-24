@@ -50,14 +50,14 @@ export function HeaderBar({
 }: HeaderBarProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex shrink-0 items-center gap-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)]">
             <ShieldCheck size={20} weight="duotone" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-heading text-xl font-bold tracking-tight text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
+              <h1 className="font-heading text-lg font-bold tracking-tight whitespace-nowrap text-[var(--text-primary)]">
                 DPO Ops Hub
               </h1>
               {connected ? (
@@ -75,13 +75,13 @@ export function HeaderBar({
                 <StatusBadge tone="neutral">Telemetría: Off</StatusBadge>
               )}
             </div>
-            <p className="text-xs text-[var(--text-secondary)]">
-              RAT Vivo · Shadow Data · SOC ↔ DPO &amp; DSAR ARSOPOL
+            <p className="text-xs whitespace-nowrap text-[var(--text-secondary)]">
+              RAT · Shadow Data · SOC ↔ DPO · DSAR
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 xl:flex-nowrap">
           <nav
             className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5"
             aria-label="Módulos DPO Ops Hub"
@@ -89,7 +89,7 @@ export function HeaderBar({
             <button
               type="button"
               onClick={() => onTabChange("rat")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                 activeTab === "rat"
                   ? "bg-[var(--surface)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -101,7 +101,7 @@ export function HeaderBar({
             <button
               type="button"
               onClick={() => onTabChange("shadow")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                 activeTab === "shadow"
                   ? "bg-[var(--surface)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -113,7 +113,7 @@ export function HeaderBar({
             <button
               type="button"
               onClick={() => onTabChange("incidents")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                 activeTab === "incidents"
                   ? "bg-[var(--surface)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -125,7 +125,7 @@ export function HeaderBar({
             <button
               type="button"
               onClick={() => onTabChange("dsar")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                 activeTab === "dsar"
                   ? "bg-[var(--surface)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -141,10 +141,11 @@ export function HeaderBar({
               className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5"
               role="group"
               aria-label="Exportar RAT oficial"
+              title="Exportar RAT oficial"
             >
-              <span className="inline-flex items-center gap-1 px-2 text-xs text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1 px-1.5 text-xs text-[var(--text-secondary)]">
                 <DownloadSimple size={14} aria-hidden="true" />
-                <span className="hidden md:inline">Exportar</span>
+                <span className="hidden 2xl:inline">Exportar</span>
               </span>
               {EXPORT_OPTIONS.map(({ format, label }) => {
                 const isBusy = exportingFormat === format;
@@ -154,7 +155,7 @@ export function HeaderBar({
                     type="button"
                     disabled={!connected || exportingFormat !== null}
                     onClick={() => onExport(format)}
-                    className="cursor-pointer rounded px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="cursor-pointer rounded px-2 py-1 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] transition-colors hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isBusy ? "..." : label}
                   </button>
@@ -173,7 +174,7 @@ export function HeaderBar({
                   : onCreateNew
             }
             disabled={!connected}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-3 py-1.5 text-xs font-medium text-[var(--surface)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[var(--surface)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={14} weight="bold" aria-hidden="true" />
             {activeTab === "incidents"
