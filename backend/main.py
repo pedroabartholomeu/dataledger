@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.core.config import settings
+from backend.modules.incidents.router import router as incidents_router
 from backend.modules.rat_grc.router import router as rat_router
 from backend.modules.shadow_data.router import router as shadow_router
 
@@ -26,6 +27,7 @@ app.add_middleware(
 
 app.include_router(rat_router)
 app.include_router(shadow_router)
+app.include_router(incidents_router)
 
 
 @app.get("/health")

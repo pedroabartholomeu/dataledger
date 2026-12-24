@@ -1,0 +1,85 @@
+{
+  "incidents": [
+    {
+      "incident_id": "INC-001",
+      "title": "Ransomware con posible exfiltración en servidor de teleconsulta",
+      "source_system": "EDR / SIEM",
+      "detected_at_utc": "2026-12-24T08:00:00Z",
+      "controller_awareness_at_utc": "2026-12-24T10:00:00Z",
+      "nis2_significant_awareness_at_utc": "2026-12-24T10:00:00Z",
+      "entity_in_nis2_scope": true,
+      "is_significant_service_disruption": true,
+      "affects_personal_data": true,
+      "linked_rat_ids": ["RAT-001"],
+      "affected_data_categories": ["Identificativos", "Salud", "Historial clínico"],
+      "has_special_categories_art9": true,
+      "involves_minors": true,
+      "involves_financial_data": false,
+      "estimated_affected_subjects": 1450,
+      "cia_impact": {
+        "confidentiality": true,
+        "integrity": true,
+        "availability": true,
+        "encryption_at_rest_intact": false,
+        "backup_recovery_verified": false
+      },
+      "malicious_intent": true,
+      "containment_status": "investigating",
+      "technical_summary": "Aislamiento de segmento clínico en curso; indicios de acceso no autorizado a repositorio de informes sin cifrar en reposo."
+    },
+    {
+      "incident_id": "INC-002",
+      "title": "Exposición temporal de copia cifrada de nóminas en almacenamiento interno",
+      "source_system": "DLP / Cloud Audit",
+      "detected_at_utc": "2026-12-23T14:00:00Z",
+      "controller_awareness_at_utc": "2026-12-23T16:00:00Z",
+      "nis2_significant_awareness_at_utc": null,
+      "entity_in_nis2_scope": true,
+      "is_significant_service_disruption": false,
+      "affects_personal_data": true,
+      "linked_rat_ids": ["RAT-002"],
+      "affected_data_categories": ["Identificativos", "Financieros"],
+      "has_special_categories_art9": false,
+      "involves_minors": false,
+      "involves_financial_data": true,
+      "estimated_affected_subjects": 65,
+      "cia_impact": {
+        "confidentiality": true,
+        "integrity": false,
+        "availability": false,
+        "encryption_at_rest_intact": true,
+        "backup_recovery_verified": true
+      },
+      "malicious_intent": false,
+      "containment_status": "contained",
+      "technical_summary": "Archivo AES-256 accesible brevemente con permisos excesivos; claves intactas y sin evidencia de descarga externa."
+    },
+    {
+      "incident_id": "INC-003",
+      "title": "Alerta anómala de intentos de autenticación en panel de marketing",
+      "source_system": "SIEM",
+      "detected_at_utc": "2026-12-24T12:00:00Z",
+      "controller_awareness_at_utc": null,
+      "nis2_significant_awareness_at_utc": null,
+      "entity_in_nis2_scope": true,
+      "is_significant_service_disruption": false,
+      "affects_personal_data": true,
+      "linked_rat_ids": ["RAT-003"],
+      "affected_data_categories": ["Identificativos", "Contacto"],
+      "has_special_categories_art9": false,
+      "involves_minors": false,
+      "involves_financial_data": false,
+      "estimated_affected_subjects": 0,
+      "cia_impact": {
+        "confidentiality": true,
+        "integrity": false,
+        "availability": false,
+        "encryption_at_rest_intact": false,
+        "backup_recovery_verified": true
+      },
+      "malicious_intent": true,
+      "containment_status": "investigating",
+      "technical_summary": "Múltiples intentos fallidos desde IPs externas; pendiente de confirmar si hubo acceso efectivo a datos personales."
+    }
+  ]
+}
