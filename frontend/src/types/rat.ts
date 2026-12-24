@@ -93,16 +93,67 @@ export interface AuditEnvelope<T> {
   data: T;
 }
 
+export type DPIAOutcome = "dpia_required" | "dpia_recommended" | "dpia_not_required";
+export type DPIADecision = "pending" | "confirmed_required" | "exempted_with_rationale";
+
+export interface DPIAScreeningInput {
+  evaluation_or_scoring: boolean;
+  automated_decision_legal_effect: boolean;
+  systematic_monitoring: boolean;
+  large_scale: boolean;
+  dataset_matching_or_combining: boolean;
+  vulnerable_subjects: boolean;
+  innovative_tech_or_ai: boolean;
+  prevents_right_or_service: boolean;
+  biometric_or_genetic_identification: boolean;
+  geolocation_tracking: boolean;
+  justification_notes: string;
+}
+
+export interface DPIAMatchedCriterion {
+  code: string;
+  label: string;
+  source: "rat_inherited" | "screening_input" | "aepd_mandatory";
+  explanation: string;
+}
+
+export interface DPIAScreeningResult {
+  screening_id: string;
+  activity_id: string;
+  rules_version: string;
+  evaluated_at_utc: string;
+  input_snapshot: DPIAScreeningInput;
+  inherited_rat_signals: string[];
+  matched_criteria: DPIAMatchedCriterion[];
+  criteria_count: number;
+  mandatory_aepd_trigger: boolean;
+  rule_triggered: "R-DPIA-01" | "R-DPIA-02" | "R-DPIA-03";
+  outcome: DPIAOutcome;
+  dpo_decision: DPIADecision;
+  dpo_rationale: string | null;
+  decided_by: string | null;
+  decided_at_utc: string | null;
+  requires_human_review: boolean;
+}
+
+export interface DPIADecisionRequest {
+  dpo_decision: DPIADecision;
+  dpo_rationale: string;
+  decided_by: string;
+}
+
 export interface EvaluatedActivity {
   activity: TreatmentActivity;
   findings_count: number;
   findings: ControlGapFinding[];
+  latest_dpia_screening?: DPIAScreeningResult | null;
 }
 
 export interface ActivityAuditDetail {
   activity: TreatmentActivity;
   findings: ControlGapFinding[];
   reviews: DPOReviewRecord[];
+  dpia_screenings?: DPIAScreeningResult[];
 }
 
 export interface HealthResponse {

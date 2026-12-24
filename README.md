@@ -73,4 +73,5 @@ npm run dev
 - `docs/specs/fase_3_incidents.md`: Especificación detallada de Triaje Técnico-Legal SOC ↔ DPO.
 - `docs/specs/fase_4_dsar_ops.md`: Especificación detallada del Gestor DSAR (ARSOPOL) y Analítica Privacy Ops.
 - `docs/specs/fase_5_vendors.md`: Especificación detallada del Registro de Encargados Art. 28 RGPD y arranque silencioso.
+- `docs/specs/v5_1_dpia_screening.md`: Especificación del Cribado Determinista EIPD / DPIA (Art. 35 RGPD, WP248 y AEPD).
 - `docs/antigravity_workflow.md`: Flujo de trabajo con agentes y control de calidad.

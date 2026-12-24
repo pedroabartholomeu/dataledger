@@ -130,7 +130,7 @@ export function DsarPanel({
             </p>
             <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
               {analytics
-                ? `${analytics.rat_total_activities} actividades · ${analytics.rat_critical_findings} críticas`
+                ? `${analytics.rat_total_activities} actividades · ${analytics.rat_critical_findings} críticas · ${analytics.rat_dpia_required ?? 0} EIPD req.`
                 : "Sin datos"}
             </p>
           </div>

@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [5.1.0] - 2026-12-25
+
+### Added
+- **Cribado Determinista de EIPD / DPIA (Art. 35 RGPD, CEPD WP248 y lista AEPD):**
+  - Modelos Pydantic v2 (`backend/modules/rat_grc/dpia.py`): `DPIAScreeningInput`, `DPIAMatchedCriterion`, `DPIAScreeningResult` (`requires_human_review = True`) y `DPIADecisionRequest` (exención motivada `>= 15` caracteres).
+  - Motor determinista (`backend/modules/rat_grc/dpia_rules.py`, `DPIA_RULES_VERSION = "1.0.0"`): 9 criterios WP248 (`WP248-01..09`), 4 disparadores obligatorios de la lista AEPD (`AEPD-01..04`), herencia automática desde el RAT (`has_special_categories`, `involves_minors`, `international_transfers`) y reglas `R-DPIA-01..03`.
+  - Tabla append-only `rat_dpia_screenings` en `SQLiteRATRepository` (incluida en `WorkspaceManager` / backup-restore) y endpoints `/api/v1/rat/activities/{id}/dpia-screening`, `/dpia-screenings` y `/dpia-screenings/{screening_id}/decision`.
+  - Pulso Ejecutivo (`dsar_ops/analytics.py`) enriquecido con `rat_dpia_required` y `rat_dpia_pending_decisions`.
+  - Seed idempotente en `scripts/seed_demo_data.py` (`RAT-001` requerida por `AEPD-04`, `RAT-002` no requerida, `RAT-003` sin cribado).
+  - UI integrada en `RAT Vivo` **sin modificar el header (`57 px`, 1 sola fila en `1280×800`)**: columna compacta `EIPD`, componente `DpiaScreeningSection.tsx` dentro de `ActivityDetailDrawer.tsx` e indicador EIPD en `DsarPanel.tsx`.
+
 ## [5.0.0] - 2026-12-24
 
 ### Added

@@ -5,9 +5,11 @@ import {
   listActivities,
   parseApiErrorDetail,
   resolveApiBaseUrl,
+  runDpiaScreening,
+  saveDpiaDecision,
   upsertActivity,
 } from "./ratClient";
-import { computeRatKpis, filterActivities } from "../utils/metrics";
+import { computeRatKpis, filterActivities, getDpiaBadgeMeta } from "../utils/metrics";
 import type { EvaluatedActivity, TreatmentActivity } from "../types/rat";
 
 function makeActivity(overrides: Partial<TreatmentActivity> = {}): TreatmentActivity {
@@ -69,6 +71,72 @@ describe("resolveApiBaseUrl", () => {
     expect(resolveApiBaseUrl({ PROD: true, VITE_API_BASE_URL: "http://127.0.0.1:9000/" })).toBe(
       "http://127.0.0.1:9000",
     );
+  });
+});
+
+describe("DPIA screening client and badge helper", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("maps all DPIA states to compact badge labels and tones", () => {
+    expect(getDpiaBadgeMeta(null).label).toBe("Sin cribado");
+    expect(
+      getDpiaBadgeMeta({ outcome: "dpia_required", dpo_decision: "pending" } as never),
+    ).toEqual({ label: "EIPD Req.", tone: "critical" });
+    expect(
+      getDpiaBadgeMeta({ outcome: "dpia_recommended", dpo_decision: "pending" } as never),
+    ).toEqual({ label: "Revisar", tone: "warning" });
+    expect(
+      getDpiaBadgeMeta({ outcome: "dpia_not_required", dpo_decision: "pending" } as never),
+    ).toEqual({ label: "No req.", tone: "ok" });
+    expect(
+      getDpiaBadgeMeta({ outcome: "dpia_required", dpo_decision: "exempted_with_rationale" } as never),
+    ).toEqual({ label: "Exenta DPO", tone: "neutral" });
+  });
+
+  it("posts DPIA screening and surfaces ApiError 422 on invalid exemption", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "recorded", screening: { screening_id: "D1" } }), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ detail: "Justificación mínima de 15 caracteres" }), {
+          status: 422,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+
+    const created = await runDpiaScreening("RAT-001", {
+      evaluation_or_scoring: false,
+      automated_decision_legal_effect: false,
+      systematic_monitoring: false,
+      large_scale: true,
+      dataset_matching_or_combining: false,
+      vulnerable_subjects: false,
+      innovative_tech_or_ai: false,
+      prevents_right_or_service: false,
+      biometric_or_genetic_identification: false,
+      geolocation_tracking: false,
+      justification_notes: "",
+    });
+    expect(created.screening.screening_id).toBe("D1");
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/v1/rat/activities/RAT-001/dpia-screening",
+      expect.objectContaining({ method: "POST" }),
+    );
+
+    await expect(
+      saveDpiaDecision("RAT-001", "D1", {
+        dpo_decision: "exempted_with_rationale",
+        dpo_rationale: "corto",
+        decided_by: "DPO",
+      }),
+    ).rejects.toMatchObject({ name: "ApiError", status: 422 });
   });
 });
 

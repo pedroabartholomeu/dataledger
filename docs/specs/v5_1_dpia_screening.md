@@ -53,8 +53,8 @@ Integrar un motor determinista de cribado previo de **Evaluación de Impacto rel
 ---
 
 ## 5. Criterios de Cierre de la Release `v5.1.0`
-- [ ] Reglas `R-DPIA-01..03`, disparadores `AEPD-01..04`, herencia del RAT y exención motivada verificados en `tests/test_dpia_screening.py`.
-- [ ] Persistencia `rat_dpia_screenings`, aislamiento entre workspaces, backup/restore y analítica verificados.
-- [ ] Columna `EIPD` en `RAT Vivo`, `DpiaScreeningSection.tsx` en `ActivityDetailDrawer.tsx` e indicador EIPD en `DsarPanel.tsx` verificados con `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (**0 vulnerabilities**).
-- [ ] Revisión visual `1280×800` en `http://127.0.0.1:8000` (header intacto `57 px` en 1 fila, sin scroll horizontal, 0 errores consola/red).
-- [ ] `pytest`, `ruff check .`, actualización de `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.1.0`.
+- [x] Reglas `R-DPIA-01..03`, disparadores `AEPD-01..04`, herencia del RAT y exención motivada verificados en `tests/test_dpia_screening.py`.
+- [x] Persistencia `rat_dpia_screenings`, aislamiento entre workspaces, backup/restore y analítica verificados.
+- [x] Columna `EIPD` en `RAT Vivo`, `DpiaScreeningSection.tsx` en `ActivityDetailDrawer.tsx` e indicador EIPD en `DsarPanel.tsx` verificados con `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (**0 vulnerabilities**).
+- [x] Revisión visual `1280×800` en `http://127.0.0.1:8000` (header intacto `57 px` en 1 fila, sin scroll horizontal, 0 errores consola/red).
+- [x] `pytest`, `ruff check .`, actualización de `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.1.0`.

@@ -1,4 +1,23 @@
-import type { EvaluatedActivity, LegalBasisArt6 } from "../types/rat";
+import type { BadgeTone } from "../components/StatusBadge";
+import type { DPIAScreeningResult, EvaluatedActivity, LegalBasisArt6 } from "../types/rat";
+
+export function getDpiaBadgeMeta(
+  screening?: DPIAScreeningResult | null,
+): { label: string; tone: BadgeTone } {
+  if (!screening) {
+    return { label: "Sin cribado", tone: "neutral" };
+  }
+  if (screening.dpo_decision === "exempted_with_rationale") {
+    return { label: "Exenta DPO", tone: "neutral" };
+  }
+  if (screening.outcome === "dpia_required") {
+    return { label: "EIPD Req.", tone: "critical" };
+  }
+  if (screening.outcome === "dpia_recommended") {
+    return { label: "Revisar", tone: "warning" };
+  }
+  return { label: "No req.", tone: "ok" };
+}
 
 export interface RatKpis {
   totalActivities: number;
