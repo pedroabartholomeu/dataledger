@@ -16,23 +16,8 @@
 - [x] **Bloque 3 (Cierre `v1.0`):** Parche `vitest@^5.1.2` (`0 vulnerabilities`), bump de versión a `1.0.0`, seed de `dpo_ops_demo.db`, verificación E2E backend+frontend y actualización de `CHANGELOG.md`, `docs/specs/fase_1_rat.md`, `README.md` y `PROJECT_STATUS.md`.
 
 ## Tareas pendientes
-- [ ] Redactar especificación `docs/specs/fase_2_shadow_data.md` antes de iniciar la **Fase 2 (`v2.0`)**.
-
-## Archivos modificados en Bloque 3
-- `frontend/package.json`, `frontend/package-lock.json`, `pyproject.toml`, `backend/main.py`, `CHANGELOG.md`, `docs/specs/fase_1_rat.md`, `README.md`, `PROJECT_STATUS.md`.
-- Generado para demo local (ignorado por `.gitignore`): `dpo_ops_demo.db`.
-
-## Errores conocidos / notas
-- Aviso informativo no bloqueante de Starlette: `Using httpx with starlette.testclient is deprecated; install httpx2 instead.`
-
-## Tests y resultados
-- Backend `pytest`: **25 passed, 1 warning**.
-- Backend `ruff check .`: **All checks passed!**
-- Frontend `vitest run` (`5.1.2`): **6 passed**.
-- Frontend `tsc --noEmit`: **0 errores**.
-- Frontend `vite build`: **OK**.
-- Frontend `npm audit`: **found 0 vulnerabilities**.
-- Modo Demo E2E (`127.0.0.1:8000` + `127.0.0.1:5173`): **OK**.
+- [x] Redactar especificación `docs/specs/fase_2_shadow_data.md` antes de iniciar la **Fase 2 (`v2.0`)**.
+- [ ] Planificar e implementar **Fase 2 (`v2.0` — Detector de Shadow Data)** en una rama dedicada (`feat/fase-2-shadow-data`).
 
 ## Próxima acción exacta
-Abrir el Modo Demo en tu navegador local o iniciar el diseño de **Fase 2 (`v2.0` — Detector de Shadow Data)**.
+Crear rama `feat/fase-2-shadow-data` desde `v1.0.0` y ejecutar `/plan` sobre `docs/specs/fase_2_shadow_data.md`.
