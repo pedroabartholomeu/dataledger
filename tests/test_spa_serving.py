@@ -1,0 +1,79 @@
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from backend.main import mount_spa
+
+
+def _make_dist(tmp_path: Path) -> Path:
+    dist = tmp_path / "dist"
+    assets = dist / "assets"
+    assets.mkdir(parents=True)
+    (dist / "index.html").write_text(
+        "<!doctype html><html><head><title>DPO Ops Hub</title></head><body>SPA</body></html>",
+        encoding="utf-8",
+    )
+    (assets / "app.js").write_text("console.log('ok');", encoding="utf-8")
+    (tmp_path / "secret.txt").write_text("NO_LEER", encoding="utf-8")
+    return dist
+
+
+def _make_app(dist: Path) -> tuple[FastAPI, bool]:
+    app = FastAPI()
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/api/v1/ping")
+    def ping():
+        return {"pong": True}
+
+    mounted = mount_spa(app, dist_dir=dist)
+    return app, mounted
+
+
+def test_mount_spa_serves_index_assets_and_spa_fallback(tmp_path: Path):
+    dist = _make_dist(tmp_path)
+    app, mounted = _make_app(dist)
+    assert mounted is True
+
+    with TestClient(app) as client:
+        root = client.get("/")
+        assert root.status_code == 200
+        assert "DPO Ops Hub" in root.text
+
+        asset = client.get("/assets/app.js")
+        assert asset.status_code == 200
+        assert "console.log('ok')" in asset.text
+
+        spa_route = client.get("/dsar/detalle")
+        assert spa_route.status_code == 200
+        assert "DPO Ops Hub" in spa_route.text
+
+
+def test_mount_spa_does_not_intercept_api_health_or_traversal(tmp_path: Path):
+    dist = _make_dist(tmp_path)
+    app, mounted = _make_app(dist)
+    assert mounted is True
+
+    with TestClient(app) as client:
+        assert client.get("/health").json() == {"status": "ok"}
+        assert client.get("/api/v1/ping").json() == {"pong": True}
+
+        missing_api = client.get("/api/v1/ruta-inexistente")
+        assert missing_api.status_code == 404
+        assert "application/json" in missing_api.headers["content-type"]
+
+        traversal = client.get("/..%2Fsecret.txt")
+        assert traversal.status_code == 404
+        assert "NO_LEER" not in traversal.text
+
+
+def test_mount_spa_returns_false_when_dist_missing(tmp_path: Path):
+    app, mounted = _make_app(tmp_path / "no-existe")
+    assert mounted is False
+
+    with TestClient(app) as client:
+        assert client.get("/health").status_code == 200

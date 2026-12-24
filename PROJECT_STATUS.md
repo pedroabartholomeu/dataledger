@@ -1,26 +1,26 @@
 # PROJECT_STATUS.md — DPO Ops Hub
 
 ## Fase actual
-- **Estado:** **Release `v4.0.0` completada en `main`** (4 fases MVP cerradas, verificadas y etiquetadas).
-- **Versión:** `4.0.0` (`pyproject.toml`, `backend/main.py`, `frontend/package.json`).
+- **Rama activa:** `feat/v4.1-workspaces-launcher` (desde `main` / tag `v4.0.1` en `0a4263b`).
+- **Release `v4.1.0` (en progreso):** Bloques 0 y 1 completados; pendiente Bloque 2 (Workspaces + Backup/Restore + UI) y Bloque 3 (Ollama + cierre `v4.1.0`).
 
 ## Último checkpoint válido
-- `2026-12-24` — Cierre Release `v4.0.0` (Fase 4 — DSAR ARSOPOL + Analítica Privacy Ops):
-  - Backend: `pytest -q` → **72 passed, 1 warning**, `ruff check .` → **All checks passed!**
-  - E2E 4 fases sobre SQLite temporal: `E2E_V4_OK` (`RAT=3`, `Shadow=1`, `Incidents=3`, `DSAR=4`, `overdue=1`, `Marketing` cuello de botella, exportaciones `CSV`/`MD`/`JSON` y borrador determinista OK).
-  - Frontend: `npm test` → **4 archivos, 20 passed**, `npm run typecheck` → **0 errores**, `npm run build` → **OK**, `npm audit` → **found 0 vulnerabilities**.
+- `2026-12-24` — `v4.1.0` Bloques 0 y 1 verificados:
+  - Git: tag `v4.0.1` en `0a4263b`, ramas locales `feat/fase-2-shadow-data`, `feat/fase-3-incidents`, `feat/fase-4-dsar-ops` eliminadas, rama `feat/v4.1-workspaces-launcher` creada.
+  - Backend: `pytest -q` → **76 passed, 1 warning** (+3 `tests/test_spa_serving.py`), `ruff check .` → **All checks passed!**.
+  - Frontend: `npm test` → **4 archivos, 21 passed** (+1 `resolveApiBaseUrl`), `npm run typecheck` → **0 errores**, `npm run build` → **OK** (API relativa `""` en producción).
+  - SPA real: `SPA_REAL_APP_OK` (`/` devuelve `index.html`, `/api/v1/no-existe` devuelve `404` JSON, sin `http://127.0.0.1:8000/api/v1` en el bundle).
+  - Lanzador: `start_dpo_hub.ps1` validado por parser PowerShell (`PS1_PARSE_OK: 0 errors`), espera con `Ctrl+C` y detiene `uvicorn` en `finally`.
 
 ## Tareas completadas
-- [x] **Fase 1 (`v1.0.0`):** RAT Vivo + Mapeo de Controles Art. 32 (ISO 27001 / ENS).
-- [x] **Fase 2 (`v2.0.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT).
-- [x] **Fase 3 (`v3.0.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD).
-- [x] **Fase 4 (`v4.0.0`):** Gestor DSAR (ARSOPOL) + Analítica Privacy Ops (KPIs transversales de 4 fases y cuellos de botella por departamento).
-  - Bloque 1 Backend TDD (`a39bf62`).
-  - Bloque 2 Frontend `DSAR & KPIs` (`45015db`).
-  - Bloque 3 Cierre release `v4.0.0`, merge a `main` y tag `v4.0.0`.
+- [x] **Fases 1–4 (`v1.0.0`–`v4.0.1`):** cerradas y etiquetadas en `main`.
+- [x] **`v4.1.0` — Bloque 0 (Higiene Git):** tag `v4.0.1`, limpieza de 3 ramas mergeadas y creación de `feat/v4.1-workspaces-launcher`.
+- [x] **`v4.1.0` — Bloque 1 (Modo app única):** `mount_spa` en `backend/main.py`, `resolveApiBaseUrl` en `frontend/src/api/ratClient.ts`, `start_dpo_hub.ps1` y tests `tests/test_spa_serving.py`.
 
 ## Tareas pendientes
-- Ninguna dentro del alcance del MVP de 4 fases.
+- [ ] Commit del Bloque 1 en `feat/v4.1-workspaces-launcher`.
+- [ ] **`v4.1.0` — Bloque 2:** Workspaces aislados (`data/workspaces/`), backup/restore SQLite y selector compacto en `HeaderBar.tsx`.
+- [ ] **`v4.1.0` — Bloque 3:** Verificación Ollama local, bump a `4.1.0`, docs, revisión visual en `:8000`, merge a `main` y tag `v4.1.0`.
 
 ## Próxima acción exacta
-Proyecto en estado estable `v4.0.0` en `main`. Listo para evolución post-`v4.0` (ej. pruebas visuales en navegador, integración opcional con Ollama local o empaquetado de despliegue local).
+Commitear el Bloque 1 en `feat/v4.1-workspaces-launcher` y ejecutar el **Bloque 2 (Workspaces + Backup/Restore + UI)**.
