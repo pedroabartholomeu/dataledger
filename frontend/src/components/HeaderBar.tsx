@@ -1,4 +1,5 @@
 import {
+  Buildings,
   ChartBar,
   DownloadSimple,
   FileMagnifyingGlass,
@@ -15,7 +16,7 @@ import type { WorkspaceInfo } from "../types/workspaces";
 import { StatusBadge } from "./StatusBadge";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
-export type WorkspaceTab = "rat" | "shadow" | "incidents" | "dsar";
+export type WorkspaceTab = "rat" | "shadow" | "incidents" | "dsar" | "vendors";
 
 interface HeaderBarProps {
   health: HealthResponse | null;
@@ -29,11 +30,13 @@ interface HeaderBarProps {
   onCreateWorkspace: (name: string) => Promise<void>;
   onDownloadWorkspaceBackup: (name: string) => Promise<void>;
   onRestoreWorkspaceBackup: (name: string, file: File) => Promise<void>;
+  onShutdownServer: () => Promise<void>;
   onTabChange: (tab: WorkspaceTab) => void;
   onToggleTheme: () => void;
   onCreateNew: () => void;
   onCreateIncident: () => void;
   onCreateDsar: () => void;
+  onCreateVendor: () => void;
   onExport: (format: ExportFormat) => void;
 }
 
@@ -55,40 +58,46 @@ export function HeaderBar({
   onCreateWorkspace,
   onDownloadWorkspaceBackup,
   onRestoreWorkspaceBackup,
+  onShutdownServer,
   onTabChange,
   onToggleTheme,
   onCreateNew,
   onCreateIncident,
   onCreateDsar,
+  onCreateVendor,
   onExport,
 }: HeaderBarProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)]">
-            <ShieldCheck size={20} weight="duotone" aria-hidden="true" />
+      <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-3 py-3 sm:px-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)]">
+            <ShieldCheck size={18} weight="duotone" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
-              <h1 className="font-heading text-lg font-bold tracking-tight whitespace-nowrap text-[var(--text-primary)]">
+              <h1 className="font-heading text-base font-bold tracking-tight whitespace-nowrap text-[var(--text-primary)]">
                 DPO Ops Hub
               </h1>
               <WorkspaceSwitcher
                 connected={connected}
                 activeWorkspace={activeWorkspace}
                 workspaces={workspaces}
+                telemetryEnabled={health?.telemetry_enabled ?? false}
                 onSwitch={onSwitchWorkspace}
                 onCreate={onCreateWorkspace}
                 onDownloadBackup={onDownloadWorkspaceBackup}
                 onRestoreBackup={onRestoreWorkspaceBackup}
+                onShutdown={onShutdownServer}
               />
               {connected && health && !health.telemetry_enabled && (
-                <StatusBadge tone="neutral">Telemetría: Off</StatusBadge>
+                <StatusBadge tone="neutral" className="hidden 2xl:inline-flex">
+                  Telemetría: Off
+                </StatusBadge>
               )}
             </div>
-            <p className="text-xs whitespace-nowrap text-[var(--text-secondary)]">
-              RAT · Shadow Data · SOC ↔ DPO · DSAR
+            <p className="hidden text-[11px] whitespace-nowrap text-[var(--text-secondary)] 2xl:block">
+              RAT · Shadow · SOC ↔ DPO · DSAR · Art. 28
             </p>
           </div>
         </div>
@@ -137,7 +146,7 @@ export function HeaderBar({
             <button
               type="button"
               onClick={() => onTabChange("dsar")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                 activeTab === "dsar"
                   ? "bg-[var(--surface)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -145,6 +154,18 @@ export function HeaderBar({
             >
               <ChartBar size={14} aria-hidden="true" />
               DSAR &amp; KPIs
+            </button>
+            <button
+              type="button"
+              onClick={() => onTabChange("vendors")}
+              className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                activeTab === "vendors"
+                  ? "bg-[var(--surface)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Buildings size={14} aria-hidden="true" />
+              Proveedores
             </button>
           </nav>
 
@@ -183,17 +204,21 @@ export function HeaderBar({
                 ? onCreateIncident
                 : activeTab === "dsar"
                   ? onCreateDsar
-                  : onCreateNew
+                  : activeTab === "vendors"
+                    ? onCreateVendor
+                    : onCreateNew
             }
             disabled={!connected}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[var(--surface)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={14} weight="bold" aria-hidden="true" />
             {activeTab === "incidents"
-              ? "Nuevo ticket SOC"
+              ? "Nuevo ticket"
               : activeTab === "dsar"
-                ? "Nueva solicitud DSAR"
-                : "Nuevo tratamiento"}
+                ? "Nueva DSAR"
+                : activeTab === "vendors"
+                  ? "Nuevo tercero"
+                  : "Nuevo RAT"}
           </button>
 
           <button

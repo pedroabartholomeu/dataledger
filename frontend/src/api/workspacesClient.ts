@@ -83,3 +83,13 @@ export async function restoreWorkspaceBackup(
   }
   return (await response.json()) as RestoreWorkspaceResponse;
 }
+
+export async function shutdownLocalServer(): Promise<{ status: string }> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/system/shutdown`, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as { status: string };
+}

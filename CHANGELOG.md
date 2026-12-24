@@ -2,6 +2,20 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [5.0.0] - 2026-12-24
+
+### Added
+- **Módulo 5 — Registro de Encargados del Tratamiento y TPRM ligero (Art. 28 RGPD):**
+  - Modelos Pydantic v2 (`backend/modules/vendors/models.py`): `VendorProcessor`, `SubprocessorItem`, `Art28Checklist`, `VendorAssessmentEvent` (append-only) y `VendorSignal` (`requires_human_review = True`).
+  - Utilidad de calendario compartida `backend/core/dates.py` (`add_calendar_months`) reutilizada en `dsar_ops` y `vendors`.
+  - Motor determinista `backend/modules/vendors/rules.py` (`VENDOR_RULES_VERSION = "1.0.0"`): reglas `R-VND-01..06` (DPA ausente/vencido, checklist Art. 28.3 y ventana de brechas `> 48h`, transferencias internacionales fuera de `EEA_COUNTRY_CODES` sin salvaguarda/TIA, evaluación periódica vencida, impacto en cascada sobre `RAT-*` Art. 9/menores y subencargados sin autorización Art. 28.2).
+  - `SQLiteVendorRepository` integrado con `WorkspaceManager` (`vendor_processors` y `vendor_events` añadidos a `init_all_module_schemas` y validación de restore de backups), API `/api/v1/vendors/*` y exportadores `CSV` (BOM + `sanitize_csv_cell`), `Markdown` y `JSON`.
+  - Analítica ejecutiva ampliada a **5 pilares** (`vendors_total`, `vendors_dpa_gaps`, `vendors_critical_signals`, `vendors_rat_impacted`) y 3 encargados ficticios en `sample_data/demo_vendors.json` (`VND-001..003`).
+  - 5.ª pestaña **`Proveedores`** en `/frontend` (`VendorsPanel`, `VendorDetailDrawer`, `VendorFormModal`), Pulso Ejecutivo de 5 pilares en `DSAR & KPIs` y header mantenido en 1 sola fila a `1280px`.
+- **Arranque silencioso sin consola y parada limpia:**
+  - `start_dpo_hub.ps1` detecta si `:8000/health` ya responde (evita duplicar `uvicorn`), añade modo `-Background` con `.dpo_hub.pid` (en `.gitignore`), wrapper `start_dpo_hub.vbs` sin consola visible y script `stop_dpo_hub.ps1`.
+  - Endpoint local `POST /api/v1/system/shutdown` (restringido a loopback) y botón discreto **Apagar servidor** (confirmación en 2 clics) en `WorkspaceSwitcher`.
+
 ## [4.1.0] - 2026-12-24
 
 ### Added

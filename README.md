@@ -12,12 +12,20 @@ Plataforma modular *local-first* que une la operativa diaria de una Oficina de P
 - [x] **Fase 2 (`v2.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT) *(Completada)*
 - [x] **Fase 3 (`v3.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD) *(Completada)*
 - [x] **Fase 4 (`v4.0`):** Gestor DSAR (ARSOPOL) + Analítica de cuellos de botella y KPIs *(Completada)*
+- [x] **Fase 5 (`v5.0`):** Registro de Encargados del Tratamiento y TPRM ligero (Art. 28 RGPD) *(Completada)*
 
 ## Inicio rápido en local
 
 ### Opción A — Modo aplicación única (1 clic, Windows)
 ```powershell
+# Arranque silencioso sin consola (recomendado para acceso directo del Escritorio)
+wscript.exe start_dpo_hub.vbs
+
+# Arranque con consola visible (Ctrl+C para detener)
 .\start_dpo_hub.ps1
+
+# Parada limpia si arrancó en modo silencioso (o botón "Apagar servidor" en el selector de workspace)
+.\stop_dpo_hub.ps1
 ```
 Compila `frontend/dist/` si falta, precarga el workspace `demo` (`data/workspaces/demo.db`), arranca FastAPI solo en loopback `http://127.0.0.1:8000` y abre la aplicación en ventana independiente (Edge/Chrome `--app=`). Pulsa `Ctrl+C` en la consola para detener el servidor limpiamente.
 
@@ -64,4 +72,5 @@ npm run dev
 - `docs/specs/fase_2_shadow_data.md`: Especificación detallada del Detector de *Shadow Data*.
 - `docs/specs/fase_3_incidents.md`: Especificación detallada de Triaje Técnico-Legal SOC ↔ DPO.
 - `docs/specs/fase_4_dsar_ops.md`: Especificación detallada del Gestor DSAR (ARSOPOL) y Analítica Privacy Ops.
+- `docs/specs/fase_5_vendors.md`: Especificación detallada del Registro de Encargados Art. 28 RGPD y arranque silencioso.
 - `docs/antigravity_workflow.md`: Flujo de trabajo con agentes y control de calidad.

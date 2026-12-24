@@ -5,6 +5,7 @@ import {
   Database,
   DownloadSimple,
   Plus,
+  Power,
   UploadSimple,
 } from "@phosphor-icons/react";
 
@@ -15,10 +16,12 @@ interface WorkspaceSwitcherProps {
   connected: boolean;
   activeWorkspace: string;
   workspaces: WorkspaceInfo[];
+  telemetryEnabled?: boolean;
   onSwitch: (name: string) => Promise<void>;
   onCreate: (name: string) => Promise<void>;
   onDownloadBackup: (name: string) => Promise<void>;
   onRestoreBackup: (name: string, file: File) => Promise<void>;
+  onShutdown: () => Promise<void>;
 }
 
 function formatBytes(bytes: number): string {
@@ -35,14 +38,17 @@ export function WorkspaceSwitcher({
   connected,
   activeWorkspace,
   workspaces,
+  telemetryEnabled = false,
   onSwitch,
   onCreate,
   onDownloadBackup,
   onRestoreBackup,
+  onShutdown,
 }: WorkspaceSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmShutdown, setConfirmShutdown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -259,6 +265,52 @@ export function WorkspaceSwitcher({
           </div>
 
           {error && <p className="mt-2 text-[11px] text-[var(--critical)]">{error}</p>}
+
+          <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border)] pt-2">
+            <span className="text-[10px] text-[var(--text-secondary)]">
+              Telemetría: {telemetryEnabled ? "On" : "Off"}
+            </span>
+            {confirmShutdown ? (
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await onShutdown();
+                      setOpen(false);
+                      setConfirmShutdown(false);
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "No se pudo apagar el servidor.");
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="cursor-pointer rounded border border-[var(--critical)] bg-[var(--critical)] px-2 py-0.5 text-[10px] font-medium text-white disabled:opacity-50"
+                >
+                  Confirmar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmShutdown(false)}
+                  className="cursor-pointer rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]"
+                >
+                  No
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmShutdown(true)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-[var(--critical)] hover:bg-[var(--critical)]/10 disabled:opacity-50"
+              >
+                <Power size={11} aria-hidden="true" />
+                Apagar servidor
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

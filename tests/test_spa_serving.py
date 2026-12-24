@@ -77,3 +77,24 @@ def test_mount_spa_returns_false_when_dist_missing(tmp_path: Path):
 
     with TestClient(app) as client:
         assert client.get("/health").status_code == 200
+
+
+def test_shutdown_endpoint_allows_loopback_and_blocks_remote(monkeypatch):
+    import backend.main as main_mod
+
+    called = {"count": 0}
+
+    def _fake_shutdown():
+        called["count"] += 1
+
+    monkeypatch.setattr(main_mod, "trigger_process_shutdown", _fake_shutdown)
+    with TestClient(main_mod.app) as client:
+        resp = client.post("/api/v1/system/shutdown")
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "shutting_down"
+        assert called["count"] == 1
+
+    with TestClient(main_mod.app, client=("203.0.113.10", 50000)) as remote_client:
+        denied = remote_client.post("/api/v1/system/shutdown")
+        assert denied.status_code == 403
+        assert called["count"] == 1

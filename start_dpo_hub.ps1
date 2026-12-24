@@ -1,7 +1,8 @@
 ﻿param(
     [int]$Port = 8000,
     [switch]$BuildFrontend,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$Background
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,41 +11,8 @@ $UvicornExe = Join-Path $RepoRoot ".venv\Scripts\uvicorn.exe"
 $PythonExe = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 $FrontendDir = Join-Path $RepoRoot "frontend"
 $DistIndex = Join-Path $FrontendDir "dist\index.html"
+$PidFile = Join-Path $RepoRoot ".dpo_hub.pid"
 $AppUrl = "http://127.0.0.1:$Port"
-
-if (-not (Test-Path $UvicornExe)) {
-    Write-Error "No se encontró .venv\Scripts\uvicorn.exe. Ejecuta: python -m venv .venv; .\.venv\Scripts\pip.exe install -e `".[dev]`""
-    exit 1
-}
-
-if ($BuildFrontend -or -not (Test-Path $DistIndex)) {
-    $NpmCmd = Get-Command npm -ErrorAction SilentlyContinue
-    if (-not $NpmCmd) {
-        if (-not (Test-Path $DistIndex)) {
-            Write-Error "Falta frontend\dist\index.html y npm no está disponible en PATH."
-            exit 1
-        }
-        Write-Warning "npm no encontrado; usando build existente en frontend\dist."
-    } else {
-        Write-Host "Compilando frontend (npm run build)..."
-        Push-Location $FrontendDir
-        try {
-            & npm run build
-            if ($LASTEXITCODE -ne 0) {
-                throw "Fallo al compilar el frontend."
-            }
-        } finally {
-            Pop-Location
-        }
-    }
-}
-
-$DemoDb = Join-Path $RepoRoot "data\workspaces\demo.db"
-$SeedScript = Join-Path $RepoRoot "scripts\seed_demo_data.py"
-if ((-not (Test-Path $DemoDb)) -and (Test-Path $PythonExe) -and (Test-Path $SeedScript)) {
-    Write-Host "Precargando datos demo iniciales..."
-    & $PythonExe $SeedScript
-}
 
 function Open-DesktopAppWindow {
     param([string]$Url)
@@ -77,6 +45,88 @@ function Open-DesktopAppWindow {
     return "navegador predeterminado"
 }
 
+function Test-ServerHealthy {
+    param([string]$Url)
+    try {
+        $Resp = Invoke-WebRequest -Uri "$Url/health" -UseBasicParsing -TimeoutSec 1
+        return ($Resp.StatusCode -eq 200)
+    } catch {
+        return $false
+    }
+}
+
+# Si ya está activo, abrir ventana directamente sin duplicar uvicorn
+if (Test-ServerHealthy -Url $AppUrl) {
+    if (-not $NoBrowser) {
+        Open-DesktopAppWindow -Url $AppUrl | Out-Null
+    }
+    exit 0
+}
+
+if (-not (Test-Path $UvicornExe)) {
+    Write-Error "No se encontró .venv\Scripts\uvicorn.exe. Ejecuta: python -m venv .venv; .\.venv\Scripts\pip.exe install -e `".[dev]`""
+    exit 1
+}
+
+if ($BuildFrontend -or -not (Test-Path $DistIndex)) {
+    $NpmCmd = Get-Command npm -ErrorAction SilentlyContinue
+    if (-not $NpmCmd) {
+        if (-not (Test-Path $DistIndex)) {
+            Write-Error "Falta frontend\dist\index.html y npm no está disponible en PATH."
+            exit 1
+        }
+    } else {
+        Push-Location $FrontendDir
+        try {
+            & npm run build
+            if ($LASTEXITCODE -ne 0) {
+                throw "Fallo al compilar el frontend."
+            }
+        } finally {
+            Pop-Location
+        }
+    }
+}
+
+$DemoDb = Join-Path $RepoRoot "data\workspaces\demo.db"
+$SeedScript = Join-Path $RepoRoot "scripts\seed_demo_data.py"
+if ((-not (Test-Path $DemoDb)) -and (Test-Path $PythonExe) -and (Test-Path $SeedScript)) {
+    & $PythonExe $SeedScript
+}
+
+if ($Background) {
+    $ServerProc = Start-Process `
+        -FilePath $UvicornExe `
+        -ArgumentList "backend.main:app", "--host", "127.0.0.1", "--port", "$Port" `
+        -WorkingDirectory $RepoRoot `
+        -WindowStyle Hidden `
+        -PassThru
+    Set-Content -Path $PidFile -Value $ServerProc.Id -Encoding ASCII
+
+    $Ready = $false
+    $Deadline = (Get-Date).AddSeconds(20)
+    while ((Get-Date) -lt $Deadline) {
+        if ($ServerProc.HasExited) {
+            Remove-Item -Path $PidFile -Force -ErrorAction SilentlyContinue
+            exit 1
+        }
+        if (Test-ServerHealthy -Url $AppUrl) {
+            $Ready = $true
+            break
+        }
+        Start-Sleep -Milliseconds 300
+    }
+    if (-not $Ready) {
+        Stop-Process -Id $ServerProc.Id -Force -ErrorAction SilentlyContinue
+        Remove-Item -Path $PidFile -Force -ErrorAction SilentlyContinue
+        exit 1
+    }
+    if (-not $NoBrowser) {
+        Open-DesktopAppWindow -Url $AppUrl | Out-Null
+    }
+    exit 0
+}
+
 Write-Host "Arrancando DPO Ops Hub en $AppUrl (solo loopback local)..."
 $ServerProc = Start-Process `
     -FilePath $UvicornExe `
@@ -84,6 +134,7 @@ $ServerProc = Start-Process `
     -WorkingDirectory $RepoRoot `
     -NoNewWindow `
     -PassThru
+Set-Content -Path $PidFile -Value $ServerProc.Id -Encoding ASCII
 
 try {
     $Ready = $false
@@ -92,15 +143,11 @@ try {
         if ($ServerProc.HasExited) {
             throw "El servidor uvicorn terminó prematuramente con código $($ServerProc.ExitCode)."
         }
-        try {
-            $Resp = Invoke-WebRequest -Uri "$AppUrl/health" -UseBasicParsing -TimeoutSec 2
-            if ($Resp.StatusCode -eq 200) {
-                $Ready = $true
-                break
-            }
-        } catch {
-            Start-Sleep -Milliseconds 300
+        if (Test-ServerHealthy -Url $AppUrl) {
+            $Ready = $true
+            break
         }
+        Start-Sleep -Milliseconds 300
     }
 
     if (-not $Ready) {
@@ -124,4 +171,5 @@ try {
         Stop-Process -Id $ServerProc.Id -Force -ErrorAction SilentlyContinue
         Write-Host "Servidor detenido limpiamente."
     }
+    Remove-Item -Path $PidFile -Force -ErrorAction SilentlyContinue
 }

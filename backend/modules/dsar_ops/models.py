@@ -121,4 +121,8 @@ class PrivacyOpsExecutiveKPIs(BaseModel):
     dsar_sla_compliance_pct: float
     dsar_avg_resolution_days: float | None = None
     dsar_extension_rate_pct: float
+    vendors_total: int = 0
+    vendors_dpa_gaps: int = 0
+    vendors_critical_signals: int = 0
+    vendors_rat_impacted: int = 0
     department_bottlenecks: list[DepartmentBottleneckMetric] = Field(default_factory=list)

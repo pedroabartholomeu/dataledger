@@ -1,0 +1,97 @@
+{
+  "vendors": [
+    {
+      "id": "VND-001",
+      "name": "CloudSalud EU S.L.",
+      "service_category": "Infraestructura Cloud Sanitaria",
+      "country": "IE",
+      "processing_locations": ["IE", "ES"],
+      "linked_rat_ids": ["RAT-001"],
+      "dpa_status": "signed",
+      "dpa_signed_at": "2026-02-10",
+      "dpa_review_cycle_months": 12,
+      "last_assessed_at": "2026-08-20",
+      "subprocessors": [
+        {
+          "name": "BackupVault DE GmbH",
+          "country": "DE",
+          "purpose": "Copias de seguridad cifradas en EEE"
+        }
+      ],
+      "art28_clauses_checklist": {
+        "documented_instructions": true,
+        "confidentiality_commitment": true,
+        "security_art32": true,
+        "subprocessor_authorization": true,
+        "dsar_and_breach_assistance": true,
+        "breach_notification_hours": 72,
+        "deletion_or_return_on_exit": true,
+        "audit_rights": true
+      },
+      "international_transfer": false,
+      "transfer_safeguard": null,
+      "transfer_documentation_ref": null,
+      "criticality": "high"
+    },
+    {
+      "id": "VND-002",
+      "name": "NominaCloud Iberia S.A.",
+      "service_category": "Gestión de Nóminas y RRHH",
+      "country": "ES",
+      "processing_locations": ["ES"],
+      "linked_rat_ids": ["RAT-002"],
+      "dpa_status": "signed",
+      "dpa_signed_at": "2026-03-01",
+      "dpa_review_cycle_months": 12,
+      "last_assessed_at": "2026-11-15",
+      "subprocessors": [],
+      "art28_clauses_checklist": {
+        "documented_instructions": true,
+        "confidentiality_commitment": true,
+        "security_art32": true,
+        "subprocessor_authorization": true,
+        "dsar_and_breach_assistance": true,
+        "breach_notification_hours": 24,
+        "deletion_or_return_on_exit": true,
+        "audit_rights": true
+      },
+      "international_transfer": false,
+      "transfer_safeguard": null,
+      "transfer_documentation_ref": null,
+      "criticality": "medium"
+    },
+    {
+      "id": "VND-003",
+      "name": "MailBlast Growth LLC",
+      "service_category": "Automatización de Marketing y Email",
+      "country": "US",
+      "processing_locations": ["US"],
+      "linked_rat_ids": ["RAT-003"],
+      "dpa_status": "missing",
+      "dpa_signed_at": null,
+      "dpa_review_cycle_months": 12,
+      "last_assessed_at": "2025-10-01",
+      "subprocessors": [
+        {
+          "name": "AdTracker Metrics Inc.",
+          "country": "US",
+          "purpose": "Analítica de apertura y segmentación"
+        }
+      ],
+      "art28_clauses_checklist": {
+        "documented_instructions": true,
+        "confidentiality_commitment": true,
+        "security_art32": false,
+        "subprocessor_authorization": false,
+        "dsar_and_breach_assistance": true,
+        "breach_notification_hours": null,
+        "deletion_or_return_on_exit": false,
+        "audit_rights": false
+      },
+      "international_transfer": true,
+      "transfer_safeguard": null,
+      "transfer_documentation_ref": null,
+      "criticality": "high"
+    }
+  ]
+}
