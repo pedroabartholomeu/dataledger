@@ -2,6 +2,28 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [4.1.0] - 2026-12-24
+
+### Added
+- **Modo aplicación única (1 clic + ventana de escritorio):**
+  - FastAPI (`mount_spa` en `backend/main.py`) sirve `frontend/dist/` con fallback SPA en `http://127.0.0.1:8000` sin interceptar `/api`, `/health`, `/docs`, `/redoc` ni `/openapi.json` y bloqueando *path traversal*.
+  - `resolveApiBaseUrl()` en `frontend/src/api/ratClient.ts` usa ruta relativa (`""`) en build de producción (`same-origin`) manteniendo `http://127.0.0.1:8000` en desarrollo y tests.
+  - Lanzador Windows `start_dpo_hub.ps1` (solo loopback, auto-compilación opcional si falta `frontend/dist/`, ventana `--app=` en Edge/Chrome con fallback a navegador por defecto, espera en consola con `Ctrl+C` y parada limpia de `uvicorn` en `finally`).
+- **Workspaces aislados (Clientes) + Backup/Restore SQLite:**
+  - `backend/core/workspaces.py` (`WorkspaceManager`) gestiona bases de datos SQLite independientes en `data/workspaces/` (`data/` añadido a `.gitignore`) con validación estricta anti-*path traversal* (`^[a-z0-9][a-z0-9_-]{1,39}$` y bloqueo de nombres reservados Windows) y migración inicial automática desde `dpo_ops_demo.db` hacia `data/workspaces/demo.db`.
+  - API `/api/v1/workspaces` (`GET ""`, `POST ""`, `POST /{name}/activate`, `GET /{name}/backup`, `POST /{name}/restore`) con backup consistente vía `sqlite3.Connection.backup()` y restore validando límite `<= 25 MB`, cabecera mágica `SQLite format 3\x00`, `PRAGMA integrity_check == "ok"` y presencia del esquema DPO.
+  - Los 4 repositorios (`rat_grc`, `shadow_data`, `incidents`, `dsar_ops`) resuelven dinámicamente el workspace activo vía `Depends(get_workspace_manager)`.
+  - Nuevo componente `WorkspaceSwitcher.tsx` integrado en `HeaderBar.tsx` (1 sola fila a `1280px` incluso en `RAT Vivo`).
+- **Verificación IA local (Ollama):**
+  - Comprobado `scripts/setup_local_ai.py`: `Ollama` no estaba corriendo en `http://127.0.0.1:11434` en este entorno (`llmfit` opcional no instalado). El flujo `LocalAIClient` + fallback determinista se verificó con tests unitarios mockeados. `.env.example` mantiene `OLLAMA_ENABLED="false"`.
+
+## [4.0.1] - 2026-12-24
+
+### Fixed
+- Header en `RAT Vivo` compactado a una sola fila en `1280px`.
+- Etiquetas en español y `whitespace-nowrap` en IDs `INC-*` de la pestaña `SOC ↔ DPO`.
+- Borrador determinista DSAR 100% en español con test TDD.
+
 ## [4.0.0] - 2026-12-24
 
 ### Added
