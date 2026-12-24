@@ -10,7 +10,7 @@ is_production = settings.app_env.lower() == "production"
 
 app = FastAPI(
     title=settings.app_name,
-    version="2.0.0",
+    version="3.0.0",
     description="Oficina del DPO Técnica (Privacy Ops + GRC) local-first",
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",

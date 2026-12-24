@@ -138,9 +138,9 @@ Construir un **módulo local-first de triaje técnico-legal de incidentes** que 
 ---
 
 ## 6. Criterios de Cierre de la Release `v3.0`
-- [ ] Cálculo determinista ENISA/AEPD (`risk.py`) y relojes condicionales (`rules.py`) cubiertos con TDD en `tests/`.
-- [ ] Verificación de que **ningún reloj inventa `controller_awareness_at_utc`** cuando es `None` (`pending_awareness`).
-- [ ] CRUD SQLite, decisiones append-only, cruce RAT y exportación segura (JSON/CSV/Markdown) probados con `TestClient`.
-- [ ] Datos ficticios `sample_data/demo_incidents.json` y verificación E2E backend + frontend.
-- [ ] Tercera pestaña `SOC ↔ DPO` en `/frontend` con `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (0 vulnerabilidades).
-- [ ] `pytest`, `ruff check .`, actualización de `CHANGELOG.md`, merge a `main` y tag `v3.0.0`.
+- [x] Cálculo determinista ENISA/AEPD (`risk.py`) y relojes condicionales (`rules.py`) cubiertos con TDD en `tests/`.
+- [x] Verificación de que **ningún reloj inventa `controller_awareness_at_utc`** cuando es `None` (`pending_awareness`).
+- [x] CRUD SQLite, decisiones append-only, cruce RAT y exportación segura (JSON/CSV/Markdown) probados con `TestClient`.
+- [x] Datos ficticios `sample_data/demo_incidents.json` y verificación E2E backend + frontend (`INC-001`, `INC-002`, `INC-003`).
+- [x] Tercera pestaña `SOC ↔ DPO` en `/frontend` con `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (**0 vulnerabilities**).
+- [x] `pytest` (**60 passed**), `ruff check .`, actualización de `CHANGELOG.md`, merge a `main` y tag `v3.0.0`.

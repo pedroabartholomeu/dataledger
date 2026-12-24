@@ -2,6 +2,18 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [3.0.0] - 2026-12-24
+
+### Added
+- **Fase 3 cerrada — Triaje Técnico-Legal SOC ↔ DPO (RGPD + NIS2):**
+  - Matriz determinista y explicable **ENISA / AEPD** (`backend/modules/incidents/risk.py`): fórmula `Score = round(DPC * EI + CB, 2)` con desglose de factores (`factor_explanations`) y niveles `low`, `medium`, `high`, `very_high`.
+  - Relojes normativos condicionales (`backend/modules/incidents/rules.py`, `R-INC-01`..`R-INC-06`): `NIS2-24H` (alerta temprana CSIRT), `NIS2-72H`, `RGPD-72H` (AEPD Art. 33), `RGPD-ART34` (exención candidata Art. 34.3 con cifrado íntegro) y `RGPD-ART33-5` (registro interno obligatorio). **Cero plazos ciegos:** si falta constancia formal (`None`), el reloj permanece en `pending_awareness`.
+  - Cruce automático `R-INC-05` contra controles Art. 32 abiertos (`R-RAT-03`/`R-RAT-04`) en el RAT oficial (`rat_grc`).
+  - Persistencia SQLite desacoplada (`SQLiteIncidentRepository` con `incidents_decisions` append-only y borrado en cascada), API `/api/v1/incidents/*`, borrador ejecutivo opcional con fallback determinista y exportadores CSV (BOM + anti-formula-injection) y Markdown.
+  - Tercera pestaña **`SOC ↔ DPO`** en `/frontend` (cero dependencias nuevas, tokens `design_tokens.json`, `tabular-nums`, bordes `1px` estilo *Agenvolt*, `@phosphor-icons/react`, cero emojis) con KPIs, cola priorizada por urgencia, modal CIA/constancias, drawer ENISA + relojes + decisiones append-only.
+  - 3 tickets demo en `sample_data/demo_incidents.json` (`INC-001`, `INC-002`, `INC-003`) integrados en `scripts/seed_demo_data.py`.
+  - Tests verificados: Backend (**60 passed** en `pytest` + `ruff check .` limpio), Frontend (**15 passed** en `vitest 5.1.2` + `tsc --noEmit` + `vite build` + `npm audit`: **0 vulnerabilities**).
+
 ## [2.0.0] - 2026-12-24
 
 ### Added
