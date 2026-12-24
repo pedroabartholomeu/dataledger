@@ -11,6 +11,7 @@ from backend.modules.dsar_ops.rules import CLOSED_STATUSES, evaluate_dsar_reques
 from backend.modules.incidents.models import SecurityIncidentTicket
 from backend.modules.incidents.risk import compute_enisa_risk
 from backend.modules.incidents.rules import evaluate_regulatory_deadlines
+from backend.modules.rat_grc.dpia import DPIAScreeningResult
 from backend.modules.rat_grc.models import TreatmentActivity
 from backend.modules.rat_grc.rules import evaluate_treatment_compliance
 from backend.modules.shadow_data.models import ShadowDataScanRecord
@@ -25,18 +26,34 @@ def compute_privacy_ops_kpis(
     incident_tickets: list[SecurityIncidentTicket],
     reference_date: date | None = None,
     vendors: list[VendorProcessor] | None = None,
+    dpia_screenings_by_activity: dict[str, DPIAScreeningResult] | None = None,
 ) -> PrivacyOpsExecutiveKPIs:
     """Agrega KPIs deterministas transversales de los 5 pilares + cuellos de botella por departamento."""
     today = reference_date or date.today()
 
-    # Fase 1: RAT Vivo
+    # Fase 1: RAT Vivo (+ EIPD Art. 35)
     rat_critical = 0
     rat_validated = 0
+    rat_dpia_required = 0
+    rat_dpia_pending = 0
+    dpia_map = dpia_screenings_by_activity or {}
     for act in rat_activities:
         if act.dpo_validated:
             rat_validated += 1
         findings = evaluate_treatment_compliance(act, reference_date=today)
         rat_critical += sum(1 for f in findings if f.severity == "critical")
+        latest_dpia = dpia_map.get(act.id)
+        if latest_dpia is not None:
+            if (
+                latest_dpia.outcome == "dpia_required"
+                and latest_dpia.dpo_decision != "exempted_with_rationale"
+            ):
+                rat_dpia_required += 1
+            if (
+                latest_dpia.outcome in {"dpia_required", "dpia_recommended"}
+                and latest_dpia.dpo_decision == "pending"
+            ):
+                rat_dpia_pending += 1
     rat_validated_pct = round((rat_validated / len(rat_activities)) * 100, 1) if rat_activities else 0.0
 
     # Fase 2: Shadow Data
@@ -158,6 +175,8 @@ def compute_privacy_ops_kpis(
         rat_total_activities=len(rat_activities),
         rat_critical_findings=rat_critical,
         rat_validated_pct=rat_validated_pct,
+        rat_dpia_required=rat_dpia_required,
+        rat_dpia_pending_decisions=rat_dpia_pending,
         shadow_total_scans=len(shadow_scans),
         shadow_critical_findings=shadow_critical,
         shadow_pending_dispositions=shadow_pending,

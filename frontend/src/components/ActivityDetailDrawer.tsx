@@ -8,6 +8,7 @@ import type {
   ReviewDecision,
   TechnicalControl,
 } from "../types/rat";
+import { DpiaScreeningSection } from "./DpiaScreeningSection";
 import { StatusBadge, type BadgeTone } from "./StatusBadge";
 
 interface ActivityDetailDrawerProps {
@@ -38,6 +39,7 @@ export function ActivityDetailDrawer({
   onReviewAdded,
 }: ActivityDetailDrawerProps) {
   const [detail, setDetail] = useState<ActivityAuditDetail | null>(null);
+  const [drawerTab, setDrawerTab] = useState<"audit" | "dpia">("audit");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -156,6 +158,30 @@ export function ActivityDetailDrawer({
             <h2 className="font-heading text-lg font-bold text-[var(--text-primary)]">
               {detail?.activity.name ?? "Cargando auditoría..."}
             </h2>
+            <div className="mt-2 inline-flex rounded border border-[var(--border)] bg-[var(--bg)] p-0.5">
+              <button
+                type="button"
+                onClick={() => setDrawerTab("audit")}
+                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium ${
+                  drawerTab === "audit"
+                    ? "bg-[var(--surface)] text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                Auditoría Art. 30/32
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrawerTab("dpia")}
+                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium ${
+                  drawerTab === "dpia"
+                    ? "bg-[var(--surface)] text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                Cribado EIPD (Art. 35)
+              </button>
+            </div>
           </div>
           <button
             type="button"
@@ -178,6 +204,16 @@ export function ActivityDetailDrawer({
             <div className="rounded border border-[var(--critical)]/40 bg-[var(--critical)]/10 p-3 text-[var(--critical)]">
               {error}
             </div>
+          ) : detail && drawerTab === "dpia" ? (
+            <DpiaScreeningSection
+              activity={detail.activity}
+              screenings={detail.dpia_screenings ?? []}
+              onUpdated={async () => {
+                const refreshed = await getActivityAudit(detail.activity.id);
+                setDetail(refreshed.data);
+                await onReviewAdded();
+              }}
+            />
           ) : detail ? (
             <>
               <section>

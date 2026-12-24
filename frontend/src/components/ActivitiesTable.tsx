@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Eye, MagnifyingGlass, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
 
 import type { EvaluatedActivity } from "../types/rat";
-import type { ActivityFilters, ComplianceFilter } from "../utils/metrics";
+import { getDpiaBadgeMeta, type ActivityFilters, type ComplianceFilter } from "../utils/metrics";
 import { StatusBadge } from "./StatusBadge";
 
 interface ActivitiesTableProps {
@@ -155,6 +155,7 @@ export function ActivitiesTable({
                 <th className="px-4 py-2.5">Art. 9</th>
                 <th className="px-4 py-2.5">Últ. Revisión</th>
                 <th className="px-4 py-2.5">Señales</th>
+                <th className="px-4 py-2.5">EIPD</th>
                 <th className="px-4 py-2.5">DPO</th>
                 <th className="px-4 py-2.5 text-right">Acciones</th>
               </tr>
@@ -208,6 +209,12 @@ export function ActivitiesTable({
                       ) : (
                         <StatusBadge tone="warning">{findings.length} señal(es)</StatusBadge>
                       )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {(() => {
+                        const dpiaMeta = getDpiaBadgeMeta(entry.latest_dpia_screening);
+                        return <StatusBadge tone={dpiaMeta.tone}>{dpiaMeta.label}</StatusBadge>;
+                      })()}
                     </td>
                     <td className="px-4 py-3">
                       {activity.dpo_validated ? (

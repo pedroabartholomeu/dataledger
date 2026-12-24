@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
 from backend.core.database import get_connection, resolve_sqlite_target
+from backend.modules.rat_grc.dpia import DPIAScreeningResult
 from backend.modules.rat_grc.models import DPOReviewRecord, TreatmentActivity
 
 
@@ -33,6 +34,26 @@ class RATRepository(ABC):
     def list_reviews(self, activity_id: str) -> list[DPOReviewRecord]:
         pass
 
+    @abstractmethod
+    def add_dpia_screening(self, screening: DPIAScreeningResult) -> None:
+        pass
+
+    @abstractmethod
+    def list_dpia_screenings(self, activity_id: str) -> list[DPIAScreeningResult]:
+        pass
+
+    @abstractmethod
+    def get_dpia_screening_by_id(self, screening_id: str) -> DPIAScreeningResult | None:
+        pass
+
+    @abstractmethod
+    def update_dpia_decision(self, screening: DPIAScreeningResult) -> None:
+        pass
+
+    @abstractmethod
+    def list_latest_dpia_by_activity(self) -> dict[str, DPIAScreeningResult]:
+        pass
+
 
 class SQLiteRATRepository(RATRepository):
     def __init__(self, database_url: str | None = None) -> None:
@@ -56,6 +77,17 @@ class SQLiteRATRepository(RATRepository):
                     review_id TEXT PRIMARY KEY,
                     activity_id TEXT NOT NULL,
                     created_at_utc TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    FOREIGN KEY(activity_id) REFERENCES rat_activities(id) ON DELETE CASCADE
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS rat_dpia_screenings (
+                    screening_id TEXT PRIMARY KEY,
+                    activity_id TEXT NOT NULL,
+                    evaluated_at_utc TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
                     FOREIGN KEY(activity_id) REFERENCES rat_activities(id) ON DELETE CASCADE
                 )
@@ -123,3 +155,72 @@ class SQLiteRATRepository(RATRepository):
                 (activity_id,),
             ).fetchall()
         return [DPOReviewRecord.model_validate_json(row["payload_json"]) for row in rows]
+
+    def add_dpia_screening(self, screening: DPIAScreeningResult) -> None:
+        with get_connection(self._database_url) as conn:
+            conn.execute(
+                """
+                INSERT INTO rat_dpia_screenings (
+                    screening_id, activity_id, evaluated_at_utc, payload_json
+                )
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    screening.screening_id,
+                    screening.activity_id,
+                    screening.evaluated_at_utc.isoformat(),
+                    screening.model_dump_json(),
+                ),
+            )
+            conn.commit()
+
+    def list_dpia_screenings(self, activity_id: str) -> list[DPIAScreeningResult]:
+        with get_connection(self._database_url) as conn:
+            rows = conn.execute(
+                """
+                SELECT payload_json
+                FROM rat_dpia_screenings
+                WHERE activity_id = ?
+                ORDER BY evaluated_at_utc DESC, rowid DESC
+                """,
+                (activity_id,),
+            ).fetchall()
+        return [DPIAScreeningResult.model_validate_json(row["payload_json"]) for row in rows]
+
+    def get_dpia_screening_by_id(self, screening_id: str) -> DPIAScreeningResult | None:
+        with get_connection(self._database_url) as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM rat_dpia_screenings WHERE screening_id = ?",
+                (screening_id,),
+            ).fetchone()
+        if not row:
+            return None
+        return DPIAScreeningResult.model_validate_json(row["payload_json"])
+
+    def update_dpia_decision(self, screening: DPIAScreeningResult) -> None:
+        with get_connection(self._database_url) as conn:
+            conn.execute(
+                """
+                UPDATE rat_dpia_screenings
+                SET payload_json = ?
+                WHERE screening_id = ?
+                """,
+                (screening.model_dump_json(), screening.screening_id),
+            )
+            conn.commit()
+
+    def list_latest_dpia_by_activity(self) -> dict[str, DPIAScreeningResult]:
+        with get_connection(self._database_url) as conn:
+            rows = conn.execute(
+                """
+                SELECT activity_id, payload_json
+                FROM rat_dpia_screenings
+                ORDER BY evaluated_at_utc DESC, rowid DESC
+                """
+            ).fetchall()
+        latest: dict[str, DPIAScreeningResult] = {}
+        for row in rows:
+            act_id = row["activity_id"]
+            if act_id not in latest:
+                latest[act_id] = DPIAScreeningResult.model_validate_json(row["payload_json"])
+        return latest

@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -10,6 +11,8 @@ from backend.core.exporters import (
 )
 from backend.core.legal_catalog import TECHNICAL_CONTROLS_CATALOG
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
+from backend.modules.rat_grc.dpia import DPIADecisionRequest, DPIAScreeningInput
+from backend.modules.rat_grc.dpia_rules import evaluate_dpia_screening
 from backend.modules.rat_grc.models import DPOReviewRecord, TreatmentActivity
 from backend.modules.rat_grc.repository import RATRepository, SQLiteRATRepository
 from backend.modules.rat_grc.rules import RULES_VERSION, evaluate_treatment_compliance
@@ -27,14 +30,17 @@ def get_rat_repository(
 
 def _build_evaluated_entries(repo: RATRepository) -> list[dict[str, Any]]:
     activities = repo.list_all()
+    latest_dpia = repo.list_latest_dpia_by_activity()
     results: list[dict[str, Any]] = []
     for act in activities:
         findings = evaluate_treatment_compliance(act)
+        dpia = latest_dpia.get(act.id)
         results.append(
             {
                 "activity": act.model_dump(mode="json"),
                 "findings_count": len(findings),
                 "findings": [f.model_dump(mode="json") for f in findings],
+                "latest_dpia_screening": dpia.model_dump(mode="json") if dpia else None,
             }
         )
     return results
@@ -74,6 +80,7 @@ def audit_single_activity(
         raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
     findings = evaluate_treatment_compliance(activity)
     reviews = repo.list_reviews(activity_id)
+    dpia_screenings = repo.list_dpia_screenings(activity_id)
     return build_audit_json_payload(
         "rat_grc",
         RULES_VERSION,
@@ -81,6 +88,7 @@ def audit_single_activity(
             "activity": activity.model_dump(mode="json"),
             "findings": [f.model_dump(mode="json") for f in findings],
             "reviews": [r.model_dump(mode="json") for r in reviews],
+            "dpia_screenings": [s.model_dump(mode="json") for s in dpia_screenings],
         },
     )
 
@@ -125,6 +133,59 @@ def add_activity_review(
         )
     repo.add_review(review)
     return {"status": "recorded", "review": review.model_dump(mode="json")}
+
+
+@router.post("/activities/{activity_id}/dpia-screening", status_code=201)
+def run_activity_dpia_screening(
+    activity_id: str,
+    screening_input: DPIAScreeningInput,
+    repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    activity = repo.get_by_id(activity_id)
+    if not activity:
+        raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
+    result = evaluate_dpia_screening(activity, screening_input)
+    repo.add_dpia_screening(result)
+    return {"status": "recorded", "screening": result.model_dump(mode="json")}
+
+
+@router.get("/activities/{activity_id}/dpia-screenings")
+def list_activity_dpia_screenings(
+    activity_id: str,
+    repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    if not repo.get_by_id(activity_id):
+        raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
+    screenings = repo.list_dpia_screenings(activity_id)
+    return build_audit_json_payload(
+        "rat_grc",
+        RULES_VERSION,
+        [s.model_dump(mode="json") for s in screenings],
+    )
+
+
+@router.post("/activities/{activity_id}/dpia-screenings/{screening_id}/decision")
+def decide_activity_dpia_screening(
+    activity_id: str,
+    screening_id: str,
+    decision: DPIADecisionRequest,
+    repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    if not repo.get_by_id(activity_id):
+        raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
+    existing = repo.get_dpia_screening_by_id(screening_id)
+    if not existing or existing.activity_id != activity_id:
+        raise HTTPException(status_code=404, detail="Cribado EIPD no encontrado")
+    updated = existing.model_copy(
+        update={
+            "dpo_decision": decision.dpo_decision,
+            "dpo_rationale": decision.dpo_rationale.strip() or None,
+            "decided_by": decision.decided_by.strip(),
+            "decided_at_utc": datetime.now(UTC),
+        }
+    )
+    repo.update_dpia_decision(updated)
+    return {"status": "updated", "screening": updated.model_dump(mode="json")}
 
 
 @router.get("/export")

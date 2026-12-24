@@ -8,6 +8,8 @@ from backend.modules.dsar_ops.rules import evaluate_dsar_request
 from backend.modules.incidents.models import SecurityIncidentTicket
 from backend.modules.incidents.repository import SQLiteIncidentRepository
 from backend.modules.incidents.risk import compute_enisa_risk
+from backend.modules.rat_grc.dpia import DPIAScreeningInput
+from backend.modules.rat_grc.dpia_rules import evaluate_dpia_screening
 from backend.modules.rat_grc.models import TreatmentActivity
 from backend.modules.rat_grc.repository import SQLiteRATRepository
 from backend.modules.rat_grc.rules import evaluate_treatment_compliance
@@ -69,6 +71,32 @@ def main():
             vendor_repo.upsert(vendor)
             sigs = evaluate_vendor_compliance(vendor, rat_activities)
             print(f" - {vendor.id} | {vendor.name} | dpa={vendor.dpa_status} | señales={len(sigs)}")
+
+    print("Cargando cribados demo EIPD (Art. 35 RGPD):")
+    demo_dpia_specs = [
+        (
+            "RAT-001",
+            "DPIA-DEMO-RAT-001",
+            DPIAScreeningInput(
+                large_scale=True,
+                vulnerable_subjects=True,
+                justification_notes="Historia clínica electrónica y teleconsulta a gran escala.",
+            ),
+        ),
+        (
+            "RAT-002",
+            "DPIA-DEMO-RAT-002",
+            DPIAScreeningInput(
+                justification_notes="Gestión ordinaria de nóminas internas sin criterios WP248.",
+            ),
+        ),
+    ]
+    rat_by_id = {act.id: act for act in rat_activities}
+    for act_id, screening_id, dpia_input in demo_dpia_specs:
+        if act_id in rat_by_id and rat_repo.get_dpia_screening_by_id(screening_id) is None:
+            result = evaluate_dpia_screening(rat_by_id[act_id], dpia_input, screening_id=screening_id)
+            rat_repo.add_dpia_screening(result)
+            print(f" - {act_id} | {screening_id} -> {result.outcome} (AEPD={result.mandatory_aepd_trigger})")
 
     print("Modo Demo precargado correctamente en SQLite.")
 

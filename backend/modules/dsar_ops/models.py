@@ -109,6 +109,8 @@ class PrivacyOpsExecutiveKPIs(BaseModel):
     rat_total_activities: int
     rat_critical_findings: int
     rat_validated_pct: float
+    rat_dpia_required: int = 0
+    rat_dpia_pending_decisions: int = 0
     shadow_total_scans: int
     shadow_critical_findings: int
     shadow_pending_dispositions: int

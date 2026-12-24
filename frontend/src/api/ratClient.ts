@@ -1,6 +1,9 @@
 import type {
   ActivityAuditDetail,
   AuditEnvelope,
+  DPIADecisionRequest,
+  DPIAScreeningInput,
+  DPIAScreeningResult,
   DPOReviewRecord,
   EvaluatedActivity,
   ExportFormat,
@@ -130,6 +133,43 @@ export function addActivityReview(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(review),
+    },
+  );
+}
+
+export function runDpiaScreening(
+  activityId: string,
+  input: DPIAScreeningInput,
+): Promise<{ status: string; screening: DPIAScreeningResult }> {
+  return requestJson<{ status: string; screening: DPIAScreeningResult }>(
+    `/api/v1/rat/activities/${encodeURIComponent(activityId)}/dpia-screening`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function listDpiaScreenings(
+  activityId: string,
+): Promise<AuditEnvelope<DPIAScreeningResult[]>> {
+  return requestJson<AuditEnvelope<DPIAScreeningResult[]>>(
+    `/api/v1/rat/activities/${encodeURIComponent(activityId)}/dpia-screenings`,
+  );
+}
+
+export function saveDpiaDecision(
+  activityId: string,
+  screeningId: string,
+  decision: DPIADecisionRequest,
+): Promise<{ status: string; screening: DPIAScreeningResult }> {
+  return requestJson<{ status: string; screening: DPIAScreeningResult }>(
+    `/api/v1/rat/activities/${encodeURIComponent(activityId)}/dpia-screenings/${encodeURIComponent(screeningId)}/decision`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(decision),
     },
   );
 }
