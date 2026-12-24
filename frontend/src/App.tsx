@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, Warning } from "@phosphor-icons/react";
 
+import {
+  deleteDsarRequest,
+  getPrivacyOpsAnalytics,
+  listDsarRequests,
+  upsertDsarRequest,
+} from "./api/dsarClient";
 import { deleteIncident, listIncidents, upsertIncident } from "./api/incidentsClient";
 import {
   deleteActivity,
@@ -14,6 +20,9 @@ import { listScans } from "./api/shadowClient";
 import { ActivitiesTable } from "./components/ActivitiesTable";
 import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
 import { ActivityFormModal } from "./components/ActivityFormModal";
+import { DsarDetailDrawer } from "./components/DsarDetailDrawer";
+import { DsarFormModal } from "./components/DsarFormModal";
+import { DsarPanel } from "./components/DsarPanel";
 import { HeaderBar, type WorkspaceTab } from "./components/HeaderBar";
 import { IncidentDetailDrawer } from "./components/IncidentDetailDrawer";
 import { IncidentFormModal } from "./components/IncidentFormModal";
@@ -22,6 +31,7 @@ import { KpiStrip } from "./components/KpiStrip";
 import { ShadowDataPanel } from "./components/ShadowDataPanel";
 import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
 import { useTheme } from "./hooks/useTheme";
+import type { DSARRequest, EvaluatedDSAR, PrivacyOpsExecutiveKPIs } from "./types/dsar";
 import type { EvaluatedIncident, SecurityIncidentTicket } from "./types/incidents";
 import type {
   EvaluatedActivity,
@@ -43,6 +53,8 @@ export default function App() {
   const [entries, setEntries] = useState<EvaluatedActivity[]>([]);
   const [scans, setScans] = useState<ShadowDataScanRecord[]>([]);
   const [incidents, setIncidents] = useState<EvaluatedIncident[]>([]);
+  const [dsarRequests, setDsarRequests] = useState<EvaluatedDSAR[]>([]);
+  const [analytics, setAnalytics] = useState<PrivacyOpsExecutiveKPIs | null>(null);
   const [rulesVersion, setRulesVersion] = useState("1.0.0");
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -58,11 +70,14 @@ export default function App() {
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [selectedScan, setSelectedScan] = useState<ShadowDataScanRecord | null>(null);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [selectedDsarId, setSelectedDsarId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<TreatmentActivity | null>(null);
   const [draftActivity, setDraftActivity] = useState<Partial<TreatmentActivity> | null>(null);
   const [incidentModalOpen, setIncidentModalOpen] = useState(false);
   const [editingIncident, setEditingIncident] = useState<SecurityIncidentTicket | null>(null);
+  const [dsarModalOpen, setDsarModalOpen] = useState(false);
+  const [editingDsar, setEditingDsar] = useState<DSARRequest | null>(null);
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
@@ -75,18 +90,30 @@ export default function App() {
     setLoading(true);
     setConnectionError(null);
     try {
-      const [healthRes, controlsRes, activitiesRes, scansRes, incidentsRes] = await Promise.all([
+      const [
+        healthRes,
+        controlsRes,
+        activitiesRes,
+        scansRes,
+        incidentsRes,
+        dsarRes,
+        analyticsRes,
+      ] = await Promise.all([
         getHealth(),
         getControls(),
         listActivities(),
         listScans(),
         listIncidents(),
+        listDsarRequests(),
+        getPrivacyOpsAnalytics(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
       setEntries(activitiesRes.data);
       setScans(scansRes.data);
       setIncidents(incidentsRes.data);
+      setDsarRequests(dsarRes.data);
+      setAnalytics(analyticsRes.data);
       setRulesVersion(activitiesRes.rules_version);
     } catch {
       setHealth(null);
@@ -142,6 +169,21 @@ export default function App() {
     showNotice(`Ticket ${incidentId} eliminado.`);
   };
 
+  const handleSaveDsar = async (request: DSARRequest) => {
+    await upsertDsarRequest(request);
+    await loadWorkspace();
+    showNotice(`Solicitud ${request.request_id} guardada y evaluada.`);
+  };
+
+  const handleDeleteDsar = async (requestId: string) => {
+    await deleteDsarRequest(requestId);
+    if (selectedDsarId === requestId) {
+      setSelectedDsarId(null);
+    }
+    await loadWorkspace();
+    showNotice(`Solicitud ${requestId} eliminada.`);
+  };
+
   const handleExport = async (format: ExportFormat) => {
     setExportingFormat(format);
     try {
@@ -184,6 +226,10 @@ export default function App() {
         onCreateIncident={() => {
           setEditingIncident(null);
           setIncidentModalOpen(true);
+        }}
+        onCreateDsar={() => {
+          setEditingDsar(null);
+          setDsarModalOpen(true);
         }}
         onExport={handleExport}
       />
@@ -255,7 +301,7 @@ export default function App() {
             }}
             onInspectScan={(scan) => setSelectedScan(scan)}
           />
-        ) : (
+        ) : activeTab === "incidents" ? (
           <IncidentsPanel
             incidents={incidents}
             loading={loading}
@@ -268,6 +314,22 @@ export default function App() {
             onCreateNew={() => {
               setEditingIncident(null);
               setIncidentModalOpen(true);
+            }}
+          />
+        ) : (
+          <DsarPanel
+            requests={dsarRequests}
+            analytics={analytics}
+            loading={loading}
+            onInspect={(id) => setSelectedDsarId(id)}
+            onEdit={(item) => {
+              setEditingDsar(item.request);
+              setDsarModalOpen(true);
+            }}
+            onDelete={handleDeleteDsar}
+            onCreateNew={() => {
+              setEditingDsar(null);
+              setDsarModalOpen(true);
             }}
           />
         )}
@@ -329,6 +391,23 @@ export default function App() {
         ratEntries={entries}
         onClose={() => setIncidentModalOpen(false)}
         onSave={handleSaveIncident}
+      />
+
+      <DsarDetailDrawer
+        requestId={selectedDsarId}
+        onClose={() => setSelectedDsarId(null)}
+        onEventAdded={async () => {
+          await loadWorkspace();
+          showNotice("Evento DSAR registrado en el histórico append-only.");
+        }}
+      />
+
+      <DsarFormModal
+        open={dsarModalOpen}
+        editingRequest={editingDsar}
+        ratEntries={entries}
+        onClose={() => setDsarModalOpen(false)}
+        onSave={handleSaveDsar}
       />
     </div>
   );

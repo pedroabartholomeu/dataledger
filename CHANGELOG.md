@@ -2,6 +2,18 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [4.0.0] - 2026-12-24
+
+### Added
+- **Fase 4 cerrada — Gestor DSAR (ARSOPOL) + Analítica Privacy Ops (KPIs):**
+  - Modelos Pydantic v2 (`backend/modules/dsar_ops/models.py`) con referencia seudonimizada (`requester_ref`, cero PII) y validador cronológico (`responded_at`, `extension_notified_at`, `identity_verified_at >= received_at`).
+  - Motor determinista de plazos (`backend/modules/dsar_ops/rules.py`, `DSAR_RULES_VERSION = "1.0.0"`): cómputo por calendario exacto (`add_calendar_months`, Art. 12.3 RGPD) y reglas `R-DSAR-01`..`R-DSAR-05` (SLA, prórroga irregular +2 meses, verificación de identidad Art. 12.6 > 10d, denegación sin base legal Art. 12.5/17.3 y cruce RAT + bloqueo Art. 32 LOPDGDD en supresiones).
+  - Motor determinista de analítica transversal (`backend/modules/dsar_ops/analytics.py`): `PrivacyOpsExecutiveKPIs` unificando las 4 fases (`RAT Vivo`, `Shadow Data`, `SOC ↔ DPO`, `DSAR ARSOPOL`) y detección automática de cuellos de botella por departamento (`overdue_count > 0` o `avg_resolution_days > 20`).
+  - Persistencia SQLite desacoplada (`SQLiteDSARRepository` con `dsar_events` append-only y `ON DELETE CASCADE`), exportadores CSV (BOM + anti-formula-injection) y Markdown en `backend/modules/dsar_ops/exporters.py`, y API `/api/v1/dsar/*` con borrador de contestación local opcional (`deterministic_fallback` / `local_ollama`).
+  - Cuarta pestaña **`DSAR & KPIs`** en `/frontend` (cero dependencias npm nuevas, tokens `design_tokens.json`, `tabular-nums`, `@phosphor-icons/react`, cero emojis) con Pulso Ejecutivo de 4 fases, tabla de cuellos de botella, cola ARSOPOL filtrable, drawer de eventos/borrador y modal de alta/edición.
+  - 4 solicitudes demo en `sample_data/demo_dsar.json` (`DSAR-001`..`DSAR-004`) integradas en `scripts/seed_demo_data.py`.
+  - Tests y E2E verificados: Backend (**72 passed** en `pytest` + `ruff check .` limpio), E2E 4 fases sobre SQLite temporal (`E2E_V4_OK`, `Marketing` detectado como cuello de botella), Frontend (**20 passed** en `vitest 5.1.2` + `tsc --noEmit` + `vite build` + `npm audit`: **0 vulnerabilities**).
+
 ## [3.0.0] - 2026-12-24
 
 ### Added

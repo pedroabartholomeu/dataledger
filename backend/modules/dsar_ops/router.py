@@ -1,0 +1,244 @@
+from typing import Annotated, Any, Literal
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+
+from backend.core.ai_client import LocalAIClient
+from backend.core.config import settings
+from backend.core.exporters import build_audit_json_payload, export_to_json_str
+from backend.core.logging_config import get_logger
+from backend.modules.dsar_ops.analytics import compute_privacy_ops_kpis
+from backend.modules.dsar_ops.exporters import (
+    export_analytics_to_csv,
+    export_analytics_to_markdown,
+    export_dsar_request_to_csv,
+    export_dsar_request_to_markdown,
+)
+from backend.modules.dsar_ops.models import DSAREventRecord, DSARRequest
+from backend.modules.dsar_ops.repository import DSARRepository, SQLiteDSARRepository
+from backend.modules.dsar_ops.rules import (
+    DSAR_RULES_VERSION,
+    build_deterministic_dsar_draft,
+    evaluate_dsar_request,
+)
+from backend.modules.incidents.repository import IncidentRepository
+from backend.modules.incidents.router import get_incident_repository
+from backend.modules.rat_grc.repository import RATRepository
+from backend.modules.rat_grc.router import get_rat_repository
+from backend.modules.shadow_data.repository import ShadowDataRepository
+from backend.modules.shadow_data.router import get_shadow_repository
+
+logger = get_logger(__name__)
+router = APIRouter(prefix="/api/v1/dsar", tags=["DSAR ARSOPOL & Privacy Ops KPIs"])
+
+
+def get_dsar_repository() -> DSARRepository:
+    repo = SQLiteDSARRepository()
+    repo.init_schema()
+    return repo
+
+
+def _evaluate_bundle(
+    request: DSARRequest,
+    rat_repo: RATRepository,
+    dsar_repo: DSARRepository,
+    include_events: bool = False,
+) -> dict[str, Any]:
+    evaluation, alerts = evaluate_dsar_request(request, rat_repo.list_all())
+    bundle: dict[str, Any] = {
+        "request": request.model_dump(mode="json"),
+        "evaluation": evaluation.model_dump(mode="json"),
+        "alerts": [a.model_dump(mode="json") for a in alerts],
+    }
+    if include_events:
+        events = dsar_repo.list_events(request.request_id)
+        bundle["events"] = [e.model_dump(mode="json") for e in events]
+    return bundle
+
+
+@router.get("/analytics")
+def get_privacy_ops_analytics(
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    shadow_repo: Annotated[ShadowDataRepository, Depends(get_shadow_repository)],
+    inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
+):
+    kpis = compute_privacy_ops_kpis(
+        dsar_requests=dsar_repo.list_all(),
+        rat_activities=rat_repo.list_all(),
+        shadow_scans=shadow_repo.list_all(),
+        incident_tickets=inc_repo.list_all(),
+    )
+    return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, kpis.model_dump(mode="json"))
+
+
+@router.get("/analytics/export")
+def export_privacy_ops_analytics(
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    shadow_repo: Annotated[ShadowDataRepository, Depends(get_shadow_repository)],
+    inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
+    export_format: Annotated[Literal["csv", "markdown", "json"], Query(alias="format")] = "markdown",
+) -> Response:
+    kpis = compute_privacy_ops_kpis(
+        dsar_requests=dsar_repo.list_all(),
+        rat_activities=rat_repo.list_all(),
+        shadow_scans=shadow_repo.list_all(),
+        incident_tickets=inc_repo.list_all(),
+    ).model_dump(mode="json")
+
+    if export_format == "csv":
+        return Response(
+            content=export_analytics_to_csv(kpis),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="privacy_ops_analytics.csv"'},
+        )
+    if export_format == "json":
+        return Response(
+            content=export_to_json_str("dsar_ops", DSAR_RULES_VERSION, kpis),
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="privacy_ops_analytics.json"'},
+        )
+    return Response(
+        content=export_analytics_to_markdown(kpis),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="privacy_ops_analytics.md"'},
+    )
+
+
+@router.post("/requests")
+def upsert_dsar_request(
+    request: DSARRequest,
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    dsar_repo.upsert(request)
+    evaluated = _evaluate_bundle(request, rat_repo, dsar_repo, include_events=False)
+    logger.info(
+        "dsar_request_saved request_id=%s right=%s sla=%s alerts=%d",
+        request.request_id,
+        request.right_type.value,
+        evaluated["evaluation"]["sla_status"],
+        len(evaluated["alerts"]),
+    )
+    return {"status": "saved", **evaluated}
+
+
+@router.get("/requests")
+def list_dsar_requests(
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    requests = dsar_repo.list_all()
+    results = [_evaluate_bundle(r, rat_repo, dsar_repo, include_events=False) for r in requests]
+    return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, results)
+
+
+@router.get("/requests/{request_id}")
+def get_dsar_request(
+    request_id: str,
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    request = dsar_repo.get_by_id(request_id)
+    if request is None:
+        raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
+    evaluated = _evaluate_bundle(request, rat_repo, dsar_repo, include_events=True)
+    return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, evaluated)
+
+
+@router.delete("/requests/{request_id}")
+def delete_dsar_request(
+    request_id: str,
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+):
+    if not dsar_repo.delete(request_id):
+        raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
+    return {"status": "deleted", "request_id": request_id}
+
+
+@router.post("/requests/{request_id}/events", status_code=201)
+def add_dsar_event(
+    request_id: str,
+    event: DSAREventRecord,
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+):
+    if dsar_repo.get_by_id(request_id) is None:
+        raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
+    if event.request_id != request_id:
+        raise HTTPException(
+            status_code=422,
+            detail="El request_id del evento no coincide con la ruta",
+        )
+    dsar_repo.add_event(event)
+    return {"status": "recorded", "event": event.model_dump(mode="json")}
+
+
+@router.get("/requests/{request_id}/export")
+def export_dsar_request(
+    request_id: str,
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    export_format: Annotated[Literal["csv", "markdown", "json"], Query(alias="format")] = "markdown",
+) -> Response:
+    request = dsar_repo.get_by_id(request_id)
+    if request is None:
+        raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
+    evaluated = _evaluate_bundle(request, rat_repo, dsar_repo, include_events=True)
+
+    if export_format == "csv":
+        return Response(
+            content=export_dsar_request_to_csv(evaluated),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="dsar_{request_id}.csv"'},
+        )
+    if export_format == "json":
+        return Response(
+            content=export_to_json_str("dsar_ops", DSAR_RULES_VERSION, evaluated),
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="dsar_{request_id}.json"'},
+        )
+    return Response(
+        content=export_dsar_request_to_markdown(evaluated),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="dsar_{request_id}.md"'},
+    )
+
+
+@router.post("/requests/{request_id}/draft-response")
+async def generate_dsar_draft_response(
+    request_id: str,
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    request = dsar_repo.get_by_id(request_id)
+    if request is None:
+        raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
+    evaluation, alerts = evaluate_dsar_request(request, rat_repo.list_all())
+    deterministic_draft = build_deterministic_dsar_draft(request, evaluation, alerts)
+
+    if settings.ollama_enabled:
+        client = LocalAIClient()
+        if await client.is_available():
+            try:
+                system_prompt = (
+                    "Redacta un borrador formal de contestación DSAR en español basado exclusivamente "
+                    "en los datos deterministas proporcionados. No incluyas alertas internas."
+                )
+                ai_draft = await client.generate_draft(system_prompt, deterministic_draft)
+                if ai_draft:
+                    return {
+                        "request_id": request_id,
+                        "source": "local_ollama",
+                        "draft": ai_draft,
+                        "requires_human_review": True,
+                    }
+            except (httpx.HTTPError, OSError):
+                logger.info("Fallo Ollama local en borrador DSAR; usando fallback determinista.")
+
+    return {
+        "request_id": request_id,
+        "source": "deterministic_fallback",
+        "draft": deterministic_draft,
+        "requires_human_review": True,
+    }

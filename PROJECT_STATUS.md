@@ -1,27 +1,26 @@
 # PROJECT_STATUS.md — DPO Ops Hub
 
 ## Fase actual
-- **Release `v3.0.0` COMPLETADA** en `main` (tag `v3.0.0`):
-  - **Fase 1 (`v1.0.0`):** RAT Vivo + Controles Art. 32 (ISO 27001 / ENS).
-  - **Fase 2 (`v2.0.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT).
-  - **Fase 3 (`v3.0.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD).
+- **Estado:** **Release `v4.0.0` completada en `main`** (4 fases MVP cerradas, verificadas y etiquetadas).
+- **Versión:** `4.0.0` (`pyproject.toml`, `backend/main.py`, `frontend/package.json`).
 
 ## Último checkpoint válido
-- `2026-12-24` — Release **`v3.0.0`** verificada:
-  - Backend: `pytest -q` (**60 passed, 1 warning**), `ruff check .` (**All checks passed!**).
-  - Frontend: `npm test` (**15 passed**, `vitest 5.1.2`), `npm run typecheck` (**0 errores**), `npm run build` (**OK**), `npm audit` (**found 0 vulnerabilities**), **0 CDNs externos**.
-  - E2E 3 tickets demo (`sample_data/demo_incidents.json`): `INC-001` (`very_high`, `5.50`, cruce `RAT-001` OK), `INC-002` (`low`, `0.50`, `RGPD-ART33-5` activo), `INC-003` (`pending_awareness` preservado), borrador determinista y exportaciones `CSV`/`Markdown` (`200 OK`).
+- `2026-12-24` — Cierre Release `v4.0.0` (Fase 4 — DSAR ARSOPOL + Analítica Privacy Ops):
+  - Backend: `pytest -q` → **72 passed, 1 warning**, `ruff check .` → **All checks passed!**
+  - E2E 4 fases sobre SQLite temporal: `E2E_V4_OK` (`RAT=3`, `Shadow=1`, `Incidents=3`, `DSAR=4`, `overdue=1`, `Marketing` cuello de botella, exportaciones `CSV`/`MD`/`JSON` y borrador determinista OK).
+  - Frontend: `npm test` → **4 archivos, 20 passed**, `npm run typecheck` → **0 errores**, `npm run build` → **OK**, `npm audit` → **found 0 vulnerabilities**.
 
 ## Tareas completadas
-- [x] Fase 1 (`v1.0.0`) cerrada y etiquetada en `main`.
-- [x] Fase 2 (`v2.0.0`) cerrada y etiquetada en `main`.
-- [x] Fase 3 (`v3.0.0`) completa: spec, backend determinista TDD, `demo_incidents.json`, pestaña Frontend `SOC ↔ DPO`, regresión completa, `CHANGELOG.md`, merge a `main` y tag `v3.0.0`.
+- [x] **Fase 1 (`v1.0.0`):** RAT Vivo + Mapeo de Controles Art. 32 (ISO 27001 / ENS).
+- [x] **Fase 2 (`v2.0.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT).
+- [x] **Fase 3 (`v3.0.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD).
+- [x] **Fase 4 (`v4.0.0`):** Gestor DSAR (ARSOPOL) + Analítica Privacy Ops (KPIs transversales de 4 fases y cuellos de botella por departamento).
+  - Bloque 1 Backend TDD (`a39bf62`).
+  - Bloque 2 Frontend `DSAR & KPIs` (`45015db`).
+  - Bloque 3 Cierre release `v4.0.0`, merge a `main` y tag `v4.0.0`.
 
 ## Tareas pendientes
-- [ ] Redactar especificación `docs/specs/fase_4_dsar_ops.md` para iniciar la **Fase 4 (`v4.0` — Gestor DSAR ARSOPOL + Analítica Privacy Ops / KPIs)**.
-
-## Notas conocidas
-- Aviso informativo no bloqueante de Starlette: `Using httpx with starlette.testclient is deprecated; install httpx2 instead.`
+- Ninguna dentro del alcance del MVP de 4 fases.
 
 ## Próxima acción exacta
-Crear rama `feat/fase-4-dsar-ops` desde `v3.0.0` y redactar `docs/specs/fase_4_dsar_ops.md`.
+Proyecto en estado estable `v4.0.0` en `main`. Listo para evolución post-`v4.0` (ej. pruebas visuales en navegador, integración opcional con Ollama local o empaquetado de despliegue local).

@@ -1,10 +1,19 @@
-import { DownloadSimple, FileMagnifyingGlass, Moon, Plus, ShieldCheck, Siren, Sun } from "@phosphor-icons/react";
+import {
+  ChartBar,
+  DownloadSimple,
+  FileMagnifyingGlass,
+  Moon,
+  Plus,
+  ShieldCheck,
+  Siren,
+  Sun,
+} from "@phosphor-icons/react";
 
 import type { ThemeMode } from "../hooks/useTheme";
 import type { ExportFormat, HealthResponse } from "../types/rat";
 import { StatusBadge } from "./StatusBadge";
 
-export type WorkspaceTab = "rat" | "shadow" | "incidents";
+export type WorkspaceTab = "rat" | "shadow" | "incidents" | "dsar";
 
 interface HeaderBarProps {
   health: HealthResponse | null;
@@ -16,6 +25,7 @@ interface HeaderBarProps {
   onToggleTheme: () => void;
   onCreateNew: () => void;
   onCreateIncident: () => void;
+  onCreateDsar: () => void;
   onExport: (format: ExportFormat) => void;
 }
 
@@ -35,6 +45,7 @@ export function HeaderBar({
   onToggleTheme,
   onCreateNew,
   onCreateIncident,
+  onCreateDsar,
   onExport,
 }: HeaderBarProps) {
   return (
@@ -65,7 +76,7 @@ export function HeaderBar({
               )}
             </div>
             <p className="text-xs text-[var(--text-secondary)]">
-              RAT Vivo · Art. 30/32 RGPD &amp; Detector de Shadow Data
+              RAT Vivo · Shadow Data · SOC ↔ DPO &amp; DSAR ARSOPOL
             </p>
           </div>
         </div>
@@ -111,6 +122,18 @@ export function HeaderBar({
               <Siren size={14} aria-hidden="true" />
               SOC ↔ DPO
             </button>
+            <button
+              type="button"
+              onClick={() => onTabChange("dsar")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                activeTab === "dsar"
+                  ? "bg-[var(--surface)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <ChartBar size={14} aria-hidden="true" />
+              DSAR &amp; KPIs
+            </button>
           </nav>
 
           {activeTab === "rat" && (
@@ -142,12 +165,22 @@ export function HeaderBar({
 
           <button
             type="button"
-            onClick={activeTab === "incidents" ? onCreateIncident : onCreateNew}
+            onClick={
+              activeTab === "incidents"
+                ? onCreateIncident
+                : activeTab === "dsar"
+                  ? onCreateDsar
+                  : onCreateNew
+            }
             disabled={!connected}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-3 py-1.5 text-xs font-medium text-[var(--surface)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={14} weight="bold" aria-hidden="true" />
-            {activeTab === "incidents" ? "Nuevo ticket SOC" : "Nuevo tratamiento"}
+            {activeTab === "incidents"
+              ? "Nuevo ticket SOC"
+              : activeTab === "dsar"
+                ? "Nueva solicitud DSAR"
+                : "Nuevo tratamiento"}
           </button>
 
           <button

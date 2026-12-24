@@ -1,0 +1,160 @@
+from collections import defaultdict
+from datetime import date
+
+from backend.modules.dsar_ops.models import (
+    DepartmentBottleneckMetric,
+    DSARRequest,
+    DSARStatus,
+    PrivacyOpsExecutiveKPIs,
+)
+from backend.modules.dsar_ops.rules import CLOSED_STATUSES, evaluate_dsar_request
+from backend.modules.incidents.models import SecurityIncidentTicket
+from backend.modules.incidents.risk import compute_enisa_risk
+from backend.modules.incidents.rules import evaluate_regulatory_deadlines
+from backend.modules.rat_grc.models import TreatmentActivity
+from backend.modules.rat_grc.rules import evaluate_treatment_compliance
+from backend.modules.shadow_data.models import ShadowDataScanRecord
+
+
+def compute_privacy_ops_kpis(
+    dsar_requests: list[DSARRequest],
+    rat_activities: list[TreatmentActivity],
+    shadow_scans: list[ShadowDataScanRecord],
+    incident_tickets: list[SecurityIncidentTicket],
+    reference_date: date | None = None,
+) -> PrivacyOpsExecutiveKPIs:
+    """Agrega KPIs deterministas transversales de las 4 fases + cuellos de botella por departamento."""
+    today = reference_date or date.today()
+
+    # Fase 1: RAT Vivo
+    rat_critical = 0
+    rat_validated = 0
+    for act in rat_activities:
+        if act.dpo_validated:
+            rat_validated += 1
+        findings = evaluate_treatment_compliance(act, reference_date=today)
+        rat_critical += sum(1 for f in findings if f.severity == "critical")
+    rat_validated_pct = round((rat_validated / len(rat_activities)) * 100, 1) if rat_activities else 0.0
+
+    # Fase 2: Shadow Data
+    shadow_critical = sum(
+        1
+        for scan in shadow_scans
+        for f in scan.shadow_findings
+        if f.severity == "critical"
+    )
+    shadow_pending = sum(1 for scan in shadow_scans if scan.dpo_disposition == "pending")
+
+    # Fase 3: SOC ↔ DPO
+    inc_high_risk = 0
+    inc_urgent_clocks = 0
+    for ticket in incident_tickets:
+        risk = compute_enisa_risk(ticket)
+        if risk.risk_level in {"high", "very_high"}:
+            inc_high_risk += 1
+        clocks = evaluate_regulatory_deadlines(ticket, risk)
+        inc_urgent_clocks += sum(
+            1 for c in clocks if c.applies and c.status in {"due_soon", "overdue"}
+        )
+
+    # Fase 4: DSAR + cuellos de botella por departamento
+    open_count = 0
+    overdue_count = 0
+    extended_count = 0
+    compliant_count = 0
+    resolution_days_list: list[int] = []
+    dept_buckets: dict[str, dict[str, object]] = defaultdict(
+        lambda: {
+            "total": 0,
+            "open": 0,
+            "overdue": 0,
+            "extended": 0,
+            "compliant": 0,
+            "res_days": [],
+        }
+    )
+
+    for req in dsar_requests:
+        evaluation, _ = evaluate_dsar_request(req, rat_activities, reference_date=today)
+        bucket = dept_buckets[req.department_assigned]
+        bucket["total"] = int(bucket["total"]) + 1  # type: ignore[arg-type]
+
+        is_closed = req.status in CLOSED_STATUSES
+        if not is_closed:
+            open_count += 1
+            bucket["open"] = int(bucket["open"]) + 1  # type: ignore[arg-type]
+
+        if evaluation.sla_status in {"overdue", "breached"}:
+            overdue_count += 1
+            bucket["overdue"] = int(bucket["overdue"]) + 1  # type: ignore[arg-type]
+        else:
+            compliant_count += 1
+            bucket["compliant"] = int(bucket["compliant"]) + 1  # type: ignore[arg-type]
+
+        if req.extended or req.status == DSARStatus.EXTENDED:
+            extended_count += 1
+            bucket["extended"] = int(bucket["extended"]) + 1  # type: ignore[arg-type]
+
+        if is_closed and req.responded_at is not None:
+            delta = max(0, (req.responded_at - req.received_at).days)
+            resolution_days_list.append(delta)
+            bucket["res_days"].append(delta)  # type: ignore[attr-defined]
+
+    total_dsar = len(dsar_requests)
+    sla_pct = round((compliant_count / total_dsar) * 100, 1) if total_dsar else 100.0
+    ext_pct = round((extended_count / total_dsar) * 100, 1) if total_dsar else 0.0
+    avg_res = (
+        round(sum(resolution_days_list) / len(resolution_days_list), 1)
+        if resolution_days_list
+        else None
+    )
+
+    bottlenecks: list[DepartmentBottleneckMetric] = []
+    for dept, data in dept_buckets.items():
+        d_total = int(data["total"])  # type: ignore[arg-type]
+        d_overdue = int(data["overdue"])  # type: ignore[arg-type]
+        d_res: list[int] = data["res_days"]  # type: ignore[assignment]
+        d_avg = round(sum(d_res) / len(d_res), 1) if d_res else None
+        d_sla = round((int(data["compliant"]) / d_total) * 100, 1) if d_total else 100.0  # type: ignore[arg-type]
+        is_bottleneck = d_overdue > 0 or (d_avg is not None and d_avg > 20.0)
+        bottlenecks.append(
+            DepartmentBottleneckMetric(
+                department=dept,
+                total_requests=d_total,
+                open_requests=int(data["open"]),  # type: ignore[arg-type]
+                overdue_count=d_overdue,
+                extended_count=int(data["extended"]),  # type: ignore[arg-type]
+                avg_resolution_days=d_avg,
+                sla_compliance_pct=d_sla,
+                is_bottleneck=is_bottleneck,
+            )
+        )
+
+    bottlenecks.sort(
+        key=lambda item: (
+            0 if item.is_bottleneck else 1,
+            -item.overdue_count,
+            -(item.avg_resolution_days or 0.0),
+            item.department,
+        )
+    )
+
+    return PrivacyOpsExecutiveKPIs(
+        generated_on=today,
+        rat_total_activities=len(rat_activities),
+        rat_critical_findings=rat_critical,
+        rat_validated_pct=rat_validated_pct,
+        shadow_total_scans=len(shadow_scans),
+        shadow_critical_findings=shadow_critical,
+        shadow_pending_dispositions=shadow_pending,
+        incidents_total_tickets=len(incident_tickets),
+        incidents_urgent_clocks=inc_urgent_clocks,
+        incidents_high_risk=inc_high_risk,
+        dsar_total_requests=total_dsar,
+        dsar_open_requests=open_count,
+        dsar_overdue_count=overdue_count,
+        dsar_sla_compliance_pct=sla_pct,
+        dsar_avg_resolution_days=avg_res,
+        dsar_extension_rate_pct=ext_pct,
+        department_bottlenecks=bottlenecks,
+    )
