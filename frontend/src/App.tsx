@@ -18,11 +18,17 @@ import {
 } from "./api/ratClient";
 import { listScans } from "./api/shadowClient";
 import {
+  deleteVendor,
+  listVendors,
+  upsertVendor,
+} from "./api/vendorsClient";
+import {
   activateWorkspace,
   createWorkspace,
   downloadWorkspaceBackup,
   listWorkspaces,
   restoreWorkspaceBackup,
+  shutdownLocalServer,
 } from "./api/workspacesClient";
 import { ActivitiesTable } from "./components/ActivitiesTable";
 import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
@@ -37,6 +43,9 @@ import { IncidentsPanel } from "./components/IncidentsPanel";
 import { KpiStrip } from "./components/KpiStrip";
 import { ShadowDataPanel } from "./components/ShadowDataPanel";
 import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
+import { VendorDetailDrawer } from "./components/VendorDetailDrawer";
+import { VendorFormModal } from "./components/VendorFormModal";
+import { VendorsPanel } from "./components/VendorsPanel";
 import { useTheme } from "./hooks/useTheme";
 import type { DSARRequest, EvaluatedDSAR, PrivacyOpsExecutiveKPIs } from "./types/dsar";
 import type { EvaluatedIncident, SecurityIncidentTicket } from "./types/incidents";
@@ -48,6 +57,7 @@ import type {
   TreatmentActivity,
 } from "./types/rat";
 import type { ShadowDataScanRecord } from "./types/shadow";
+import type { EvaluatedVendor, VendorProcessor } from "./types/vendors";
 import type { WorkspaceInfo } from "./types/workspaces";
 import { computeRatKpis, filterActivities, type ActivityFilters } from "./utils/metrics";
 import { buildRatDraftFromScan } from "./utils/shadowMetrics";
@@ -63,6 +73,7 @@ export default function App() {
   const [incidents, setIncidents] = useState<EvaluatedIncident[]>([]);
   const [dsarRequests, setDsarRequests] = useState<EvaluatedDSAR[]>([]);
   const [analytics, setAnalytics] = useState<PrivacyOpsExecutiveKPIs | null>(null);
+  const [vendors, setVendors] = useState<EvaluatedVendor[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState("demo");
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [rulesVersion, setRulesVersion] = useState("1.0.0");
@@ -81,6 +92,7 @@ export default function App() {
   const [selectedScan, setSelectedScan] = useState<ShadowDataScanRecord | null>(null);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [selectedDsarId, setSelectedDsarId] = useState<string | null>(null);
+  const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<TreatmentActivity | null>(null);
   const [draftActivity, setDraftActivity] = useState<Partial<TreatmentActivity> | null>(null);
@@ -88,6 +100,8 @@ export default function App() {
   const [editingIncident, setEditingIncident] = useState<SecurityIncidentTicket | null>(null);
   const [dsarModalOpen, setDsarModalOpen] = useState(false);
   const [editingDsar, setEditingDsar] = useState<DSARRequest | null>(null);
+  const [vendorModalOpen, setVendorModalOpen] = useState(false);
+  const [editingVendor, setEditingVendor] = useState<VendorProcessor | null>(null);
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
@@ -109,6 +123,7 @@ export default function App() {
         dsarRes,
         analyticsRes,
         workspacesRes,
+        vendorsRes,
       ] = await Promise.all([
         getHealth(),
         getControls(),
@@ -118,6 +133,7 @@ export default function App() {
         listDsarRequests(),
         getPrivacyOpsAnalytics(),
         listWorkspaces(),
+        listVendors(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
@@ -128,6 +144,7 @@ export default function App() {
       setAnalytics(analyticsRes.data);
       setActiveWorkspace(workspacesRes.active_workspace);
       setWorkspaces(workspacesRes.workspaces);
+      setVendors(vendorsRes.data);
       setRulesVersion(activitiesRes.rules_version);
     } catch {
       setHealth(null);
@@ -198,6 +215,21 @@ export default function App() {
     showNotice(`Solicitud ${requestId} eliminada.`);
   };
 
+  const handleSaveVendor = async (vendor: VendorProcessor, isEditing: boolean) => {
+    await upsertVendor(vendor, isEditing);
+    await loadWorkspace();
+    showNotice(`Encargado ${vendor.id} guardado y evaluado.`);
+  };
+
+  const handleDeleteVendor = async (vendorId: string) => {
+    await deleteVendor(vendorId);
+    if (selectedVendorId === vendorId) {
+      setSelectedVendorId(null);
+    }
+    await loadWorkspace();
+    showNotice(`Encargado ${vendorId} eliminado.`);
+  };
+
   const handleExport = async (format: ExportFormat) => {
     setExportingFormat(format);
     try {
@@ -225,6 +257,13 @@ export default function App() {
     setSelectedScan(null);
     setSelectedIncidentId(null);
     setSelectedDsarId(null);
+    setSelectedVendorId(null);
+  };
+
+  const handleShutdownServer = async () => {
+    await shutdownLocalServer();
+    setHealth(null);
+    setConnectionError("Servidor local detenido. Ya puedes cerrar esta ventana.");
   };
 
   const handleSwitchWorkspace = async (name: string) => {
@@ -270,6 +309,7 @@ export default function App() {
         onCreateWorkspace={handleCreateWorkspace}
         onDownloadWorkspaceBackup={handleDownloadWorkspaceBackup}
         onRestoreWorkspaceBackup={handleRestoreWorkspaceBackup}
+        onShutdownServer={handleShutdownServer}
         onTabChange={setActiveTab}
         onToggleTheme={toggleTheme}
         onCreateNew={() => {
@@ -284,6 +324,10 @@ export default function App() {
         onCreateDsar={() => {
           setEditingDsar(null);
           setDsarModalOpen(true);
+        }}
+        onCreateVendor={() => {
+          setEditingVendor(null);
+          setVendorModalOpen(true);
         }}
         onExport={handleExport}
       />
@@ -370,7 +414,7 @@ export default function App() {
               setIncidentModalOpen(true);
             }}
           />
-        ) : (
+        ) : activeTab === "dsar" ? (
           <DsarPanel
             requests={dsarRequests}
             analytics={analytics}
@@ -384,6 +428,21 @@ export default function App() {
             onCreateNew={() => {
               setEditingDsar(null);
               setDsarModalOpen(true);
+            }}
+          />
+        ) : (
+          <VendorsPanel
+            vendors={vendors}
+            loading={loading}
+            onInspect={(id) => setSelectedVendorId(id)}
+            onEdit={(item) => {
+              setEditingVendor(item.vendor);
+              setVendorModalOpen(true);
+            }}
+            onDelete={handleDeleteVendor}
+            onCreateNew={() => {
+              setEditingVendor(null);
+              setVendorModalOpen(true);
             }}
           />
         )}
@@ -462,6 +521,23 @@ export default function App() {
         ratEntries={entries}
         onClose={() => setDsarModalOpen(false)}
         onSave={handleSaveDsar}
+      />
+
+      <VendorDetailDrawer
+        vendorId={selectedVendorId}
+        onClose={() => setSelectedVendorId(null)}
+        onEventAdded={async () => {
+          await loadWorkspace();
+          showNotice("Evento de evaluación registrado en el histórico append-only.");
+        }}
+      />
+
+      <VendorFormModal
+        open={vendorModalOpen}
+        editingVendor={editingVendor}
+        ratEntries={entries}
+        onClose={() => setVendorModalOpen(false)}
+        onSave={handleSaveVendor}
       />
     </div>
   );

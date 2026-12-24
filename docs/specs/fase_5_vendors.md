@@ -75,9 +75,9 @@ Incorporar el quinto pilar de **DPO Ops Hub**: un **Registro de Encargados del T
 ---
 
 ## 6. Criterios de Cierre de la Release `v5.0.0`
-- [ ] Reglas `R-VND-01..06`, validaciones Pydantic y cruce real con `rat_grc` verificados con TDD en `tests/test_vendor_rules.py`.
-- [ ] CRUD, eventos append-only, aislamiento entre workspaces, backup/restore, exportación CSV sanitizada y analítica 5 pilares verificados en `tests/test_vendor_api.py`.
-- [ ] 5.ª pestaña `Proveedores` y Pulso 5 pilares verificados con `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (**0 vulnerabilities**).
-- [ ] Arranque silencioso (`start_dpo_hub.vbs`, `-Background`, `stop_dpo_hub.ps1`, `POST /api/v1/system/shutdown`) verificado y acceso directo actualizado.
-- [ ] Revisión visual a `1280×800` sobre `http://127.0.0.1:8000` (header 5 pestañas en 1 fila, sin errores de consola/red).
-- [ ] `pytest`, `ruff check .`, actualización de `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.0.0`.
+- [x] Reglas `R-VND-01..06`, validaciones Pydantic y cruce real con `rat_grc` verificados con TDD en `tests/test_vendor_rules.py`.
+- [x] CRUD, eventos append-only, aislamiento entre workspaces, backup/restore, exportación CSV sanitizada y analítica 5 pilares verificados en `tests/test_vendor_api.py`.
+- [x] 5.ª pestaña `Proveedores` y Pulso 5 pilares verificados con `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (**0 vulnerabilities**).
+- [x] Arranque silencioso (`start_dpo_hub.vbs`, `-Background`, `stop_dpo_hub.ps1`, `POST /api/v1/system/shutdown`) verificado y acceso directo actualizado.
+- [x] Revisión visual a `1280×800` sobre `http://127.0.0.1:8000` (header 5 pestañas en 1 fila, sin errores de consola/red).
+- [x] `pytest`, `ruff check .`, actualización de `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.0.0`.

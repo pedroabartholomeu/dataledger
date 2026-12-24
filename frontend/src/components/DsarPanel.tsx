@@ -91,10 +91,10 @@ export function DsarPanel({
         <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
-              Pulso Ejecutivo Privacy Ops (4 fases)
+              Pulso Ejecutivo Privacy Ops (5 pilares)
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Resumen determinista transversal · RAT Vivo, Shadow Data, SOC ↔ DPO y DSAR ARSOPOL
+              Resumen determinista transversal · RAT Vivo, Shadow Data, SOC ↔ DPO, DSAR y Proveedores Art. 28
             </p>
           </div>
           <div className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5">
@@ -120,7 +120,7 @@ export function DsarPanel({
           <p className="mt-2 text-xs text-[var(--critical)]">{exportError}</p>
         )}
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="rounded border border-[var(--border)] bg-[var(--bg)] p-3">
             <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
               RAT Vivo
@@ -173,6 +173,20 @@ export function DsarPanel({
             <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
               {analytics
                 ? `${analytics.dsar_open_requests} abiertas · ${analytics.dsar_overdue_count} vencidas · prórr. ${analytics.dsar_extension_rate_pct.toFixed(1)}%`
+                : "Sin datos"}
+            </p>
+          </div>
+
+          <div className="rounded border border-[var(--border)] bg-[var(--bg)] p-3">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+              Proveedores Art. 28
+            </p>
+            <p className="mt-1 font-heading text-2xl font-bold tabular-nums text-[var(--text-primary)]">
+              {loading || !analytics ? "—" : analytics.vendors_total}
+            </p>
+            <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
+              {analytics
+                ? `${analytics.vendors_dpa_gaps} sin DPA · ${analytics.vendors_critical_signals} críticas · ${analytics.vendors_rat_impacted} RAT imp.`
                 : "Sin datos"}
             </p>
           </div>

@@ -1,7 +1,10 @@
+import os
+import signal
+import threading
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -16,13 +19,15 @@ from backend.modules.shadow_data.router import router as shadow_router
 from backend.modules.vendors.router import router as vendors_router
 
 FRONTEND_DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+PID_FILE = Path(__file__).resolve().parent.parent / ".dpo_hub.pid"
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
 RESERVED_PREFIXES = {"api", "docs", "redoc", "openapi.json", "health"}
 
 is_production = settings.app_env.lower() == "production"
 
 app = FastAPI(
     title=settings.app_name,
-    version="4.1.0",
+    version="5.0.0",
     description="Oficina del DPO Técnica (Privacy Ops + GRC) local-first",
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",
@@ -48,6 +53,27 @@ app.include_router(shadow_router)
 app.include_router(incidents_router)
 app.include_router(dsar_router)
 app.include_router(vendors_router)
+
+
+def trigger_process_shutdown() -> None:
+    """Elimina el archivo PID y envía SIGTERM diferido al proceso local."""
+    if PID_FILE.exists():
+        try:
+            PID_FILE.unlink()
+        except OSError:
+            pass
+    timer = threading.Timer(0.25, lambda: os.kill(os.getpid(), signal.SIGTERM))
+    timer.daemon = True
+    timer.start()
+
+
+@app.post("/api/v1/system/shutdown")
+def shutdown_server(request: Request, background_tasks: BackgroundTasks):
+    client_host = request.client.host if request.client else ""
+    if client_host not in LOOPBACK_HOSTS:
+        raise HTTPException(status_code=403, detail="Solo permitido desde loopback local")
+    background_tasks.add_task(trigger_process_shutdown)
+    return {"status": "shutting_down"}
 
 
 @app.get("/health")

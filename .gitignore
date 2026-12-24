@@ -23,6 +23,7 @@ build/
 *.sqlite
 *.sqlite3
 data/
+.dpo_hub.pid
 exports/
 logs/
 

@@ -5,6 +5,7 @@ import {
   createWorkspace,
   listWorkspaces,
   restoreWorkspaceBackup,
+  shutdownLocalServer,
 } from "./workspacesClient";
 
 describe("workspacesClient", () => {
@@ -91,5 +92,21 @@ describe("workspacesClient", () => {
     expect(url).toBe("http://127.0.0.1:8000/api/v1/workspaces/cliente-a/restore");
     expect(init?.method).toBe("POST");
     expect(init?.body).toBeInstanceOf(FormData);
+  });
+
+  it("posts shutdown request to /api/v1/system/shutdown", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ status: "shutting_down" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const res = await shutdownLocalServer();
+    expect(res.status).toBe("shutting_down");
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/v1/system/shutdown",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 });

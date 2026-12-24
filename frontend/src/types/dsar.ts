@@ -115,5 +115,9 @@ export interface PrivacyOpsExecutiveKPIs {
   dsar_sla_compliance_pct: number;
   dsar_avg_resolution_days: number | null;
   dsar_extension_rate_pct: number;
+  vendors_total: number;
+  vendors_dpa_gaps: number;
+  vendors_critical_signals: number;
+  vendors_rat_impacted: number;
   department_bottlenecks: DepartmentBottleneckMetric[];
 }
