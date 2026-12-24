@@ -1,0 +1,67 @@
+{
+  "dsar_requests": [
+    {
+      "request_id": "DSAR-001",
+      "requester_ref": "TIT-2026-0041",
+      "right_type": "access",
+      "department_assigned": "Dirección Médica",
+      "channel": "web_form",
+      "received_at": "2026-12-10",
+      "identity_status": "verified",
+      "identity_verified_at": "2026-12-12",
+      "status": "in_progress",
+      "extended": false,
+      "linked_rat_ids": ["RAT-001"],
+      "lodge_lock_art32_lopdgdd": false,
+      "summary_note": "Solicitud de copia de historial clínico (Art. 15 RGPD) en curso."
+    },
+    {
+      "request_id": "DSAR-002",
+      "requester_ref": "TIT-2026-0042",
+      "right_type": "erasure",
+      "department_assigned": "Recursos Humanos",
+      "channel": "email",
+      "received_at": "2026-12-01",
+      "identity_status": "verified",
+      "identity_verified_at": "2026-12-03",
+      "status": "extended",
+      "extended": true,
+      "extension_notified_at": "2026-12-18",
+      "extension_reason": "Extracción histórica en archivos de nóminas con bloqueo legal obligatorio Art. 32 LOPDGDD.",
+      "linked_rat_ids": ["RAT-002"],
+      "lodge_lock_art32_lopdgdd": true,
+      "summary_note": "Supresión de datos laborales con bloqueo fiscal 4 años."
+    },
+    {
+      "request_id": "DSAR-003",
+      "requester_ref": "TIT-2026-0043",
+      "right_type": "objection",
+      "department_assigned": "Marketing",
+      "channel": "email",
+      "received_at": "2026-11-10",
+      "identity_status": "verified",
+      "identity_verified_at": "2026-11-12",
+      "status": "in_progress",
+      "extended": false,
+      "linked_rat_ids": ["RAT-003"],
+      "lodge_lock_art32_lopdgdd": false,
+      "summary_note": "Oposición a comunicaciones comerciales pendiente de baja en CRM."
+    },
+    {
+      "request_id": "DSAR-004",
+      "requester_ref": "TIT-2026-0044",
+      "right_type": "portability",
+      "department_assigned": "Dirección Médica",
+      "channel": "web_form",
+      "received_at": "2026-11-25",
+      "identity_status": "verified",
+      "identity_verified_at": "2026-11-26",
+      "status": "responded",
+      "extended": false,
+      "responded_at": "2026-12-07",
+      "linked_rat_ids": ["RAT-001"],
+      "lodge_lock_art32_lopdgdd": false,
+      "summary_note": "Portabilidad entregada en formato JSON estructurado dentro de plazo."
+    }
+  ]
+}
