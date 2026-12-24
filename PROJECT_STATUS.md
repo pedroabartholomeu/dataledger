@@ -1,29 +1,30 @@
 # PROJECT_STATUS.md — DPO Ops Hub
 
 ## Fase actual
-- **Rama activa:** `feat/fase-2-shadow-data` (creada desde `main` / tag `v1.0.0`).
-- **Fase 2 (`v2.0`):** Detector de *Shadow Data* (CSV / Excel) — **Bloque 1 (Backend) completado**.
+- **Release `v2.0.0` COMPLETADA** en `main` (tag `v2.0.0`):
+  - **Fase 1 (`v1.0.0`):** RAT Vivo + Controles Art. 32 (ISO 27001 / ENS).
+  - **Fase 2 (`v2.0.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT).
 
 ## Último checkpoint válido
-- `2026-12-24` — Fase 2 Bloque 1 Backend verificado:
-  - `pytest -v`: **47 passed, 1 warning** (25 de Fase 1 + 22 nuevos de Fase 2).
-  - `ruff check .`: **All checks passed!**
-  - Garantía verificada por test de **cero almacenamiento de filas crudas ni PII** en `ColumnFinding`, logs o archivo SQLite.
+- `2026-12-24` — Release **`v2.0.0`** verificada:
+  - Backend: `pytest -v` (**47 passed, 1 warning**), `ruff check .` (**All checks passed!**).
+  - Frontend: `npm test` (**11 passed**, `vitest 5.1.2`), `npm run typecheck` (**0 errores**), `npm run build` (**OK**), `npm audit` (**found 0 vulnerabilities**), **0 CDNs externos**.
+  - E2E 3 CSV demo (`sample_data/shadow_data/`):
+    - `nominas_conforme.csv` → `201` (`['R-SHD-03', 'R-SHD-04']`: detecta con precisión `Contacto` ausente en `RAT-002` + IBAN en plano).
+    - `clientes_scope_creep.csv` → `201` (`['R-SHD-03', 'R-SHD-04']`).
+    - `encuesta_salud_no_declarada.csv` → `201` (`['R-SHD-01', 'R-SHD-02', 'R-SHD-05', 'R-SHD-06']`).
+    - **Cero PII cruda** en bytes SQLite y exportaciones `CSV`/`Markdown`.
 
 ## Tareas completadas
-- [x] **Fase 1 (`v1.0.0`):** cerrada y etiquetada en `main` (`v1.0.0`).
-- [x] **Especificación Fase 2:** `docs/specs/fase_2_shadow_data.md` commiteada (`b9ce7f8`).
-- [x] **Fase 2 — Bloque 1 (Backend Shadow Data):**
-  - Dependencias añadidas e instaladas en `.venv`: `openpyxl>=3.1.5`, `python-multipart>=0.0.20`.
-  - `backend/modules/shadow_data/models.py`, `parser.py` (límites `5 MB`, `500` filas/hoja, `150` cols, `5` hojas `.xlsx`, firma mágica, anti-ZIP-bomb `<= 20 MB`, sin bytes NUL), `detector.py` (PII ES + Art. 9 + credenciales + menores + cuasi-identificadores sin guardar valores), `rules.py` (`R-SHD-01`..`R-SHD-06`), `repository.py` (`SQLiteShadowDataRepository`), `router.py` (`/api/v1/shadow-data/*`).
-  - Exportadores CSV (BOM + anti-formula-injection) y Markdown añadidos en `backend/core/exporters.py`.
-  - Router montado en `backend/main.py`.
-  - 3 datasets ficticios creados en `sample_data/shadow_data/`.
-  - Suites TDD: `tests/test_shadow_parser.py` (7), `tests/test_shadow_detector.py` (3), `tests/test_shadow_rules.py` (7), `tests/test_shadow_api.py` (5).
+- [x] Fase 1 (`v1.0.0`) cerrada y etiquetada.
+- [x] Fase 2 (`v2.0.0`) completa: spec, backend determinista TDD, datasets demo, pestaña Frontend `Shadow Data` + puente **"Crear borrador en RAT"**, regresión completa, `CHANGELOG.md`, merge a `main` y tag `v2.0.0`.
 
 ## Tareas pendientes
-- [ ] **Fase 2 — Bloque 2 (Frontend):** añadir navegación `RAT Vivo` / `Shadow Data`, formulario de subida local `.csv`/`.xlsx`, historial de escaneos, panel de hallazgos `R-SHD-*` con disposición DPO y acción **"Crear borrador en RAT"**.
-- [ ] **Fase 2 — Bloque 3 (Cierre `v2.0`):** prueba E2E con los 3 CSV de `sample_data/shadow_data/`, `vitest`, `npm audit`, `CHANGELOG.md` y merge/tag `v2.0.0`.
+- [ ] Redactar especificación `docs/specs/fase_3_incidents.md` para iniciar la **Fase 3 (`v3.0` — Triaje Técnico-Legal SOC ↔ DPO: RGPD 72h + NIS2 24h)**.
+
+## Notas conocidas
+- Aviso informativo no bloqueante de Starlette: `Using httpx with starlette.testclient is deprecated; install httpx2 instead.`
+- En Windows, `with sqlite3.connect(...)` hace commit/rollback sin cerrar el descriptor de archivo; en tests se usa `tmp_path` de pytest sin problema.
 
 ## Próxima acción exacta
-Planificar e implementar el **Bloque 2 (Frontend: pestaña `Shadow Data`)** sobre `feat/fase-2-shadow-data`.
+Crear rama `feat/fase-3-incidents` desde `v2.0.0` y redactar `docs/specs/fase_3_incidents.md`.

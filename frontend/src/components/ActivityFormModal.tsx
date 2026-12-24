@@ -7,6 +7,7 @@ import type { TechnicalControl, TreatmentActivity } from "../types/rat";
 interface ActivityFormModalProps {
   open: boolean;
   editingActivity: TreatmentActivity | null;
+  draftActivity?: Partial<TreatmentActivity> | null;
   controlsCatalog: Record<string, TechnicalControl>;
   onClose: () => void;
   onSave: (activity: TreatmentActivity) => Promise<void>;
@@ -26,6 +27,7 @@ function todayIso(): string {
 export function ActivityFormModal({
   open,
   editingActivity,
+  draftActivity = null,
   controlsCatalog,
   onClose,
   onSave,
@@ -87,30 +89,30 @@ export function ActivityFormModal({
       setImplementedControls(editingActivity.implemented_controls);
       setDpoValidated(editingActivity.dpo_validated);
     } else {
-      setId("");
-      setName("");
-      setDepartment("");
-      setControllerName("Organización Demo (FICTICIA)");
-      setControllerContact("privacidad@demo.invalid");
-      setPurpose("");
-      setLegalBasis("Art. 6.1.b RGPD");
-      setHasSpecialCategories(false);
-      setSpecialCategoryBasis("");
-      setInvolvesMinors(false);
-      setInvolvesFinancialData(false);
-      setInternationalTransfers(false);
-      setTransferDestinations("");
-      setTransferMechanism("");
-      setDataSubjects("");
-      setDataCategories("");
-      setRecipients("");
-      setRetentionPeriod("");
-      setReviewCycleMonths(12);
-      setLastReviewedAt(todayIso());
-      setImplementedControls(["CTRL-RBAC", "CTRL-BACKUP"]);
-      setDpoValidated(false);
+      setId(draftActivity?.id ?? "");
+      setName(draftActivity?.name ?? "");
+      setDepartment(draftActivity?.department ?? "");
+      setControllerName(draftActivity?.controller_name ?? "Organización Demo (FICTICIA)");
+      setControllerContact(draftActivity?.controller_contact ?? "privacidad@demo.invalid");
+      setPurpose(draftActivity?.purpose ?? "");
+      setLegalBasis(draftActivity?.legal_basis ?? "Art. 6.1.b RGPD");
+      setHasSpecialCategories(draftActivity?.has_special_categories ?? false);
+      setSpecialCategoryBasis(draftActivity?.special_category_basis ?? "");
+      setInvolvesMinors(draftActivity?.involves_minors ?? false);
+      setInvolvesFinancialData(draftActivity?.involves_financial_data ?? false);
+      setInternationalTransfers(draftActivity?.international_transfers ?? false);
+      setTransferDestinations((draftActivity?.transfer_destinations ?? []).join(", "));
+      setTransferMechanism(draftActivity?.transfer_mechanism ?? "");
+      setDataSubjects((draftActivity?.data_subjects ?? []).join(", "));
+      setDataCategories((draftActivity?.data_categories ?? []).join(", "));
+      setRecipients((draftActivity?.recipients ?? []).join(", "));
+      setRetentionPeriod(draftActivity?.retention_period ?? "");
+      setReviewCycleMonths(draftActivity?.review_cycle_months ?? 12);
+      setLastReviewedAt(draftActivity?.last_reviewed_at ?? todayIso());
+      setImplementedControls(draftActivity?.implemented_controls ?? ["CTRL-RBAC", "CTRL-BACKUP"]);
+      setDpoValidated(draftActivity?.dpo_validated ?? false);
     }
-  }, [open, editingActivity]);
+  }, [open, editingActivity, draftActivity]);
 
   useEffect(() => {
     if (!open) {

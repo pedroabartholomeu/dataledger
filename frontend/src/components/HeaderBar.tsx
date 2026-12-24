@@ -1,14 +1,18 @@
-import { DownloadSimple, Moon, Plus, ShieldCheck, Sun } from "@phosphor-icons/react";
+import { DownloadSimple, FileMagnifyingGlass, Moon, Plus, ShieldCheck, Sun } from "@phosphor-icons/react";
 
 import type { ThemeMode } from "../hooks/useTheme";
 import type { ExportFormat, HealthResponse } from "../types/rat";
 import { StatusBadge } from "./StatusBadge";
 
+export type WorkspaceTab = "rat" | "shadow";
+
 interface HeaderBarProps {
   health: HealthResponse | null;
   connected: boolean;
   theme: ThemeMode;
+  activeTab: WorkspaceTab;
   exportingFormat: ExportFormat | null;
+  onTabChange: (tab: WorkspaceTab) => void;
   onToggleTheme: () => void;
   onCreateNew: () => void;
   onExport: (format: ExportFormat) => void;
@@ -24,7 +28,9 @@ export function HeaderBar({
   health,
   connected,
   theme,
+  activeTab,
   exportingFormat,
+  onTabChange,
   onToggleTheme,
   onCreateNew,
   onExport,
@@ -57,36 +63,68 @@ export function HeaderBar({
               )}
             </div>
             <p className="text-xs text-[var(--text-secondary)]">
-              RAT Vivo · Art. 30 y Controles Art. 32 RGPD (ISO 27001 / ENS)
+              RAT Vivo · Art. 30/32 RGPD &amp; Detector de Shadow Data
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div
+          <nav
             className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5"
-            role="group"
-            aria-label="Exportar RAT oficial"
+            aria-label="Módulos DPO Ops Hub"
           >
-            <span className="inline-flex items-center gap-1 px-2 text-xs text-[var(--text-secondary)]">
-              <DownloadSimple size={14} aria-hidden="true" />
-              <span className="hidden md:inline">Exportar</span>
-            </span>
-            {EXPORT_OPTIONS.map(({ format, label }) => {
-              const isBusy = exportingFormat === format;
-              return (
-                <button
-                  key={format}
-                  type="button"
-                  disabled={!connected || exportingFormat !== null}
-                  onClick={() => onExport(format)}
-                  className="cursor-pointer rounded px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isBusy ? "..." : label}
-                </button>
-              );
-            })}
-          </div>
+            <button
+              type="button"
+              onClick={() => onTabChange("rat")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                activeTab === "rat"
+                  ? "bg-[var(--surface)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <ShieldCheck size={14} aria-hidden="true" />
+              RAT Vivo
+            </button>
+            <button
+              type="button"
+              onClick={() => onTabChange("shadow")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                activeTab === "shadow"
+                  ? "bg-[var(--surface)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <FileMagnifyingGlass size={14} aria-hidden="true" />
+              Shadow Data
+            </button>
+          </nav>
+
+          {activeTab === "rat" && (
+            <div
+              className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5"
+              role="group"
+              aria-label="Exportar RAT oficial"
+            >
+              <span className="inline-flex items-center gap-1 px-2 text-xs text-[var(--text-secondary)]">
+                <DownloadSimple size={14} aria-hidden="true" />
+                <span className="hidden md:inline">Exportar</span>
+              </span>
+              {EXPORT_OPTIONS.map(({ format, label }) => {
+                const isBusy = exportingFormat === format;
+                return (
+                  <button
+                    key={format}
+                    type="button"
+                    disabled={!connected || exportingFormat !== null}
+                    onClick={() => onExport(format)}
+                    className="cursor-pointer rounded px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isBusy ? "..." : label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <button
             type="button"

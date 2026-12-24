@@ -124,9 +124,9 @@ Valores permitidos:
 ---
 
 ## 6. Criterios de Cierre de la Release `v2.0`
-- [ ] Validación estricta de entrada (`.csv`/`.xlsx`, `<= 5 MB`, `<= 500` filas/hoja, `<= 150` columnas, `<= 5` hojas, cabecera mágica, anti-ZIP-bomb `<= 20 MB`).
-- [ ] Verificación automatizada de **cero almacenamiento de filas crudas ni PII** en SQLite, disco o logs.
-- [ ] Motor determinista `detector.py` + `rules.py` (`R-SHD-01`..`R-SHD-06`) cubierto al 100% con TDD en `tests/`.
-- [ ] Endpoints `/api/v1/shadow-data/*` probados con `TestClient` sobre SQLite temporal y exportación segura (JSON/CSV/Markdown).
-- [ ] Datos ficticios `sample_data/shadow_data/` y flujo E2E en navegador (`frontend` + `backend`).
-- [ ] Auditoría de seguridad de `openpyxl` y `python-multipart`, `pytest`, `ruff check .`, `vitest`, `npm audit` y actualización de `CHANGELOG.md`.
+- [x] Validación estricta de entrada (`.csv`/`.xlsx`, `<= 5 MB`, `<= 500` filas/hoja, `<= 150` columnas, `<= 5` hojas, cabecera mágica, anti-ZIP-bomb `<= 20 MB`).
+- [x] Verificación automatizada de **cero almacenamiento de filas crudas ni PII** en SQLite, disco o logs.
+- [x] Motor determinista `detector.py` + `rules.py` (`R-SHD-01`..`R-SHD-06`) cubierto al 100% con TDD en `tests/`.
+- [x] Endpoints `/api/v1/shadow-data/*` probados con `TestClient` sobre SQLite temporal y exportación segura (JSON/CSV/Markdown).
+- [x] Datos ficticios `sample_data/shadow_data/` y verificación E2E de los 3 CSV demo frente al RAT (`frontend` + `backend`).
+- [x] Auditoría de seguridad de `openpyxl` y `python-multipart`, `pytest`, `ruff check .`, `vitest`, `npm audit` (**0 vulnerabilities**) y actualización de `CHANGELOG.md`.
