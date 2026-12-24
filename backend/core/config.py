@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     demo_mode: bool = True
     database_url: str = "sqlite:///./dpo_ops_demo.db"
+    workspaces_dir: str = "data/workspaces"
     telemetry_enabled: bool = False
     log_level: str = "INFO"
 

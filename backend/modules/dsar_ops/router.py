@@ -7,6 +7,7 @@ from backend.core.ai_client import LocalAIClient
 from backend.core.config import settings
 from backend.core.exporters import build_audit_json_payload, export_to_json_str
 from backend.core.logging_config import get_logger
+from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.dsar_ops.analytics import compute_privacy_ops_kpis
 from backend.modules.dsar_ops.exporters import (
     export_analytics_to_csv,
@@ -32,8 +33,10 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/api/v1/dsar", tags=["DSAR ARSOPOL & Privacy Ops KPIs"])
 
 
-def get_dsar_repository() -> DSARRepository:
-    repo = SQLiteDSARRepository()
+def get_dsar_repository(
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+) -> DSARRepository:
+    repo = SQLiteDSARRepository(database_url=manager.get_active_database_url())
     repo.init_schema()
     return repo
 

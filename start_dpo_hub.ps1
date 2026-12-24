@@ -39,7 +39,7 @@ if ($BuildFrontend -or -not (Test-Path $DistIndex)) {
     }
 }
 
-$DemoDb = Join-Path $RepoRoot "dpo_ops_demo.db"
+$DemoDb = Join-Path $RepoRoot "data\workspaces\demo.db"
 $SeedScript = Join-Path $RepoRoot "scripts\seed_demo_data.py"
 if ((-not (Test-Path $DemoDb)) -and (Test-Path $PythonExe) -and (Test-Path $SeedScript)) {
     Write-Host "Precargando datos demo iniciales..."

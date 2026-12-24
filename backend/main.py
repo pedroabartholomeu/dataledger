@@ -1,11 +1,14 @@
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.core.config import settings
+from backend.core.workspaces import WorkspaceManager, get_workspace_manager
+from backend.core.workspaces_router import router as workspaces_router
 from backend.modules.dsar_ops.router import router as dsar_router
 from backend.modules.incidents.router import router as incidents_router
 from backend.modules.rat_grc.router import router as rat_router
@@ -38,6 +41,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(workspaces_router)
 app.include_router(rat_router)
 app.include_router(shadow_router)
 app.include_router(incidents_router)
@@ -45,11 +49,15 @@ app.include_router(dsar_router)
 
 
 @app.get("/health")
-def health_check():
+def health_check(
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+):
+    active_workspace = manager.get_active_workspace()
     return {
         "status": "ok",
         "app": settings.app_name,
-        "demo_mode": settings.demo_mode,
+        "active_workspace": active_workspace,
+        "demo_mode": active_workspace == "demo",
         "telemetry_enabled": settings.telemetry_enabled,
     }
 

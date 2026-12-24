@@ -10,6 +10,7 @@ from backend.core.exporters import (
     export_to_json_str,
 )
 from backend.core.logging_config import get_logger
+from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.rat_grc.repository import RATRepository
 from backend.modules.rat_grc.router import get_rat_repository
 from backend.modules.shadow_data.detector import detect_column_findings
@@ -22,8 +23,10 @@ logger = get_logger(__name__)
 router = APIRouter(prefix="/api/v1/shadow-data", tags=["Shadow Data (CSV / Excel)"])
 
 
-def get_shadow_repository() -> ShadowDataRepository:
-    repo = SQLiteShadowDataRepository()
+def get_shadow_repository(
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+) -> ShadowDataRepository:
+    repo = SQLiteShadowDataRepository(database_url=manager.get_active_database_url())
     repo.init_schema()
     return repo
 
