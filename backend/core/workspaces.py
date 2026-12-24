@@ -28,6 +28,8 @@ EXPECTED_SCHEMA_TABLES = {
     "incidents_decisions",
     "dsar_requests",
     "dsar_events",
+    "vendor_processors",
+    "vendor_events",
 }
 ACTIVE_MARKER_FILE = ".active_workspace"
 DEFAULT_WORKSPACE = "demo"
@@ -57,11 +59,13 @@ def init_all_module_schemas(database_url: str) -> None:
     from backend.modules.incidents.repository import SQLiteIncidentRepository
     from backend.modules.rat_grc.repository import SQLiteRATRepository
     from backend.modules.shadow_data.repository import SQLiteShadowDataRepository
+    from backend.modules.vendors.repository import SQLiteVendorRepository
 
     SQLiteRATRepository(database_url=database_url).init_schema()
     SQLiteShadowDataRepository(database_url=database_url).init_schema()
     SQLiteIncidentRepository(database_url=database_url).init_schema()
     SQLiteDSARRepository(database_url=database_url).init_schema()
+    SQLiteVendorRepository(database_url=database_url).init_schema()
 
 
 class WorkspaceManager:

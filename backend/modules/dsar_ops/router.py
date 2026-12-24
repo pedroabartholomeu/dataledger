@@ -28,6 +28,8 @@ from backend.modules.rat_grc.repository import RATRepository
 from backend.modules.rat_grc.router import get_rat_repository
 from backend.modules.shadow_data.repository import ShadowDataRepository
 from backend.modules.shadow_data.router import get_shadow_repository
+from backend.modules.vendors.repository import VendorRepository
+from backend.modules.vendors.router import get_vendor_repository
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/api/v1/dsar", tags=["DSAR ARSOPOL & Privacy Ops KPIs"])
@@ -65,12 +67,14 @@ def get_privacy_ops_analytics(
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
     shadow_repo: Annotated[ShadowDataRepository, Depends(get_shadow_repository)],
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
+    vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
 ):
     kpis = compute_privacy_ops_kpis(
         dsar_requests=dsar_repo.list_all(),
         rat_activities=rat_repo.list_all(),
         shadow_scans=shadow_repo.list_all(),
         incident_tickets=inc_repo.list_all(),
+        vendors=vendor_repo.list_all(),
     )
     return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, kpis.model_dump(mode="json"))
 
@@ -81,6 +85,7 @@ def export_privacy_ops_analytics(
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
     shadow_repo: Annotated[ShadowDataRepository, Depends(get_shadow_repository)],
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
+    vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
     export_format: Annotated[Literal["csv", "markdown", "json"], Query(alias="format")] = "markdown",
 ) -> Response:
     kpis = compute_privacy_ops_kpis(
@@ -88,6 +93,7 @@ def export_privacy_ops_analytics(
         rat_activities=rat_repo.list_all(),
         shadow_scans=shadow_repo.list_all(),
         incident_tickets=inc_repo.list_all(),
+        vendors=vendor_repo.list_all(),
     ).model_dump(mode="json")
 
     if export_format == "csv":

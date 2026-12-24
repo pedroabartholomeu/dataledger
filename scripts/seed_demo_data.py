@@ -11,6 +11,9 @@ from backend.modules.incidents.risk import compute_enisa_risk
 from backend.modules.rat_grc.models import TreatmentActivity
 from backend.modules.rat_grc.repository import SQLiteRATRepository
 from backend.modules.rat_grc.rules import evaluate_treatment_compliance
+from backend.modules.vendors.models import VendorProcessor
+from backend.modules.vendors.repository import SQLiteVendorRepository
+from backend.modules.vendors.rules import evaluate_vendor_compliance
 
 
 def main():
@@ -54,6 +57,18 @@ def main():
             dsar_repo.upsert(req)
             ev, alerts = evaluate_dsar_request(req, rat_activities)
             print(f" - {req.request_id} | {req.right_type.value} | sla={ev.sla_status} | alertas={len(alerts)}")
+
+    vendors_file = Path("sample_data/demo_vendors.json")
+    if vendors_file.exists():
+        vendors_data = json.loads(vendors_file.read_text(encoding="utf-8"))
+        vendor_repo = SQLiteVendorRepository(database_url=demo_db_url)
+        vendor_repo.init_schema()
+        print("Cargando encargados demo Art. 28 RGPD:")
+        for item in vendors_data["vendors"]:
+            vendor = VendorProcessor.model_validate(item)
+            vendor_repo.upsert(vendor)
+            sigs = evaluate_vendor_compliance(vendor, rat_activities)
+            print(f" - {vendor.id} | {vendor.name} | dpa={vendor.dpa_status} | señales={len(sigs)}")
 
     print("Modo Demo precargado correctamente en SQLite.")
 

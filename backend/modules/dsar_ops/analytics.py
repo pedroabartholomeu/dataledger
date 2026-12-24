@@ -14,6 +14,8 @@ from backend.modules.incidents.rules import evaluate_regulatory_deadlines
 from backend.modules.rat_grc.models import TreatmentActivity
 from backend.modules.rat_grc.rules import evaluate_treatment_compliance
 from backend.modules.shadow_data.models import ShadowDataScanRecord
+from backend.modules.vendors.models import VendorProcessor
+from backend.modules.vendors.rules import evaluate_vendor_compliance
 
 
 def compute_privacy_ops_kpis(
@@ -22,8 +24,9 @@ def compute_privacy_ops_kpis(
     shadow_scans: list[ShadowDataScanRecord],
     incident_tickets: list[SecurityIncidentTicket],
     reference_date: date | None = None,
+    vendors: list[VendorProcessor] | None = None,
 ) -> PrivacyOpsExecutiveKPIs:
-    """Agrega KPIs deterministas transversales de las 4 fases + cuellos de botella por departamento."""
+    """Agrega KPIs deterministas transversales de los 5 pilares + cuellos de botella por departamento."""
     today = reference_date or date.today()
 
     # Fase 1: RAT Vivo
@@ -139,6 +142,17 @@ def compute_privacy_ops_kpis(
         )
     )
 
+    # Fase 5: Encargados del tratamiento (Art. 28 RGPD)
+    vendor_list = vendors or []
+    vendors_dpa_gaps = sum(1 for v in vendor_list if v.dpa_status in {"missing", "expired"})
+    vendors_critical_signals = 0
+    impacted_rat_ids: set[str] = set()
+    for vendor in vendor_list:
+        v_signals = evaluate_vendor_compliance(vendor, rat_activities, reference_date=today)
+        vendors_critical_signals += sum(1 for s in v_signals if s.severity == "critical")
+        if v_signals:
+            impacted_rat_ids.update(vendor.linked_rat_ids)
+
     return PrivacyOpsExecutiveKPIs(
         generated_on=today,
         rat_total_activities=len(rat_activities),
@@ -156,5 +170,9 @@ def compute_privacy_ops_kpis(
         dsar_sla_compliance_pct=sla_pct,
         dsar_avg_resolution_days=avg_res,
         dsar_extension_rate_pct=ext_pct,
+        vendors_total=len(vendor_list),
+        vendors_dpa_gaps=vendors_dpa_gaps,
+        vendors_critical_signals=vendors_critical_signals,
+        vendors_rat_impacted=len(impacted_rat_ids),
         department_bottlenecks=bottlenecks,
     )

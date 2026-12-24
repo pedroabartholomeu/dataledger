@@ -13,6 +13,7 @@ from backend.modules.dsar_ops.router import router as dsar_router
 from backend.modules.incidents.router import router as incidents_router
 from backend.modules.rat_grc.router import router as rat_router
 from backend.modules.shadow_data.router import router as shadow_router
+from backend.modules.vendors.router import router as vendors_router
 
 FRONTEND_DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 RESERVED_PREFIXES = {"api", "docs", "redoc", "openapi.json", "health"}
@@ -46,6 +47,7 @@ app.include_router(rat_router)
 app.include_router(shadow_router)
 app.include_router(incidents_router)
 app.include_router(dsar_router)
+app.include_router(vendors_router)
 
 
 @app.get("/health")
