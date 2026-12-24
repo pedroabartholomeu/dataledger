@@ -1,0 +1,4 @@
+id_encuesta,codigo_postal,fecha_nacimiento,sexo,cargo,diagnostico_cie10,medicacion,edad
+ENC-01,28001,2013-03-14,F,Estudiante,Diabetes Tipo 2,Insulina basal,13
+ENC-02,46002,1985-07-20,M,Técnico,Hipertensión arterial,Enalapril,41
+ENC-03,08005,2010-12-01,F,Estudiante,Asma alérgica,Salbutamol,16

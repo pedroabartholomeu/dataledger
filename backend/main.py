@@ -3,12 +3,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.core.config import settings
 from backend.modules.rat_grc.router import router as rat_router
+from backend.modules.shadow_data.router import router as shadow_router
 
 is_production = settings.app_env.lower() == "production"
 
 app = FastAPI(
     title=settings.app_name,
-    version="1.0.0",
+    version="2.0.0",
     description="Oficina del DPO Técnica (Privacy Ops + GRC) local-first",
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",
@@ -24,6 +25,7 @@ app.add_middleware(
 )
 
 app.include_router(rat_router)
+app.include_router(shadow_router)
 
 
 @app.get("/health")

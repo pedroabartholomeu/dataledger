@@ -1,0 +1,4 @@
+id_empleado,email_corporativo,departamento,iban_nomina
+EMP-001,ana.garcia@clinica-levante.invalid,RRHH,ES9121000418450200051332
+EMP-002,luis.martinez@clinica-levante.invalid,IT,ES7620770024003102575766
+EMP-003,marta.lopez@clinica-levante.invalid,Finanzas,ES1000492352082414205416

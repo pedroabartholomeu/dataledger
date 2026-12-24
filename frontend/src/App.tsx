@@ -9,11 +9,14 @@ import {
   listActivities,
   upsertActivity,
 } from "./api/ratClient";
+import { listScans } from "./api/shadowClient";
 import { ActivitiesTable } from "./components/ActivitiesTable";
 import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
 import { ActivityFormModal } from "./components/ActivityFormModal";
-import { HeaderBar } from "./components/HeaderBar";
+import { HeaderBar, type WorkspaceTab } from "./components/HeaderBar";
 import { KpiStrip } from "./components/KpiStrip";
+import { ShadowDataPanel } from "./components/ShadowDataPanel";
+import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
 import { useTheme } from "./hooks/useTheme";
 import type {
   EvaluatedActivity,
@@ -22,14 +25,18 @@ import type {
   TechnicalControl,
   TreatmentActivity,
 } from "./types/rat";
+import type { ShadowDataScanRecord } from "./types/shadow";
 import { computeRatKpis, filterActivities, type ActivityFilters } from "./utils/metrics";
+import { buildRatDraftFromScan } from "./utils/shadowMetrics";
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
 
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("rat");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [controls, setControls] = useState<Record<string, TechnicalControl>>({});
   const [entries, setEntries] = useState<EvaluatedActivity[]>([]);
+  const [scans, setScans] = useState<ShadowDataScanRecord[]>([]);
   const [rulesVersion, setRulesVersion] = useState("1.0.0");
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -43,8 +50,10 @@ export default function App() {
   });
 
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+  const [selectedScan, setSelectedScan] = useState<ShadowDataScanRecord | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<TreatmentActivity | null>(null);
+  const [draftActivity, setDraftActivity] = useState<Partial<TreatmentActivity> | null>(null);
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
@@ -57,14 +66,16 @@ export default function App() {
     setLoading(true);
     setConnectionError(null);
     try {
-      const [healthRes, controlsRes, activitiesRes] = await Promise.all([
+      const [healthRes, controlsRes, activitiesRes, scansRes] = await Promise.all([
         getHealth(),
         getControls(),
         listActivities(),
+        listScans(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
       setEntries(activitiesRes.data);
+      setScans(scansRes.data);
       setRulesVersion(activitiesRes.rules_version);
     } catch {
       setHealth(null);
@@ -91,6 +102,7 @@ export default function App() {
 
   const handleSaveActivity = async (activity: TreatmentActivity) => {
     await upsertActivity(activity);
+    setDraftActivity(null);
     await loadWorkspace();
     showNotice(`Tratamiento ${activity.id} guardado correctamente.`);
   };
@@ -118,6 +130,14 @@ export default function App() {
     }
   };
 
+  const handleCreateDraftFromScan = (scan: ShadowDataScanRecord) => {
+    const draft = buildRatDraftFromScan(scan);
+    setSelectedScan(null);
+    setEditingActivity(null);
+    setDraftActivity(draft);
+    setFormOpen(true);
+  };
+
   const connected = health !== null && connectionError === null;
 
   return (
@@ -126,10 +146,13 @@ export default function App() {
         health={health}
         connected={connected}
         theme={theme}
+        activeTab={activeTab}
         exportingFormat={exportingFormat}
+        onTabChange={setActiveTab}
         onToggleTheme={toggleTheme}
         onCreateNew={() => {
           setEditingActivity(null);
+          setDraftActivity(null);
           setFormOpen(true);
         }}
         onExport={handleExport}
@@ -165,26 +188,44 @@ export default function App() {
           </div>
         )}
 
-        <KpiStrip kpis={kpis} loading={loading} />
-
-        <ActivitiesTable
-          entries={filteredEntries}
-          totalCount={entries.length}
-          departments={departments}
-          filters={filters}
-          loading={loading}
-          onFiltersChange={setFilters}
-          onAudit={(id) => setSelectedActivityId(id)}
-          onEdit={(entry) => {
-            setEditingActivity(entry.activity);
-            setFormOpen(true);
-          }}
-          onDelete={handleDeleteActivity}
-          onCreateNew={() => {
-            setEditingActivity(null);
-            setFormOpen(true);
-          }}
-        />
+        {activeTab === "rat" ? (
+          <>
+            <KpiStrip kpis={kpis} loading={loading} />
+            <ActivitiesTable
+              entries={filteredEntries}
+              totalCount={entries.length}
+              departments={departments}
+              filters={filters}
+              loading={loading}
+              onFiltersChange={setFilters}
+              onAudit={(id) => setSelectedActivityId(id)}
+              onEdit={(entry) => {
+                setDraftActivity(null);
+                setEditingActivity(entry.activity);
+                setFormOpen(true);
+              }}
+              onDelete={handleDeleteActivity}
+              onCreateNew={() => {
+                setEditingActivity(null);
+                setDraftActivity(null);
+                setFormOpen(true);
+              }}
+            />
+          </>
+        ) : (
+          <ShadowDataPanel
+            scans={scans}
+            ratEntries={entries}
+            loading={loading}
+            connected={connected}
+            onScanCompleted={async (record) => {
+              await loadWorkspace();
+              setSelectedScan(record);
+              showNotice(`Escaneo ${record.scan_id} completado (${record.shadow_findings.length} hallazgos).`);
+            }}
+            onInspectScan={(scan) => setSelectedScan(scan)}
+          />
+        )}
       </main>
 
       <footer className="mx-auto max-w-7xl px-4 py-4 text-[11px] text-[var(--text-secondary)] sm:px-6">
@@ -205,11 +246,26 @@ export default function App() {
         }}
       />
 
+      <ShadowScanDrawer
+        scan={selectedScan}
+        onClose={() => setSelectedScan(null)}
+        onUpdated={async (updated) => {
+          setSelectedScan(updated);
+          await loadWorkspace();
+          showNotice(`Disposición DPO guardada para ${updated.scan_id}.`);
+        }}
+        onCreateRatDraft={handleCreateDraftFromScan}
+      />
+
       <ActivityFormModal
         open={formOpen}
         editingActivity={editingActivity}
+        draftActivity={draftActivity}
         controlsCatalog={controls}
-        onClose={() => setFormOpen(false)}
+        onClose={() => {
+          setFormOpen(false);
+          setDraftActivity(null);
+        }}
         onSave={handleSaveActivity}
       />
     </div>
