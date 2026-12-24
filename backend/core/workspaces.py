@@ -23,6 +23,7 @@ MAX_BACKUP_BYTES = 25 * 1024 * 1024
 EXPECTED_SCHEMA_TABLES = {
     "rat_activities",
     "rat_reviews",
+    "rat_dpia_screenings",
     "shadow_scans",
     "incidents",
     "incidents_decisions",

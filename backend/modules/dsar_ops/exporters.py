@@ -118,7 +118,7 @@ def export_analytics_to_markdown(kpis: dict[str, Any]) -> str:
         "",
         "## Pulso Transversal (5 Pilares)",
         "",
-        f"- **RAT Vivo (Fase 1):** `{kpis.get('rat_total_activities', 0)}` tratamientos · `{kpis.get('rat_critical_findings', 0)}` críticas · `{kpis.get('rat_validated_pct', 0)}%` validados DPO.",
+        f"- **RAT Vivo (Fase 1):** `{kpis.get('rat_total_activities', 0)}` tratamientos · `{kpis.get('rat_critical_findings', 0)}` críticas · `{kpis.get('rat_validated_pct', 0)}%` validados DPO · `{kpis.get('rat_dpia_required', 0)}` EIPD req. (`{kpis.get('rat_dpia_pending_decisions', 0)}` pend.).",
         f"- **Shadow Data (Fase 2):** `{kpis.get('shadow_total_scans', 0)}` escaneos · `{kpis.get('shadow_critical_findings', 0)}` críticas · `{kpis.get('shadow_pending_dispositions', 0)}` pendientes DPO.",
         f"- **SOC ↔ DPO (Fase 3):** `{kpis.get('incidents_total_tickets', 0)}` tickets · `{kpis.get('incidents_urgent_clocks', 0)}` relojes urgentes/vencidos · `{kpis.get('incidents_high_risk', 0)}` riesgo alto/muy alto.",
         f"- **DSAR ARSOPOL (Fase 4):** `{kpis.get('dsar_total_requests', 0)}` solicitudes · `{kpis.get('dsar_open_requests', 0)}` abiertas · `{kpis.get('dsar_overdue_count', 0)}` vencidas · SLA `{kpis.get('dsar_sla_compliance_pct', 100)}%` · prórroga `{kpis.get('dsar_extension_rate_pct', 0)}%`.",
