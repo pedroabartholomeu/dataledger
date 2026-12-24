@@ -333,3 +333,137 @@ def export_shadow_scan_to_markdown(record: dict[str, Any]) -> str:
 
     lines.append("")
     return "\n".join(lines)
+
+
+INCIDENT_CSV_HEADERS = [
+    "incident_id",
+    "title",
+    "source_system",
+    "containment_status",
+    "risk_level",
+    "total_score",
+    "clock_id",
+    "regime",
+    "obligation_name",
+    "applies",
+    "status",
+    "remaining_hours",
+    "trigger_timestamp_utc",
+    "due_at_utc",
+    "extension_or_exception_note",
+]
+
+
+def export_incident_to_csv(evaluated: dict[str, Any]) -> str:
+    """Exporta un expediente de incidente y sus relojes normativos en CSV UTF-8 con BOM."""
+    ticket = evaluated.get("ticket", {})
+    risk = evaluated.get("risk_breakdown", {})
+    deadlines = evaluated.get("deadlines", [])
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=INCIDENT_CSV_HEADERS, lineterminator="\n")
+    writer.writeheader()
+
+    for clock in deadlines:
+        row = {
+            "incident_id": ticket.get("incident_id", ""),
+            "title": ticket.get("title", ""),
+            "source_system": ticket.get("source_system", ""),
+            "containment_status": ticket.get("containment_status", ""),
+            "risk_level": risk.get("risk_level", ""),
+            "total_score": risk.get("total_score", 0.0),
+            "clock_id": clock.get("clock_id", ""),
+            "regime": clock.get("regime", ""),
+            "obligation_name": clock.get("obligation_name", ""),
+            "applies": clock.get("applies", False),
+            "status": clock.get("status", ""),
+            "remaining_hours": "" if clock.get("remaining_hours") is None else clock.get("remaining_hours"),
+            "trigger_timestamp_utc": clock.get("trigger_timestamp_utc") or "",
+            "due_at_utc": clock.get("due_at_utc") or "",
+            "extension_or_exception_note": clock.get("extension_or_exception_note") or "",
+        }
+        writer.writerow({k: sanitize_csv_cell(v) for k, v in row.items()})
+
+    return "\ufeff" + buffer.getvalue()
+
+
+def export_incident_to_markdown(evaluated: dict[str, Any]) -> str:
+    """Genera informe auditable SOC ↔ DPO con matriz ENISA/AEPD, relojes y cruce RAT."""
+    ticket = evaluated.get("ticket", {})
+    risk = evaluated.get("risk_breakdown", {})
+    deadlines = evaluated.get("deadlines", [])
+    rat_checks = evaluated.get("rat_cross_checks", [])
+    decisions = evaluated.get("decisions", [])
+
+    lines = [
+        f"# Expediente SOC ↔ DPO — `{ticket.get('incident_id', '')}`",
+        "",
+        f"- **Título:** {ticket.get('title', '')}",
+        f"- **Origen / Estado:** `{ticket.get('source_system', '')}` / `{ticket.get('containment_status', '')}`",
+        f"- **Detección técnica (UTC):** `{ticket.get('detected_at_utc', '')}`",
+        f"- **Constancia RGPD (UTC):** `{ticket.get('controller_awareness_at_utc') or 'Pendiente'}`",
+        f"- **Constancia NIS2 (UTC):** `{ticket.get('nis2_significant_awareness_at_utc') or 'Pendiente'}`",
+        f"- **Afectados estimados:** `{ticket.get('estimated_affected_subjects', 0)}`",
+        "",
+        "## 1. Matriz de Riesgo Explicable ENISA / AEPD",
+        "",
+        f"- **DPC:** `{risk.get('dpc_score', 0)}` · **EI:** `{risk.get('ei_score', 0)}` · **CB:** `{risk.get('cb_score', 0)}`",
+        f"- **Score total:** `{risk.get('total_score', 0)}` → **`{risk.get('risk_level', '')}`**",
+        "",
+    ]
+    for exp in risk.get("factor_explanations", []):
+        lines.append(f"- {exp}")
+
+    lines.extend(
+        [
+            "",
+            "## 2. Relojes Normativos Condicionales (24h CSIRT / 72h AEPD)",
+            "",
+            "| Reloj | Régimen | Obligación | Aplica | Estado | Horas rest. | Nota / Excepción |",
+            "| :--- | :--- | :--- | :--- | :--- | ---: | :--- |",
+        ]
+    )
+    for clock in deadlines:
+        rem = "—" if clock.get("remaining_hours") is None else f"{clock['remaining_hours']:.1f}h"
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    _escape_md_cell(clock.get("clock_id", "")),
+                    _escape_md_cell(clock.get("regime", "")),
+                    _escape_md_cell(clock.get("obligation_name", "")),
+                    _escape_md_cell(bool(clock.get("applies", False))),
+                    _escape_md_cell(clock.get("status", "")),
+                    rem,
+                    _escape_md_cell(clock.get("extension_or_exception_note") or "—"),
+                ]
+            )
+            + " |"
+        )
+
+    lines.extend(["", "## 3. Cruce Art. 32 con el RAT Oficial", ""])
+    if not rat_checks:
+        lines.append("_Sin tratamientos RAT vinculados._")
+    else:
+        for check in rat_checks:
+            lines.append(
+                f"- **`{check.get('rat_id', '')}`**: "
+                + (
+                    "no encontrado en el RAT."
+                    if not check.get("rat_found")
+                    else f"controles ausentes: `{', '.join(check.get('missing_controls', [])) or 'ninguno'}` — {check.get('note', '')}"
+                )
+            )
+
+    lines.extend(["", "## 4. Decisiones SOC / DPO (append-only)", ""])
+    if not decisions:
+        lines.append("_Pendiente de validación humana registrada._")
+    else:
+        for dec in decisions:
+            lines.append(
+                f"- `{dec.get('decided_at_utc', '')}` · **{dec.get('decided_by', '')}** ({dec.get('role', '')}) "
+                f"— AEPD: `{dec.get('notify_aepd')}`, CSIRT: `{dec.get('notify_csirt_nis2')}`, "
+                f"Afectados: `{dec.get('notify_data_subjects')}` — {dec.get('rationale', '')}"
+            )
+
+    lines.append("")
+    return "\n".join(lines)

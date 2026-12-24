@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, Warning } from "@phosphor-icons/react";
 
+import { deleteIncident, listIncidents, upsertIncident } from "./api/incidentsClient";
 import {
   deleteActivity,
   downloadRatExport,
@@ -14,10 +15,14 @@ import { ActivitiesTable } from "./components/ActivitiesTable";
 import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
 import { ActivityFormModal } from "./components/ActivityFormModal";
 import { HeaderBar, type WorkspaceTab } from "./components/HeaderBar";
+import { IncidentDetailDrawer } from "./components/IncidentDetailDrawer";
+import { IncidentFormModal } from "./components/IncidentFormModal";
+import { IncidentsPanel } from "./components/IncidentsPanel";
 import { KpiStrip } from "./components/KpiStrip";
 import { ShadowDataPanel } from "./components/ShadowDataPanel";
 import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
 import { useTheme } from "./hooks/useTheme";
+import type { EvaluatedIncident, SecurityIncidentTicket } from "./types/incidents";
 import type {
   EvaluatedActivity,
   ExportFormat,
@@ -37,6 +42,7 @@ export default function App() {
   const [controls, setControls] = useState<Record<string, TechnicalControl>>({});
   const [entries, setEntries] = useState<EvaluatedActivity[]>([]);
   const [scans, setScans] = useState<ShadowDataScanRecord[]>([]);
+  const [incidents, setIncidents] = useState<EvaluatedIncident[]>([]);
   const [rulesVersion, setRulesVersion] = useState("1.0.0");
   const [loading, setLoading] = useState(true);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -51,9 +57,12 @@ export default function App() {
 
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [selectedScan, setSelectedScan] = useState<ShadowDataScanRecord | null>(null);
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<TreatmentActivity | null>(null);
   const [draftActivity, setDraftActivity] = useState<Partial<TreatmentActivity> | null>(null);
+  const [incidentModalOpen, setIncidentModalOpen] = useState(false);
+  const [editingIncident, setEditingIncident] = useState<SecurityIncidentTicket | null>(null);
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
@@ -66,16 +75,18 @@ export default function App() {
     setLoading(true);
     setConnectionError(null);
     try {
-      const [healthRes, controlsRes, activitiesRes, scansRes] = await Promise.all([
+      const [healthRes, controlsRes, activitiesRes, scansRes, incidentsRes] = await Promise.all([
         getHealth(),
         getControls(),
         listActivities(),
         listScans(),
+        listIncidents(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
       setEntries(activitiesRes.data);
       setScans(scansRes.data);
+      setIncidents(incidentsRes.data);
       setRulesVersion(activitiesRes.rules_version);
     } catch {
       setHealth(null);
@@ -116,6 +127,21 @@ export default function App() {
     showNotice(`Tratamiento ${activityId} eliminado.`);
   };
 
+  const handleSaveIncident = async (ticket: SecurityIncidentTicket) => {
+    await upsertIncident(ticket);
+    await loadWorkspace();
+    showNotice(`Ticket ${ticket.incident_id} guardado y evaluado.`);
+  };
+
+  const handleDeleteIncident = async (incidentId: string) => {
+    await deleteIncident(incidentId);
+    if (selectedIncidentId === incidentId) {
+      setSelectedIncidentId(null);
+    }
+    await loadWorkspace();
+    showNotice(`Ticket ${incidentId} eliminado.`);
+  };
+
   const handleExport = async (format: ExportFormat) => {
     setExportingFormat(format);
     try {
@@ -154,6 +180,10 @@ export default function App() {
           setEditingActivity(null);
           setDraftActivity(null);
           setFormOpen(true);
+        }}
+        onCreateIncident={() => {
+          setEditingIncident(null);
+          setIncidentModalOpen(true);
         }}
         onExport={handleExport}
       />
@@ -212,7 +242,7 @@ export default function App() {
               }}
             />
           </>
-        ) : (
+        ) : activeTab === "shadow" ? (
           <ShadowDataPanel
             scans={scans}
             ratEntries={entries}
@@ -225,13 +255,28 @@ export default function App() {
             }}
             onInspectScan={(scan) => setSelectedScan(scan)}
           />
+        ) : (
+          <IncidentsPanel
+            incidents={incidents}
+            loading={loading}
+            onInspect={(id) => setSelectedIncidentId(id)}
+            onEdit={(item) => {
+              setEditingIncident(item.ticket);
+              setIncidentModalOpen(true);
+            }}
+            onDelete={handleDeleteIncident}
+            onCreateNew={() => {
+              setEditingIncident(null);
+              setIncidentModalOpen(true);
+            }}
+          />
         )}
       </main>
 
       <footer className="mx-auto max-w-7xl px-4 py-4 text-[11px] text-[var(--text-secondary)] sm:px-6">
         <div className="flex flex-col gap-1 border-t border-[var(--border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
           <span>Motor determinista local-first · Reglas RAT v{rulesVersion}</span>
-          <span>Las señales técnicas requieren validación humana del DPO.</span>
+          <span>Las señales técnicas y plazos requieren validación humana del DPO/CISO.</span>
         </div>
       </footer>
 
@@ -257,6 +302,15 @@ export default function App() {
         onCreateRatDraft={handleCreateDraftFromScan}
       />
 
+      <IncidentDetailDrawer
+        incidentId={selectedIncidentId}
+        onClose={() => setSelectedIncidentId(null)}
+        onDecisionAdded={async () => {
+          await loadWorkspace();
+          showNotice("Decisión SOC / DPO registrada en el histórico append-only.");
+        }}
+      />
+
       <ActivityFormModal
         open={formOpen}
         editingActivity={editingActivity}
@@ -267,6 +321,14 @@ export default function App() {
           setDraftActivity(null);
         }}
         onSave={handleSaveActivity}
+      />
+
+      <IncidentFormModal
+        open={incidentModalOpen}
+        editingTicket={editingIncident}
+        ratEntries={entries}
+        onClose={() => setIncidentModalOpen(false)}
+        onSave={handleSaveIncident}
       />
     </div>
   );

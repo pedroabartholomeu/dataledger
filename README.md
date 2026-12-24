@@ -10,7 +10,7 @@ Plataforma modular *local-first* que une la operativa diaria de una Oficina de P
 ## Hoja de Ruta
 - [x] **Fase 1 (`v1.0`):** RAT Vivo + Mapeo de Controles Art. 32 (ISO 27001 / ENS) *(Completada)*
 - [x] **Fase 2 (`v2.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT) *(Completada)*
-- [ ] **Fase 3 (`v3.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD)
+- [x] **Fase 3 (`v3.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD) *(Completada)*
 - [ ] **Fase 4 (`v4.0`):** Gestor DSAR (ARSOPOL) + Analítica de cuellos de botella y KPIs
 
 ## Inicio rápido en local
