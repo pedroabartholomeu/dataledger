@@ -124,9 +124,9 @@ El módulo unifica la trazabilidad transversal de las 4 fases (`RAT Vivo`, `Shad
 ---
 
 ## 6. Criterios de Cierre de la Release `v4.0`
-- [ ] Cómputo de calendario (1 mes natural / prórroga 2 meses Art. 12.3) y reglas `R-DSAR-01`..`R-DSAR-05` cubiertos con TDD en `tests/`.
-- [ ] Motor determinista de analítica transversal (`analytics.py`) y cuellos de botella por departamento probados con tests unitarios.
-- [ ] API `/api/v1/dsar/*` (CRUD, eventos append-only, borrador determinista, exportaciones seguras y `/analytics`) probada con `TestClient`.
-- [ ] Datos ficticios `sample_data/demo_dsar.json` integrados en `scripts/seed_demo_data.py` y verificados E2E.
-- [ ] Cuarta pestaña `DSAR & KPIs` en `/frontend` verificada con `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (**0 vulnerabilities**).
-- [ ] `pytest`, `ruff check .`, actualización de `CHANGELOG.md`, `README.md`, merge a `main` y tag `v4.0.0`.
+- [x] Cómputo de calendario (1 mes natural / prórroga 2 meses Art. 12.3) y reglas `R-DSAR-01`..`R-DSAR-05` cubiertos con TDD en `tests/`.
+- [x] Motor determinista de analítica transversal (`analytics.py`) y cuellos de botella por departamento probados con tests unitarios.
+- [x] API `/api/v1/dsar/*` (CRUD, eventos append-only, borrador determinista, exportaciones seguras y `/analytics`) probada con `TestClient`.
+- [x] Datos ficticios `sample_data/demo_dsar.json` integrados en `scripts/seed_demo_data.py` y verificados E2E.
+- [x] Cuarta pestaña `DSAR & KPIs` en `/frontend` verificada con `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (**0 vulnerabilities**).
+- [x] `pytest`, `ruff check .`, actualización de `CHANGELOG.md`, `README.md`, merge a `main` y tag `v4.0.0`.

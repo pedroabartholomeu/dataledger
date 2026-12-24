@@ -11,7 +11,7 @@ Plataforma modular *local-first* que une la operativa diaria de una Oficina de P
 - [x] **Fase 1 (`v1.0`):** RAT Vivo + Mapeo de Controles Art. 32 (ISO 27001 / ENS) *(Completada)*
 - [x] **Fase 2 (`v2.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT) *(Completada)*
 - [x] **Fase 3 (`v3.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD) *(Completada)*
-- [ ] **Fase 4 (`v4.0`):** Gestor DSAR (ARSOPOL) + Analítica de cuellos de botella y KPIs
+- [x] **Fase 4 (`v4.0`):** Gestor DSAR (ARSOPOL) + Analítica de cuellos de botella y KPIs *(Completada)*
 
 ## Inicio rápido en local
 
@@ -50,4 +50,7 @@ npm run dev
 ## Documentación técnica
 - `ARCHITECTURE.md`: Visión, invariantes de auditoría y arquitectura modular.
 - `docs/specs/fase_1_rat.md`: Especificación detallada y criterios de cierre de la Fase 1.
+- `docs/specs/fase_2_shadow_data.md`: Especificación detallada del Detector de *Shadow Data*.
+- `docs/specs/fase_3_incidents.md`: Especificación detallada de Triaje Técnico-Legal SOC ↔ DPO.
+- `docs/specs/fase_4_dsar_ops.md`: Especificación detallada del Gestor DSAR (ARSOPOL) y Analítica Privacy Ops.
 - `docs/antigravity_workflow.md`: Flujo de trabajo con agentes y control de calidad.
