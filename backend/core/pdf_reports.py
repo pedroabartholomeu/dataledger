@@ -130,6 +130,19 @@ def build_vendors_pdf(
                 if v.get("international_transfer")
                 else "No"
             )
+            latest_tia = item.get("latest_tia")
+            if latest_tia:
+                outcome_map = {
+                    "transfer_allowed_adequate": "Adecuada",
+                    "transfer_allowed_with_measures": "Con medidas",
+                    "transfer_high_risk_action_required": "Alto riesgo",
+                    "transfer_blocked_unmitigated": "Bloqueada",
+                }
+                tia_txt = outcome_map.get(latest_tia.get("outcome", ""), "Evaluada")
+            elif v.get("international_transfer"):
+                tia_txt = "Sin TIA"
+            else:
+                tia_txt = "EEE"
             rows.append(
                 [
                     v.get("id", ""),
@@ -138,15 +151,16 @@ def build_vendors_pdf(
                     v.get("dpa_status", ""),
                     breach_h,
                     trans_txt,
+                    tia_txt,
                     ", ".join(v.get("linked_rat_ids", [])) or "-",
                     str(len(v.get("subprocessors", []))),
                     str(len(sigs)),
                 ]
             )
-        col_widths = [20 * mm, 56 * mm, 14 * mm, 24 * mm, 18 * mm, 42 * mm, 37 * mm, 18 * mm, 20 * mm]
+        col_widths = [18 * mm, 48 * mm, 12 * mm, 22 * mm, 16 * mm, 36 * mm, 26 * mm, 33 * mm, 18 * mm, 20 * mm]
         flowables.append(
             make_data_table(
-                ["ID", "Proveedor / Servicio", "País", "DPA", "Brecha", "Transf. Int.", "RAT", "Sub.", "Señales"],
+                ["ID", "Proveedor / Servicio", "País", "DPA", "Brecha", "Transf. Int.", "TIA", "RAT", "Sub.", "Señales"],
                 rows,
                 col_widths,
             )
@@ -347,7 +361,7 @@ def build_executive_analytics_pdf(
                 [
                     "5. Proveedores (Art. 28 RGPD)",
                     f"{kpis.get('vendors_total', 0)} encargados",
-                    f"{kpis.get('vendors_dpa_gaps', 0)} DPA ausente/vencido | {kpis.get('vendors_critical_signals', 0)} críticas | {kpis.get('vendors_rat_impacted', 0)} RAT imp.",
+                    f"{kpis.get('vendors_dpa_gaps', 0)} DPA ausente/vencido | {kpis.get('vendors_critical_signals', 0)} críticas | {kpis.get('vendors_rat_impacted', 0)} RAT imp. | {kpis.get('vendors_tia_high_risk', 0)} TIA riesgo | {kpis.get('vendors_tia_blocked', 0)} TIA bloq.",
                 ],
             ],
             [52 * mm, 36 * mm, 94 * mm],

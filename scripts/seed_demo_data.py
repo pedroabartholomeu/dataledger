@@ -16,6 +16,8 @@ from backend.modules.rat_grc.rules import evaluate_treatment_compliance
 from backend.modules.vendors.models import VendorProcessor
 from backend.modules.vendors.repository import SQLiteVendorRepository
 from backend.modules.vendors.rules import evaluate_vendor_compliance
+from backend.modules.vendors.tia import TIAAssessmentInput
+from backend.modules.vendors.tia_rules import evaluate_vendor_tia
 
 
 def main():
@@ -66,11 +68,30 @@ def main():
         vendor_repo = SQLiteVendorRepository(database_url=demo_db_url)
         vendor_repo.init_schema()
         print("Cargando encargados demo Art. 28 RGPD:")
+        loaded_vendors: dict[str, VendorProcessor] = {}
         for item in vendors_data["vendors"]:
             vendor = VendorProcessor.model_validate(item)
             vendor_repo.upsert(vendor)
+            loaded_vendors[vendor.id] = vendor
             sigs = evaluate_vendor_compliance(vendor, rat_activities)
             print(f" - {vendor.id} | {vendor.name} | dpa={vendor.dpa_status} | señales={len(sigs)}")
+
+        print("Cargando evaluación TIA demo (Schrems II):")
+        demo_tia_id = "TIA-DEMO-VND-003"
+        if "VND-003" in loaded_vendors and vendor_repo.get_tia_by_id(demo_tia_id) is None:
+            tia_result = evaluate_vendor_tia(
+                loaded_vendors["VND-003"],
+                rat_activities,
+                TIAAssessmentInput(
+                    transfer_mechanism="none",
+                    eu_us_dpf_certified=False,
+                    government_access_risk="high",
+                    notes="Transferencia a EE. UU. sin certificación EU-US DPF ni cláusulas tipo ni medidas suplementarias.",
+                ),
+                tia_id=demo_tia_id,
+            )
+            vendor_repo.add_tia_assessment(tia_result)
+            print(f" - VND-003 | {demo_tia_id} -> {tia_result.outcome} ({', '.join(tia_result.triggered_rules)})")
 
     print("Cargando cribados demo EIPD (Art. 35 RGPD):")
     demo_dpia_specs = [

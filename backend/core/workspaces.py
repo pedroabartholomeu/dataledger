@@ -31,6 +31,7 @@ EXPECTED_SCHEMA_TABLES = {
     "dsar_events",
     "vendor_processors",
     "vendor_events",
+    "vendor_tia_assessments",
 }
 ACTIVE_MARKER_FILE = ".active_workspace"
 DEFAULT_WORKSPACE = "demo"
