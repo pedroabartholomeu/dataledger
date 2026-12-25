@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [6.0.0] - 2026-12-25
+
+### Added
+- **Mapa Visual de Flujo de Datos (*Data Lineage / Data Map*):**
+  - Nuevo módulo backend determinista `backend/modules/lineage/` (`models.py`, `builder.py`, `router.py`, `LINEAGE_RULES_VERSION = "1.0.0"`) y endpoint `GET /api/v1/lineage/graph` aislado por `WorkspaceManager`.
+  - Grafo dirigido en 4 columnas (`RAT` → `Proveedores Art. 28` → `Subencargados` → `Jurisdicciones`), clasificación determinista de países (`eea`, `adequate_or_dpf`, `non_adequate_third_country`) y propagación de `risk_level` / `is_international_transfer`.
+  - Nuevo componente React + SVG puro `frontend/src/components/DataLineageMap.tsx` (cero CDNs, cero librerías externas), selector segmentado **`Tabla | Mapa de Flujos`** dentro de `RAT Vivo` (**sin modificar `HeaderBar.tsx`**), filtros rápidos (`Todos`, `Solo con alertas`, `Transferencias fuera del EEE`, `Con IA / EIPD`), cálculo interactivo de *blast radius* y exportación local **`Descargar SVG`** con colores hex resueltos.
+
 ## [5.4.0] - 2026-12-25
 
 ### Added
