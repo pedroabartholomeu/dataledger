@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
 from backend.core.database import get_connection, resolve_sqlite_target
+from backend.modules.rat_grc.ai_act import AIActAssessmentResult
 from backend.modules.rat_grc.dpia import DPIAScreeningResult
 from backend.modules.rat_grc.models import DPOReviewRecord, TreatmentActivity
 
@@ -54,6 +55,26 @@ class RATRepository(ABC):
     def list_latest_dpia_by_activity(self) -> dict[str, DPIAScreeningResult]:
         pass
 
+    @abstractmethod
+    def add_ai_act_assessment(self, assessment: AIActAssessmentResult) -> None:
+        pass
+
+    @abstractmethod
+    def list_ai_act_assessments(self, activity_id: str) -> list[AIActAssessmentResult]:
+        pass
+
+    @abstractmethod
+    def get_ai_act_assessment_by_id(self, assessment_id: str) -> AIActAssessmentResult | None:
+        pass
+
+    @abstractmethod
+    def update_ai_act_decision(self, assessment: AIActAssessmentResult) -> None:
+        pass
+
+    @abstractmethod
+    def list_latest_ai_act_by_activity(self) -> dict[str, AIActAssessmentResult]:
+        pass
+
 
 class SQLiteRATRepository(RATRepository):
     def __init__(self, database_url: str | None = None) -> None:
@@ -86,6 +107,17 @@ class SQLiteRATRepository(RATRepository):
                 """
                 CREATE TABLE IF NOT EXISTS rat_dpia_screenings (
                     screening_id TEXT PRIMARY KEY,
+                    activity_id TEXT NOT NULL,
+                    evaluated_at_utc TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    FOREIGN KEY(activity_id) REFERENCES rat_activities(id) ON DELETE CASCADE
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS rat_ai_act_assessments (
+                    assessment_id TEXT PRIMARY KEY,
                     activity_id TEXT NOT NULL,
                     evaluated_at_utc TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
@@ -223,4 +255,73 @@ class SQLiteRATRepository(RATRepository):
             act_id = row["activity_id"]
             if act_id not in latest:
                 latest[act_id] = DPIAScreeningResult.model_validate_json(row["payload_json"])
+        return latest
+
+    def add_ai_act_assessment(self, assessment: AIActAssessmentResult) -> None:
+        with get_connection(self._database_url) as conn:
+            conn.execute(
+                """
+                INSERT INTO rat_ai_act_assessments (
+                    assessment_id, activity_id, evaluated_at_utc, payload_json
+                )
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    assessment.assessment_id,
+                    assessment.activity_id,
+                    assessment.evaluated_at_utc.isoformat(),
+                    assessment.model_dump_json(),
+                ),
+            )
+            conn.commit()
+
+    def list_ai_act_assessments(self, activity_id: str) -> list[AIActAssessmentResult]:
+        with get_connection(self._database_url) as conn:
+            rows = conn.execute(
+                """
+                SELECT payload_json
+                FROM rat_ai_act_assessments
+                WHERE activity_id = ?
+                ORDER BY evaluated_at_utc DESC, rowid DESC
+                """,
+                (activity_id,),
+            ).fetchall()
+        return [AIActAssessmentResult.model_validate_json(row["payload_json"]) for row in rows]
+
+    def get_ai_act_assessment_by_id(self, assessment_id: str) -> AIActAssessmentResult | None:
+        with get_connection(self._database_url) as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM rat_ai_act_assessments WHERE assessment_id = ?",
+                (assessment_id,),
+            ).fetchone()
+        if not row:
+            return None
+        return AIActAssessmentResult.model_validate_json(row["payload_json"])
+
+    def update_ai_act_decision(self, assessment: AIActAssessmentResult) -> None:
+        with get_connection(self._database_url) as conn:
+            conn.execute(
+                """
+                UPDATE rat_ai_act_assessments
+                SET payload_json = ?
+                WHERE assessment_id = ?
+                """,
+                (assessment.model_dump_json(), assessment.assessment_id),
+            )
+            conn.commit()
+
+    def list_latest_ai_act_by_activity(self) -> dict[str, AIActAssessmentResult]:
+        with get_connection(self._database_url) as conn:
+            rows = conn.execute(
+                """
+                SELECT activity_id, payload_json
+                FROM rat_ai_act_assessments
+                ORDER BY evaluated_at_utc DESC, rowid DESC
+                """
+            ).fetchall()
+        latest: dict[str, AIActAssessmentResult] = {}
+        for row in rows:
+            act_id = row["activity_id"]
+            if act_id not in latest:
+                latest[act_id] = AIActAssessmentResult.model_validate_json(row["payload_json"])
         return latest

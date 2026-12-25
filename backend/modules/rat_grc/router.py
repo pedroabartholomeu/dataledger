@@ -12,6 +12,8 @@ from backend.core.exporters import (
 from backend.core.legal_catalog import TECHNICAL_CONTROLS_CATALOG
 from backend.core.pdf_reports import build_rat_pdf
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
+from backend.modules.rat_grc.ai_act import AIActAssessmentInput, AIActDecisionRequest
+from backend.modules.rat_grc.ai_act_rules import AI_ACT_RULES_VERSION, evaluate_ai_act_assessment
 from backend.modules.rat_grc.dpia import DPIADecisionRequest, DPIAScreeningInput
 from backend.modules.rat_grc.dpia_rules import evaluate_dpia_screening
 from backend.modules.rat_grc.models import DPOReviewRecord, TreatmentActivity
@@ -32,16 +34,19 @@ def get_rat_repository(
 def _build_evaluated_entries(repo: RATRepository) -> list[dict[str, Any]]:
     activities = repo.list_all()
     latest_dpia = repo.list_latest_dpia_by_activity()
+    latest_ai_act = repo.list_latest_ai_act_by_activity()
     results: list[dict[str, Any]] = []
     for act in activities:
         findings = evaluate_treatment_compliance(act)
         dpia = latest_dpia.get(act.id)
+        ai_act = latest_ai_act.get(act.id)
         results.append(
             {
                 "activity": act.model_dump(mode="json"),
                 "findings_count": len(findings),
                 "findings": [f.model_dump(mode="json") for f in findings],
                 "latest_dpia_screening": dpia.model_dump(mode="json") if dpia else None,
+                "latest_ai_act_assessment": ai_act.model_dump(mode="json") if ai_act else None,
             }
         )
     return results
@@ -82,6 +87,7 @@ def audit_single_activity(
     findings = evaluate_treatment_compliance(activity)
     reviews = repo.list_reviews(activity_id)
     dpia_screenings = repo.list_dpia_screenings(activity_id)
+    ai_act_assessments = repo.list_ai_act_assessments(activity_id)
     return build_audit_json_payload(
         "rat_grc",
         RULES_VERSION,
@@ -90,6 +96,7 @@ def audit_single_activity(
             "findings": [f.model_dump(mode="json") for f in findings],
             "reviews": [r.model_dump(mode="json") for r in reviews],
             "dpia_screenings": [s.model_dump(mode="json") for s in dpia_screenings],
+            "ai_act_assessments": [a.model_dump(mode="json") for a in ai_act_assessments],
         },
     )
 
@@ -187,6 +194,61 @@ def decide_activity_dpia_screening(
     )
     repo.update_dpia_decision(updated)
     return {"status": "updated", "screening": updated.model_dump(mode="json")}
+
+
+@router.post("/activities/{activity_id}/ai-act", status_code=201)
+def run_activity_ai_act_assessment(
+    activity_id: str,
+    ai_input: AIActAssessmentInput,
+    repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    activity = repo.get_by_id(activity_id)
+    if not activity:
+        raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
+    screenings = repo.list_dpia_screenings(activity_id)
+    latest_dpia = screenings[0] if screenings else None
+    result = evaluate_ai_act_assessment(activity, ai_input, latest_dpia=latest_dpia)
+    repo.add_ai_act_assessment(result)
+    return {"status": "recorded", "assessment": result.model_dump(mode="json")}
+
+
+@router.get("/activities/{activity_id}/ai-act")
+def list_activity_ai_act_assessments(
+    activity_id: str,
+    repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    if not repo.get_by_id(activity_id):
+        raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
+    assessments = repo.list_ai_act_assessments(activity_id)
+    return build_audit_json_payload(
+        "rat_grc",
+        AI_ACT_RULES_VERSION,
+        [a.model_dump(mode="json") for a in assessments],
+    )
+
+
+@router.post("/activities/{activity_id}/ai-act/{assessment_id}/decision")
+def decide_activity_ai_act_assessment(
+    activity_id: str,
+    assessment_id: str,
+    decision: AIActDecisionRequest,
+    repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    if not repo.get_by_id(activity_id):
+        raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
+    existing = repo.get_ai_act_assessment_by_id(assessment_id)
+    if not existing or existing.activity_id != activity_id:
+        raise HTTPException(status_code=404, detail="Evaluación EU AI Act no encontrada")
+    updated = existing.model_copy(
+        update={
+            "dpo_decision": decision.dpo_decision,
+            "dpo_rationale": decision.dpo_rationale.strip() or None,
+            "decided_by": decision.decided_by.strip(),
+            "decided_at_utc": datetime.now(UTC),
+        }
+    )
+    repo.update_ai_act_decision(updated)
+    return {"status": "updated", "assessment": updated.model_dump(mode="json")}
 
 
 @router.get("/export")

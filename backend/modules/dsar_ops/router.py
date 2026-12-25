@@ -78,6 +78,7 @@ def get_privacy_ops_analytics(
         vendors=vendor_repo.list_all(),
         dpia_screenings_by_activity=rat_repo.list_latest_dpia_by_activity(),
         tia_assessments_by_vendor=vendor_repo.list_latest_tia_by_vendor(),
+        ai_act_by_activity=rat_repo.list_latest_ai_act_by_activity(),
     )
     return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, kpis.model_dump(mode="json"))
 
@@ -100,6 +101,7 @@ def export_privacy_ops_analytics(
         vendors=vendor_repo.list_all(),
         dpia_screenings_by_activity=rat_repo.list_latest_dpia_by_activity(),
         tia_assessments_by_vendor=vendor_repo.list_latest_tia_by_vendor(),
+        ai_act_by_activity=rat_repo.list_latest_ai_act_by_activity(),
     ).model_dump(mode="json")
 
     if export_format == "pdf":

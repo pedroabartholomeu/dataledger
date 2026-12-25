@@ -24,6 +24,7 @@ EXPECTED_SCHEMA_TABLES = {
     "rat_activities",
     "rat_reviews",
     "rat_dpia_screenings",
+    "rat_ai_act_assessments",
     "shadow_scans",
     "incidents",
     "incidents_decisions",

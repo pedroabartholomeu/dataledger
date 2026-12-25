@@ -8,6 +8,8 @@ from backend.modules.dsar_ops.rules import evaluate_dsar_request
 from backend.modules.incidents.models import SecurityIncidentTicket
 from backend.modules.incidents.repository import SQLiteIncidentRepository
 from backend.modules.incidents.risk import compute_enisa_risk
+from backend.modules.rat_grc.ai_act import AIActAssessmentInput
+from backend.modules.rat_grc.ai_act_rules import evaluate_ai_act_assessment
 from backend.modules.rat_grc.dpia import DPIAScreeningInput
 from backend.modules.rat_grc.dpia_rules import evaluate_dpia_screening
 from backend.modules.rat_grc.models import TreatmentActivity
@@ -118,6 +120,33 @@ def main():
             result = evaluate_dpia_screening(rat_by_id[act_id], dpia_input, screening_id=screening_id)
             rat_repo.add_dpia_screening(result)
             print(f" - {act_id} | {screening_id} -> {result.outcome} (AEPD={result.mandatory_aepd_trigger})")
+
+    print("Cargando evaluación EU AI Act demo (Reglamento UE 2024/1689 + FRIA):")
+    demo_aia_id = "AIA-DEMO-RAT-001"
+    if "RAT-001" in rat_by_id and rat_repo.get_ai_act_assessment_by_id(demo_aia_id) is None:
+        dpia_list = rat_repo.list_dpia_screenings("RAT-001")
+        latest_dpia = dpia_list[0] if dpia_list else None
+        aia_res = evaluate_ai_act_assessment(
+            rat_by_id["RAT-001"],
+            AIActAssessmentInput(
+                uses_ai_system=True,
+                ai_system_name="TriajeClínico IA (Ficticio)",
+                ai_role="deployer",
+                is_public_authority_or_public_service=True,
+                high_risk_domain="essential_services_credit_insurance",
+                profiling_natural_persons=True,
+                human_oversight_defined=False,
+                fria_completed=False,
+                notes="Sistema de priorización asistencial con elaboración de perfiles clínicos.",
+            ),
+            latest_dpia=latest_dpia,
+            assessment_id=demo_aia_id,
+        )
+        rat_repo.add_ai_act_assessment(aia_res)
+        print(
+            f" - RAT-001 | {demo_aia_id} -> {aia_res.risk_tier} "
+            f"(FRIA={aia_res.fria_required}, EIPD_warn={aia_res.dpia_linkage_warning})"
+        )
 
     print("Modo Demo precargado correctamente en SQLite.")
 
