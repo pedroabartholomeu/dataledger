@@ -29,4 +29,4 @@ if (Test-Path $PidFile) {
     Remove-Item -Path $PidFile -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host "DPO Ops Hub detenido."
+Write-Host "DataLedger detenido."

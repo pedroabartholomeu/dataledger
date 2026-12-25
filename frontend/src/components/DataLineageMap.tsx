@@ -90,7 +90,7 @@ export function DataLineageMap({
     const url = window.URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "mapa_flujo_datos_dpo.svg";
+    anchor.download = "mapa_flujo_datos_dataledger.svg";
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();

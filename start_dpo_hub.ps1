@@ -127,7 +127,7 @@ if ($Background) {
     exit 0
 }
 
-Write-Host "Arrancando DPO Ops Hub en $AppUrl (solo loopback local)..."
+Write-Host "Arrancando DataLedger en $AppUrl (solo loopback local)..."
 $ServerProc = Start-Process `
     -FilePath $UvicornExe `
     -ArgumentList "backend.main:app", "--host", "127.0.0.1", "--port", "$Port" `
@@ -160,14 +160,14 @@ try {
     }
 
     Write-Host ""
-    Write-Host "DPO Ops Hub activo en $AppUrl - Pulsa Ctrl+C para detener DPO Ops Hub."
+    Write-Host "DataLedger activo en $AppUrl - Pulsa Ctrl+C para detener DataLedger."
     while (-not $ServerProc.HasExited) {
         Start-Sleep -Milliseconds 500
     }
 } finally {
     if ($ServerProc -and -not $ServerProc.HasExited) {
         Write-Host ""
-        Write-Host "Deteniendo DPO Ops Hub (PID $($ServerProc.Id))..."
+        Write-Host "Deteniendo DataLedger (PID $($ServerProc.Id))..."
         Stop-Process -Id $ServerProc.Id -Force -ErrorAction SilentlyContinue
         Write-Host "Servidor detenido limpiamente."
     }

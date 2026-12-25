@@ -1,4 +1,4 @@
-# DPO Ops Hub — Oficina del DPO Técnica (Privacy Ops + GRC)
+# DataLedger — Local-First Privacy & GRC Suite
 
 Plataforma modular *local-first* que une la operativa diaria de una Oficina de Protección de Datos (DPO) con controles técnicos de ciberseguridad (ISO 27001 / ENS / NIS2) y analítica operativa.
 
