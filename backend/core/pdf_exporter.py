@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
@@ -22,6 +23,19 @@ COLOR_WHITE = colors.white
 COLOR_OK = colors.HexColor("#16A34A")
 COLOR_WARN = colors.HexColor("#D97706")
 COLOR_CRIT = colors.HexColor("#DC2626")
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+_PDF_BRAND_ICON_CANDIDATES = (
+    _REPO_ROOT / "frontend" / "public" / "dataledger-icon-light.png",
+    _REPO_ROOT / "assets" / "dataledger-icon-light.png",
+)
+
+
+def _resolve_pdf_brand_icon() -> Path | None:
+    for candidate in _PDF_BRAND_ICON_CANDIDATES:
+        if candidate.is_file():
+            return candidate
+    return None
 
 _NON_WINANSI_MAP = {
     "↔": "<->",
@@ -142,11 +156,25 @@ def _make_numbered_canvas_class(
             width, height = self._pagesize
             margin_x = 14 * mm
 
-            # Cabecera corporativa minimalista
+            # Cabecera corporativa minimalista con logotipo DataLedger
             self.saveState()
+            icon_path = _resolve_pdf_brand_icon()
+            text_x = margin_x
+            if icon_path is not None:
+                icon_size = 5 * mm
+                self.drawImage(
+                    str(icon_path),
+                    margin_x,
+                    height - 11.4 * mm,
+                    width=icon_size,
+                    height=icon_size,
+                    preserveAspectRatio=True,
+                    mask="auto",
+                )
+                text_x = margin_x + 6.5 * mm
             self.setFont("Helvetica-Bold", 7.5)
             self.setFillColor(COLOR_INK)
-            self.drawString(margin_x, height - 10 * mm, f"DPO Ops Hub  |  Workspace: {workspace_name}")
+            self.drawString(text_x, height - 10 * mm, f"DataLedger  |  Workspace: {workspace_name}")
 
             self.setFont("Helvetica", 7)
             self.setFillColor(COLOR_MUTED)
@@ -254,7 +282,7 @@ def build_pdf_document(
         topMargin=17 * mm,
         bottomMargin=17 * mm,
         title=title,
-        author="DPO Ops Hub",
+        author="DataLedger",
     )
     generated_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     digest = compute_payload_sha256(payload_for_hash)

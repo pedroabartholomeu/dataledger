@@ -2,6 +2,15 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [6.0.1] - 2026-12-25
+
+### Changed
+- **Rebranding a `DataLedger` (*Local-First Privacy & GRC Suite*):**
+  - Script reproducible `scripts/build_brand_icons.py` (Pillow) que limpia el fondo blanco exterior y genera `frontend/public/dataledger-icon-light.png` (`128×128`), `frontend/public/dataledger-icon-dark.png` (`128×128`), `frontend/public/favicon.ico` y `assets/dataledger.ico` (multi-tamaño `16/32/48/256`).
+  - Frontend (`HeaderBar.tsx`, `index.html`, `DataLineageMap.tsx`): título y `<title>` actualizados a **DataLedger**, favicon `/favicon.ico` e icono reactivo al tema claro/oscuro manteniendo el header en 1 sola fila a `1280×800`.
+  - Backend y PDF (`config.py`, `main.py`, `workspaces.py`, `pdf_exporter.py`): nombre de aplicación y cabecera/autor PDF actualizados a **DataLedger** con logotipo claro incrustado en cada página (sin romper `/api/v1/*` ni los workspaces SQLite).
+  - Lanzadores (`start_dpo_hub.ps1`, `stop_dpo_hub.ps1`) y acceso directo de Escritorio actualizados a `DataLedger.lnk` con `assets/dataledger.ico`.
+
 ## [6.0.0] - 2026-12-25
 
 ### Added

@@ -11,9 +11,12 @@ def _make_dist(tmp_path: Path) -> Path:
     assets = dist / "assets"
     assets.mkdir(parents=True)
     (dist / "index.html").write_text(
-        "<!doctype html><html><head><title>DPO Ops Hub</title></head><body>SPA</body></html>",
+        "<!doctype html><html><head><title>DataLedger</title></head><body>SPA</body></html>",
         encoding="utf-8",
     )
+    (dist / "favicon.ico").write_bytes(b"\x00\x00\x01\x00")
+    (dist / "dataledger-icon-light.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    (dist / "dataledger-icon-dark.png").write_bytes(b"\x89PNG\r\n\x1a\n")
     (assets / "app.js").write_text("console.log('ok');", encoding="utf-8")
     (tmp_path / "secret.txt").write_text("NO_LEER", encoding="utf-8")
     return dist
@@ -42,7 +45,12 @@ def test_mount_spa_serves_index_assets_and_spa_fallback(tmp_path: Path):
     with TestClient(app) as client:
         root = client.get("/")
         assert root.status_code == 200
-        assert "DPO Ops Hub" in root.text
+        assert "DataLedger" in root.text
+
+        icon = client.get("/favicon.ico")
+        assert icon.status_code == 200
+        assert client.get("/dataledger-icon-light.png").status_code == 200
+        assert client.get("/dataledger-icon-dark.png").status_code == 200
 
         asset = client.get("/assets/app.js")
         assert asset.status_code == 200
@@ -50,7 +58,7 @@ def test_mount_spa_serves_index_assets_and_spa_fallback(tmp_path: Path):
 
         spa_route = client.get("/dsar/detalle")
         assert spa_route.status_code == 200
-        assert "DPO Ops Hub" in spa_route.text
+        assert "DataLedger" in spa_route.text
 
 
 def test_mount_spa_does_not_intercept_api_health_or_traversal(tmp_path: Path):

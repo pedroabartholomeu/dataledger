@@ -219,7 +219,7 @@ class WorkspaceManager:
                 tables = {r[0] for r in table_rows}
                 if not tables.intersection(EXPECTED_SCHEMA_TABLES):
                     raise BackupValidationError(
-                        "La base de datos no contiene el esquema de DPO Ops Hub.",
+                        "La base de datos no contiene el esquema de DataLedger.",
                         status_code=422,
                     )
             except sqlite3.DatabaseError as exc:

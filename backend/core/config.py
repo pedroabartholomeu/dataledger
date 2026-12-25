@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    app_name: str = "DPO Ops Hub"
+    app_name: str = "DataLedger"
     app_env: str = "development"
     demo_mode: bool = True
     database_url: str = "sqlite:///./dpo_ops_demo.db"

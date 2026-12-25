@@ -99,13 +99,15 @@ export function HeaderBar({
     <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-3 py-3 sm:px-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex shrink-0 items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)]">
-            <ShieldCheck size={18} weight="duotone" aria-hidden="true" />
-          </div>
+          <img
+            src={theme === "dark" ? "/dataledger-icon-dark.png" : "/dataledger-icon-light.png"}
+            alt="DataLedger"
+            className="h-8 w-8 shrink-0 rounded object-contain"
+          />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap">
               <h1 className="font-heading text-base font-bold tracking-tight whitespace-nowrap text-[var(--text-primary)]">
-                DPO Ops Hub
+                DataLedger
               </h1>
               <WorkspaceSwitcher
                 connected={connected}
@@ -125,7 +127,7 @@ export function HeaderBar({
               )}
             </div>
             <p className="hidden text-[11px] whitespace-nowrap text-[var(--text-secondary)] 2xl:block">
-              RAT · Shadow · SOC ↔ DPO · DSAR · Art. 28
+              Local-First Privacy &amp; GRC Suite
             </p>
           </div>
         </div>
@@ -133,7 +135,7 @@ export function HeaderBar({
         <div className="flex shrink-0 flex-wrap items-center gap-1.5 xl:flex-nowrap">
           <nav
             className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5"
-            aria-label="Módulos DPO Ops Hub"
+            aria-label="Módulos DataLedger"
           >
             <button
               type="button"
