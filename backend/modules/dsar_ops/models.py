@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime
 from enum import Enum
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -141,4 +141,8 @@ class PrivacyOpsExecutiveKPIs(BaseModel):
     retention_overdue_count: int = 0
     training_expired_count: int = 0
     training_avg_completion_pct: float = 0.0
+    privacy_gate_total: int = 0
+    privacy_gate_pending: int = 0
+    privacy_gate_hold: int = 0
+    framework_scores: list[dict[str, Any]] = Field(default_factory=list)
     department_bottlenecks: list[DepartmentBottleneckMetric] = Field(default_factory=list)

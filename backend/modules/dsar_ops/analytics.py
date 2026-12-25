@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import date
+from typing import Any
 
 from backend.modules.capa.models import CAPAAction
 from backend.modules.capa.rules import count_capa_metrics
@@ -51,6 +52,8 @@ def compute_privacy_ops_kpis(
     vendor_security_by_vendor: dict[str, VendorSecurityPostureRecord] | None = None,
     retention_by_activity: dict[str, RetentionScheduleRecord] | None = None,
     training_sessions: list[TrainingSessionRecord] | None = None,
+    privacy_gate_assessments: list[Any] | None = None,
+    framework_scores: list[dict[str, Any]] | None = None,
 ) -> PrivacyOpsExecutiveKPIs:
     """Agrega KPIs deterministas transversales de los 5 pilares + cuellos de botella por departamento."""
     today = reference_date or date.today()
@@ -260,6 +263,15 @@ def compute_privacy_ops_kpis(
         round(sum(s.completion_rate_pct for s in trn_list) / len(trn_list), 1) if trn_list else 0.0
     )
 
+    pg_list = privacy_gate_assessments or []
+    privacy_gate_total = len(pg_list)
+    privacy_gate_pending = sum(1 for p in pg_list if getattr(p, "dpo_decision", None) == "pending")
+    privacy_gate_hold = sum(
+        1
+        for p in pg_list
+        if getattr(p, "gate_verdict", None) == "hold_mandatory_assessments_before_launch"
+    )
+
     return PrivacyOpsExecutiveKPIs(
         generated_on=today,
         rat_total_activities=len(rat_activities),
@@ -297,5 +309,9 @@ def compute_privacy_ops_kpis(
         retention_overdue_count=retention_overdue_count,
         training_expired_count=training_expired_count,
         training_avg_completion_pct=training_avg_completion_pct,
+        privacy_gate_total=privacy_gate_total,
+        privacy_gate_pending=privacy_gate_pending,
+        privacy_gate_hold=privacy_gate_hold,
+        framework_scores=framework_scores or [],
         department_bottlenecks=bottlenecks,
     )

@@ -1,5 +1,8 @@
 export type AppViewId =
   | "pulse"
+  | "privacy_gate"
+  | "fine_estimator"
+  | "crosswalk"
   | "rat"
   | "lineage"
   | "shadow"
@@ -37,6 +40,24 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
         id: "pulse",
         label: "Pulso Ejecutivo",
         shortLabel: "Pulso",
+        sectionLabel: "Gobierno y Dirección",
+      },
+      {
+        id: "privacy_gate",
+        label: "Privacy Gate (Art. 25)",
+        shortLabel: "Privacy Gate",
+        sectionLabel: "Gobierno y Dirección",
+      },
+      {
+        id: "fine_estimator",
+        label: "Simulador CEPD",
+        shortLabel: "CEPD",
+        sectionLabel: "Gobierno y Dirección",
+      },
+      {
+        id: "crosswalk",
+        label: "Matriz Multinormativa",
+        shortLabel: "Crosswalk",
         sectionLabel: "Gobierno y Dirección",
       },
     ],

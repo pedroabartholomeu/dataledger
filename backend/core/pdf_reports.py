@@ -430,6 +430,28 @@ def build_executive_analytics_pdf(
             )
         )
 
+    fw_scores = kpis.get("framework_scores", [])
+    if fw_scores:
+        flowables.append(make_section_heading("Madurez por Marco Normativo (Crosswalk)"))
+        flowables.append(
+            make_data_table(
+                ["Marco", "Cobertura", "Cubiertos", "Parciales", "Brechas", "Aplicables"],
+                [
+                    [
+                        f.get("label", f.get("framework", "")),
+                        f"{f.get('coverage_pct', 0):.1f}%",
+                        str(f.get("covered_count", 0)),
+                        str(f.get("partial_count", 0)),
+                        str(f.get("gap_count", 0)),
+                        str(f.get("applicable_total", 0)),
+                    ]
+                    for f in fw_scores
+                ],
+                [62 * mm, 24 * mm, 24 * mm, 24 * mm, 24 * mm, 24 * mm],
+            )
+        )
+        flowables.append(Spacer(1, 2 * mm))
+
     return build_pdf_document(
         title="Informe Ejecutivo Privacy Ops — Dirección",
         subtitle=f"Resumen determinista transversal generado el {kpis.get('generated_on', '')}.",

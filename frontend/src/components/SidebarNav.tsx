@@ -6,8 +6,11 @@ import {
   FileMagnifyingGlass,
   Fingerprint,
   GraduationCap,
+  GridFour,
   ListChecks,
+  Scales,
   ShieldCheck,
+  ShieldPlus,
   SidebarSimple,
   Siren,
   TreeStructure,
@@ -28,6 +31,9 @@ interface SidebarNavProps {
 
 const VIEW_ICONS: Record<AppViewId, Icon> = {
   pulse: ChartBar,
+  privacy_gate: ShieldPlus,
+  fine_estimator: Scales,
+  crosswalk: GridFour,
   rat: ShieldCheck,
   lineage: TreeStructure,
   shadow: FileMagnifyingGlass,

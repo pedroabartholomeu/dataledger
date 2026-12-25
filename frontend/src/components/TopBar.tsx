@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CaretDown, DownloadSimple, Moon, Plus, Power, Sun } from "@phosphor-icons/react";
+import { CaretDown, DownloadSimple, Moon, Plus, Power, ShieldPlus, Sun } from "@phosphor-icons/react";
 
 import type { ThemeMode } from "../hooks/useTheme";
 import type { ExportFormat, HealthResponse } from "../types/rat";
@@ -27,6 +27,7 @@ interface TopBarProps {
   onCreateVendor: () => void;
   onCreateCapa: () => void;
   onCreateTraining: () => void;
+  onOpenPrivacyGate: () => void;
   onDownloadDossier: () => void;
   downloadingDossier: boolean;
   onExport: (format: ExportFormat) => void;
@@ -59,6 +60,7 @@ export function TopBar({
   onCreateVendor,
   onCreateCapa,
   onCreateTraining,
+  onOpenPrivacyGate,
   onDownloadDossier,
   downloadingDossier,
   onExport,
@@ -204,6 +206,19 @@ export function TopBar({
           >
             <Plus size={13} weight="bold" aria-hidden="true" />
             Nueva sesión
+          </button>
+        )}
+
+        {activeView !== "privacy_gate" && (
+          <button
+            type="button"
+            onClick={onOpenPrivacyGate}
+            disabled={!connected}
+            title="Abrir Privacy Gate (Art. 25 RGPD)"
+            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--surface)] disabled:opacity-50"
+          >
+            <ShieldPlus size={13} aria-hidden="true" />
+            Privacy Gate
           </button>
         )}
 

@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 from backend.core.audit_ledger import SQLiteAuditLedgerRepository, record_ledger_event
@@ -8,6 +9,13 @@ from backend.modules.capa.repository import SQLiteCAPARepository
 from backend.modules.dsar_ops.models import DSARRequest
 from backend.modules.dsar_ops.repository import SQLiteDSARRepository
 from backend.modules.dsar_ops.rules import evaluate_dsar_request
+from backend.modules.fine_estimator.models import (
+    AggravatingFactors,
+    FineSimulationInput,
+    MitigatingFactors,
+)
+from backend.modules.fine_estimator.repository import SQLiteFineEstimatorRepository
+from backend.modules.fine_estimator.rules import evaluate_edpb_fine
 from backend.modules.incidents.art34_exemption import (
     Art34ExemptionInput,
     evaluate_art34_exemption,
@@ -15,6 +23,12 @@ from backend.modules.incidents.art34_exemption import (
 from backend.modules.incidents.models import SecurityIncidentTicket
 from backend.modules.incidents.repository import SQLiteIncidentRepository
 from backend.modules.incidents.risk import compute_enisa_risk
+from backend.modules.privacy_gate.models import PrivacyGateAssessment, PrivacyGateInput
+from backend.modules.privacy_gate.repository import SQLitePrivacyGateRepository
+from backend.modules.privacy_gate.rules import (
+    PRIVACY_GATE_RULES_VERSION,
+    evaluate_privacy_gate,
+)
 from backend.modules.rat_grc.ai_act import AIActAssessmentInput
 from backend.modules.rat_grc.ai_act_rules import evaluate_ai_act_assessment
 from backend.modules.rat_grc.dpia import DPIAScreeningInput
@@ -482,6 +496,65 @@ def main():
             )
             inc_repo_demo.add_art34_exemption(ex_res)
             print(f" - INC-001 | {ex_res.eval_id} -> {ex_res.outcome} (avail_warn={ex_res.availability_impact_warning})")
+
+    print("Cargando demo estrategica v7.0 (Privacy Gate y Simulador CEPD 04/2022):")
+    pg_repo = SQLitePrivacyGateRepository(database_url=demo_db_url)
+    pg_repo.init_schema()
+    if pg_repo.get("PG-001") is None:
+        pg_input = PrivacyGateInput(
+            project_name="Asistente Virtual de Soporte con IA + CRM en EE. UU.",
+            business_area="Atención al cliente",
+            summary="Chatbot de soporte con IA conectado a un CRM externo en Estados Unidos.",
+            target_launch_utc="2027-03-01",
+            processes_personal_data=True,
+            involves_special_categories_or_minors=False,
+            legal_basis_candidate="legitimate_interest",
+            uses_external_vendor_or_saas=True,
+            vendor_name_candidate="CloudCRM US Inc. (FICTICIO)",
+            vendor_country_code="US",
+            involves_profiling_or_large_scale_monitoring=False,
+            uses_ai_or_automated_decisions=True,
+            long_term_data_retention=True,
+            handles_critical_operational_service=False,
+        )
+        verdict, obligations, triggered = evaluate_privacy_gate(pg_input)
+        pg_repo.save(
+            PrivacyGateAssessment(
+                gate_id="PG-001",
+                input_snapshot=pg_input,
+                rules_version=PRIVACY_GATE_RULES_VERSION,
+                evaluated_at_utc=datetime.now(UTC).isoformat(),
+                gate_verdict=verdict,
+                required_obligations=obligations,
+                triggered_rules=triggered,
+            )
+        )
+        print(f" - PG-001 | {verdict} ({len(obligations)} obligaciones)")
+
+    fine_repo = SQLiteFineEstimatorRepository(database_url=demo_db_url)
+    fine_repo.init_schema()
+    if fine_repo.get("FINE-001") is None:
+        fine_res = evaluate_edpb_fine(
+            FineSimulationInput(
+                scenario_name="Exfiltración de datos de clientes — PYME 18 M€",
+                infringement_tier="art_83_5",
+                annual_turnover_eur=18_000_000.0,
+                seriousness_level="medium",
+                aggravating=AggravatingFactors(
+                    lack_of_dpa_or_invalid_transfer=True,
+                    affects_special_categories_or_minors=True,
+                ),
+                mitigating=MitigatingFactors(
+                    prompt_mitigation_and_containment=True,
+                    certified_toms_and_encryption=True,
+                ),
+                source_incident_id="INC-001",
+                notes="Escenario demostrativo basado en Directrices CEPD 04/2022.",
+            ),
+            estimation_id="FINE-001",
+        )
+        fine_repo.save(fine_res)
+        print(f" - FINE-001 | mid={fine_res.estimated_mid_eur:,.2f} EUR")
 
     print("Modo Demo precargado correctamente en SQLite.")
 
