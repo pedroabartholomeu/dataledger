@@ -7,6 +7,7 @@ from backend.core.ai_client import LocalAIClient
 from backend.core.config import settings
 from backend.core.exporters import build_audit_json_payload, export_to_json_str
 from backend.core.logging_config import get_logger
+from backend.core.pdf_reports import build_dsar_pdf, build_executive_analytics_pdf
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.dsar_ops.analytics import compute_privacy_ops_kpis
 from backend.modules.dsar_ops.exporters import (
@@ -87,7 +88,8 @@ def export_privacy_ops_analytics(
     shadow_repo: Annotated[ShadowDataRepository, Depends(get_shadow_repository)],
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
-    export_format: Annotated[Literal["csv", "markdown", "json"], Query(alias="format")] = "markdown",
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+    export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
     kpis = compute_privacy_ops_kpis(
         dsar_requests=dsar_repo.list_all(),
@@ -97,6 +99,16 @@ def export_privacy_ops_analytics(
         vendors=vendor_repo.list_all(),
         dpia_screenings_by_activity=rat_repo.list_latest_dpia_by_activity(),
     ).model_dump(mode="json")
+
+    if export_format == "pdf":
+        pdf_bytes = build_executive_analytics_pdf(
+            kpis, manager.get_active_workspace(), DSAR_RULES_VERSION
+        )
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="privacy_ops_analytics.pdf"'},
+        )
 
     if export_format == "csv":
         return Response(
@@ -190,12 +202,25 @@ def export_dsar_request(
     request_id: str,
     dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
-    export_format: Annotated[Literal["csv", "markdown", "json"], Query(alias="format")] = "markdown",
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+    export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
     request = dsar_repo.get_by_id(request_id)
     if request is None:
         raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
     evaluated = _evaluate_bundle(request, rat_repo, dsar_repo, include_events=True)
+
+    if export_format == "pdf":
+        evaluation, alerts = evaluate_dsar_request(request, rat_repo.list_all())
+        draft_text = build_deterministic_dsar_draft(request, evaluation, alerts)
+        pdf_bytes = build_dsar_pdf(
+            evaluated, draft_text, manager.get_active_workspace(), DSAR_RULES_VERSION
+        )
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="dsar_{request_id}.pdf"'},
+        )
 
     if export_format == "csv":
         return Response(

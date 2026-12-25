@@ -10,6 +10,7 @@ from backend.core.exporters import (
     export_to_json_str,
 )
 from backend.core.legal_catalog import TECHNICAL_CONTROLS_CATALOG
+from backend.core.pdf_reports import build_rat_pdf
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.rat_grc.dpia import DPIADecisionRequest, DPIAScreeningInput
 from backend.modules.rat_grc.dpia_rules import evaluate_dpia_screening
@@ -191,9 +192,18 @@ def decide_activity_dpia_screening(
 @router.get("/export")
 def export_rat(
     repo: Annotated[RATRepository, Depends(get_rat_repository)],
-    export_format: Annotated[Literal["csv", "markdown", "json"], Query(alias="format")] = "markdown",
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+    export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
     evaluated_entries = _build_evaluated_entries(repo)
+
+    if export_format == "pdf":
+        pdf_bytes = build_rat_pdf(evaluated_entries, manager.get_active_workspace(), RULES_VERSION)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="rat_art30_export.pdf"'},
+        )
 
     if export_format == "csv":
         content = export_rat_to_csv(evaluated_entries, RULES_VERSION)

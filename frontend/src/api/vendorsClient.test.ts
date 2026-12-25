@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { addVendorEvent, listVendors, upsertVendor } from "./vendorsClient";
+import {
+  addVendorEvent,
+  downloadVendorsExport,
+  listVendors,
+  upsertVendor,
+} from "./vendorsClient";
 import { computeVendorKpis, sortVendorsByRisk } from "../utils/vendorMetrics";
 import type { EvaluatedVendor } from "../types/vendors";
 
@@ -95,6 +100,29 @@ describe("vendorsClient", () => {
       "http://127.0.0.1:8000/api/v1/vendors/processors/VND-001/events",
       expect.objectContaining({ method: "POST" }),
     );
+  });
+
+  it("downloads vendors registry as PDF", async () => {
+    const click = vi.fn();
+    const anchor = { href: "", download: "", click, remove: vi.fn() };
+    vi.stubGlobal("window", {
+      URL: { createObjectURL: vi.fn(() => "blob:vnd"), revokeObjectURL: vi.fn() },
+    });
+    vi.stubGlobal("document", {
+      createElement: vi.fn(() => anchor),
+      body: { appendChild: vi.fn() },
+    });
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200 }),
+    );
+    try {
+      await downloadVendorsExport("pdf");
+      expect(fetchSpy).toHaveBeenCalledWith("http://127.0.0.1:8000/api/v1/vendors/export?format=pdf");
+      expect(anchor.download).toBe("encargados_art28.pdf");
+      expect(click).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

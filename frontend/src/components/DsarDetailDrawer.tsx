@@ -26,6 +26,7 @@ interface DsarDetailDrawerProps {
 }
 
 const EXPORT_FORMATS: { format: ExportFormat; label: string }[] = [
+  { format: "pdf", label: "PDF" },
   { format: "csv", label: "CSV" },
   { format: "markdown", label: "MD" },
   { format: "json", label: "JSON" },

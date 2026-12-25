@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from backend.core.exporters import build_audit_json_payload, export_to_json_str
 from backend.core.logging_config import get_logger
+from backend.core.pdf_reports import build_vendors_pdf
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.rat_grc.repository import RATRepository
 from backend.modules.rat_grc.router import get_rat_repository
@@ -142,12 +143,20 @@ def get_vendor_audit(
 def export_vendors(
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
-    export_format: Annotated[Literal["csv", "markdown", "json"], Query(alias="format")] = "markdown",
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+    export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
     items = [
         _evaluate_bundle(vendor, rat_repo, vendor_repo, include_events=False)
         for vendor in vendor_repo.list_all()
     ]
+    if export_format == "pdf":
+        pdf_bytes = build_vendors_pdf(items, manager.get_active_workspace(), VENDOR_RULES_VERSION)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="encargados_art28.pdf"'},
+        )
     if export_format == "csv":
         return Response(
             content=export_vendors_to_csv(items),

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ApiError,
+  downloadRatExport,
   listActivities,
   parseApiErrorDetail,
   resolveApiBaseUrl,
@@ -137,6 +138,30 @@ describe("DPIA screening client and badge helper", () => {
         decided_by: "DPO",
       }),
     ).rejects.toMatchObject({ name: "ApiError", status: 422 });
+  });
+
+  it("downloads RAT export as PDF blob", async () => {
+    const click = vi.fn();
+    const remove = vi.fn();
+    const anchor = { href: "", download: "", click, remove };
+    vi.stubGlobal("window", {
+      URL: { createObjectURL: vi.fn(() => "blob:rat"), revokeObjectURL: vi.fn() },
+    });
+    vi.stubGlobal("document", {
+      createElement: vi.fn(() => anchor),
+      body: { appendChild: vi.fn() },
+    });
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200 }),
+    );
+    try {
+      await downloadRatExport("pdf");
+      expect(fetchSpy).toHaveBeenCalledWith("http://127.0.0.1:8000/api/v1/rat/export?format=pdf");
+      expect(anchor.download).toBe("rat_art30_export.pdf");
+      expect(click).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

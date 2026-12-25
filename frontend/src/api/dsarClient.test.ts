@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  downloadAnalyticsExport,
   generateDsarDraft,
   getPrivacyOpsAnalytics,
   upsertDsarRequest,
@@ -127,6 +128,31 @@ describe("dsarClient", () => {
       "http://127.0.0.1:8000/api/v1/dsar/requests/DSAR-001/draft-response",
       expect.objectContaining({ method: "POST" }),
     );
+  });
+
+  it("downloads executive analytics as PDF", async () => {
+    const click = vi.fn();
+    const anchor = { href: "", download: "", click, remove: vi.fn() };
+    vi.stubGlobal("window", {
+      URL: { createObjectURL: vi.fn(() => "blob:an"), revokeObjectURL: vi.fn() },
+    });
+    vi.stubGlobal("document", {
+      createElement: vi.fn(() => anchor),
+      body: { appendChild: vi.fn() },
+    });
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200 }),
+    );
+    try {
+      await downloadAnalyticsExport("pdf");
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "http://127.0.0.1:8000/api/v1/dsar/analytics/export?format=pdf",
+      );
+      expect(anchor.download).toBe("privacy_ops_analytics.pdf");
+      expect(click).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
