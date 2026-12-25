@@ -2,6 +2,7 @@ import type {
   RestoreWorkspaceResponse,
   WorkspaceInfo,
   WorkspaceListResponse,
+  WorkspaceTemplateId,
 } from "../types/workspaces";
 import { API_BASE_URL, ApiError, parseApiErrorDetail } from "./ratClient";
 
@@ -24,11 +25,14 @@ export async function listWorkspaces(): Promise<WorkspaceListResponse> {
   return (await response.json()) as WorkspaceListResponse;
 }
 
-export async function createWorkspace(name: string): Promise<WorkspaceInfo> {
+export async function createWorkspace(
+  name: string,
+  template: WorkspaceTemplateId = "empty",
+): Promise<WorkspaceInfo> {
   const response = await fetch(`${API_BASE_URL}/api/v1/workspaces`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, template }),
   });
   if (!response.ok) {
     throw await parseError(response);

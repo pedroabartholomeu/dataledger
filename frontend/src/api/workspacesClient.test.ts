@@ -52,6 +52,33 @@ describe("workspacesClient", () => {
     });
   });
 
+  it("sends selected template when creating a workspace", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          name: "pyme-es",
+          is_demo: false,
+          is_active: false,
+          size_bytes: 16384,
+          updated_at_utc: "2026-12-25T12:00:00Z",
+          template: "spain_sme_baseline",
+          seeded_counts: { rat_activities: 6, vendors: 2 },
+        }),
+        { status: 201, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    const res = await createWorkspace("pyme-es", "spain_sme_baseline");
+    expect(res.template).toBe("spain_sme_baseline");
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://127.0.0.1:8000/api/v1/workspaces",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ name: "pyme-es", template: "spain_sme_baseline" }),
+      }),
+    );
+  });
+
   it("activates a workspace via POST /activate", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(

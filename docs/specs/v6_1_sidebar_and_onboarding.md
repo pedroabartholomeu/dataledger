@@ -28,9 +28,9 @@ Endpoint `POST /api/v1/workspaces` acepta `template: "empty" | "spain_sme_baseli
   - **2 proveedores Art. 28 (`VND-BASE-01..02`):** Asesoría Laboral Iberia S.L. (`ES`, DPA firmado) y CloudCRM & Mailer Global Inc. (`US` + subencargado `US`, transferencia internacional en negociación).
 
 ## 4. Checklist de Cierre
-- [ ] Especificación `docs/specs/v6_1_sidebar_and_onboarding.md` creada y commiteada en `feat/v6.1-sidebar-onboarding`.
-- [ ] `backend/core/workspace_templates.py` e integración en `workspaces.py` / `workspaces_router.py` implementados con TDD (`tests/test_workspace_templates.py`).
-- [ ] `SidebarNav.tsx`, `TopBar.tsx`, `AppShell.tsx`, `ExecutivePulseView.tsx`, `AuditEvidencesView.tsx`, `DsarPanel.tsx` desacoplado, `ActivityDetailDrawer.tsx` (`780 px`), `WorkspaceSwitcher.tsx` con selector de plantilla y eliminación de `HeaderBar.tsx`.
-- [ ] Tests backend (`pytest`, `ruff check .`) y frontend (`npm test`, `npm run typecheck`, `npm run build`, `npm audit`) en verde.
-- [ ] Revisión visual `1280×800` (claro/oscuro, sidebar abierto/colapsado, `WorkspaceSwitcher`, `Mapa de Flujos`, `DSAR`, `RAT Vivo` drawer y `Centro de Evidencias`).
-- [ ] Bump a `6.1.0`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v6.1.0`.
+- [x] Especificación `docs/specs/v6_1_sidebar_and_onboarding.md` creada y commiteada en `feat/v6.1-sidebar-onboarding`.
+- [x] `backend/core/workspace_templates.py` e integración en `workspaces.py` / `workspaces_router.py` implementados con TDD (`tests/test_workspace_templates.py`).
+- [x] `SidebarNav.tsx`, `TopBar.tsx`, `AppShell.tsx`, `ExecutivePulseView.tsx`, `AuditEvidencesView.tsx`, `DsarPanel.tsx` desacoplado, `ActivityDetailDrawer.tsx` (`780 px`), `WorkspaceSwitcher.tsx` con selector de plantilla y eliminación de `HeaderBar.tsx`.
+- [x] Tests backend (`pytest`, `ruff check .`) y frontend (`npm test`, `npm run typecheck`, `npm run build`, `npm audit`) en verde.
+- [x] Revisión visual `1280×800` (claro/oscuro, sidebar abierto/colapsado, `WorkspaceSwitcher`, `Mapa de Flujos`, `DSAR`, `RAT Vivo` drawer y `Centro de Evidencias`).
+- [x] Bump a `6.1.0`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v6.1.0`.

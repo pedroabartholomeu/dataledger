@@ -2,6 +2,21 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [6.1.0] - 2026-12-25
+
+### Added
+- **Plantillas de Onboarding de Workspaces (`backend/core/workspace_templates.py`):**
+  - `POST /api/v1/workspaces` acepta `template: "empty" | "spain_sme_baseline"` (por defecto `"empty"` para retrocompatibilidad total).
+  - La plantilla **`spain_sme_baseline`** precarga 6 tratamientos RAT adaptados a España (`RRHH y Nóminas`, `Selección de Personal`, `Clientes y Facturación`, `Videovigilancia Art. 22 LOPDGDD`, `Comunicaciones Comerciales LSSI` y `Canal Ético / Informante Ley 2/2023`) y 2 encargados Art. 28 (`Asesoría Laboral Iberia S.L.` y `CloudCRM & Mailer Global Inc.` con subencargado `US`).
+- **Rediseño de navegación a Sidebar Colapsable + TopBar (`AppShell.tsx`, `SidebarNav.tsx`, `TopBar.tsx`, `navigation.ts`):**
+  - 5 secciones definitivas y 8 vistas (`Pulso Ejecutivo` como home, `RAT Vivo`, `Mapa de Flujos` independiente, `Shadow Data`, `Proveedores Art. 28`, `DSAR / ARSOPOL`, `SOC ↔ DPO`, `Centro de Evidencias`).
+  - Sidebar `224 px` expandido / `64 px` colapsado (persistido en `localStorage`), TopBar `52 px` e icono reactivo de **DataLedger**.
+- **Refactor de vistas:**
+  - `Pulso Ejecutivo` extraído a `ExecutivePulseView.tsx` (tarjetas clicables + cuellos de botella) y `DsarPanel.tsx` dedicado exclusivamente a `DSAR / ARSOPOL`.
+  - Nueva vista `AuditEvidencesView.tsx` (backup/restore SQLite, descargas PDF y espacio reservado para `v6.2.0`).
+  - Drawer de `RAT Vivo` ampliado a `780 px` con pestañas `General Art. 30` | `Cribado EIPD (Art. 35)` | `EU AI Act (IA)`.
+  - Selector de plantilla (`Workspace vacío` / `Plantilla España (6+2)`) en `WorkspaceSwitcher.tsx` (alineado a `right-0`).
+
 ## [6.0.1] - 2026-12-25
 
 ### Changed

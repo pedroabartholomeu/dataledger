@@ -9,7 +9,7 @@ import {
   UploadSimple,
 } from "@phosphor-icons/react";
 
-import type { WorkspaceInfo } from "../types/workspaces";
+import type { WorkspaceInfo, WorkspaceTemplateId } from "../types/workspaces";
 import { StatusBadge } from "./StatusBadge";
 
 interface WorkspaceSwitcherProps {
@@ -18,7 +18,7 @@ interface WorkspaceSwitcherProps {
   workspaces: WorkspaceInfo[];
   telemetryEnabled?: boolean;
   onSwitch: (name: string) => Promise<void>;
-  onCreate: (name: string) => Promise<void>;
+  onCreate: (name: string, template: WorkspaceTemplateId) => Promise<void>;
   onDownloadBackup: (name: string) => Promise<void>;
   onRestoreBackup: (name: string, file: File) => Promise<void>;
   onShutdown: () => Promise<void>;
@@ -47,6 +47,7 @@ export function WorkspaceSwitcher({
 }: WorkspaceSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState("");
+  const [template, setTemplate] = useState<WorkspaceTemplateId>("empty");
   const [busy, setBusy] = useState(false);
   const [confirmShutdown, setConfirmShutdown] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,8 +102,10 @@ export function WorkspaceSwitcher({
     setBusy(true);
     setError(null);
     try {
-      await onCreate(trimmed);
+      await onCreate(trimmed, template);
       setNewName("");
+      setTemplate("empty");
+      setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo crear el workspace.");
     } finally {
@@ -171,7 +174,7 @@ export function WorkspaceSwitcher({
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-50 mt-1.5 w-72 rounded border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm"
+          className="absolute right-0 top-full z-50 mt-1.5 w-80 rounded border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm"
         >
           <div className="mb-2 flex items-center justify-between border-b border-[var(--border)] pb-2">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
@@ -216,24 +219,50 @@ export function WorkspaceSwitcher({
 
           <form
             onSubmit={(e) => void handleCreate(e)}
-            className="mt-2.5 flex items-center gap-1.5 border-t border-[var(--border)] pt-2.5"
+            className="mt-2.5 space-y-2 border-t border-[var(--border)] pt-2.5"
           >
-            <input
-              type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="nuevo-cliente"
-              aria-label="Nombre de nuevo workspace"
-              className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-1 font-mono text-xs text-[var(--text-primary)]"
-            />
-            <button
-              type="submit"
-              disabled={busy || newName.trim().length < 2}
-              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-2 py-1 text-xs font-medium text-[var(--surface)] hover:opacity-90 disabled:opacity-50"
-            >
-              <Plus size={12} weight="bold" aria-hidden="true" />
-              Crear
-            </button>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="nuevo-cliente"
+                aria-label="Nombre de nuevo workspace"
+                className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-1 font-mono text-xs text-[var(--text-primary)]"
+              />
+              <button
+                type="submit"
+                disabled={busy || newName.trim().length < 2}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-2 py-1 text-xs font-medium text-[var(--surface)] hover:opacity-90 disabled:opacity-50"
+              >
+                <Plus size={12} weight="bold" aria-hidden="true" />
+                Crear
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1" role="group" aria-label="Plantilla de workspace">
+              <button
+                type="button"
+                onClick={() => setTemplate("empty")}
+                className={`cursor-pointer rounded border px-2 py-1 text-left text-[10px] font-medium transition-colors ${
+                  template === "empty"
+                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--surface)]"
+                    : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                Workspace vacío
+              </button>
+              <button
+                type="button"
+                onClick={() => setTemplate("spain_sme_baseline")}
+                className={`cursor-pointer rounded border px-2 py-1 text-left text-[10px] font-medium transition-colors ${
+                  template === "spain_sme_baseline"
+                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--surface)]"
+                    : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                Plantilla España (6+2)
+              </button>
+            </div>
           </form>
 
           <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-[var(--border)] pt-2.5">
