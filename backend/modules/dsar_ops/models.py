@@ -127,4 +127,6 @@ class PrivacyOpsExecutiveKPIs(BaseModel):
     vendors_dpa_gaps: int = 0
     vendors_critical_signals: int = 0
     vendors_rat_impacted: int = 0
+    vendors_tia_high_risk: int = 0
+    vendors_tia_blocked: int = 0
     department_bottlenecks: list[DepartmentBottleneckMetric] = Field(default_factory=list)

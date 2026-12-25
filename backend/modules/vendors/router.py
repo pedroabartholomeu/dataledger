@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -12,6 +13,8 @@ from backend.modules.vendors.exporters import export_vendors_to_csv, export_vend
 from backend.modules.vendors.models import VendorAssessmentEvent, VendorProcessor
 from backend.modules.vendors.repository import SQLiteVendorRepository, VendorRepository
 from backend.modules.vendors.rules import VENDOR_RULES_VERSION, evaluate_vendor_compliance
+from backend.modules.vendors.tia import TIAAssessmentInput, TIADecisionRequest
+from backend.modules.vendors.tia_rules import TIA_RULES_VERSION, evaluate_vendor_tia
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/api/v1/vendors", tags=["Encargados Art. 28 & TPRM"])
@@ -32,14 +35,17 @@ def _evaluate_bundle(
     include_events: bool = False,
 ) -> dict[str, Any]:
     signals = evaluate_vendor_compliance(vendor, rat_repo.list_all())
+    tias = vendor_repo.list_tia_assessments(vendor.id)
     bundle: dict[str, Any] = {
         "vendor": vendor.model_dump(mode="json"),
         "signals_count": len(signals),
         "signals": [s.model_dump(mode="json") for s in signals],
+        "latest_tia": tias[0].model_dump(mode="json") if tias else None,
     }
     if include_events:
         events = vendor_repo.list_events(vendor.id)
         bundle["events"] = [e.model_dump(mode="json") for e in events]
+        bundle["tia_assessments"] = [t.model_dump(mode="json") for t in tias]
     return bundle
 
 
@@ -137,6 +143,61 @@ def get_vendor_audit(
         raise HTTPException(status_code=404, detail="Encargado no encontrado")
     evaluated = _evaluate_bundle(vendor, rat_repo, vendor_repo, include_events=True)
     return build_audit_json_payload("vendors", VENDOR_RULES_VERSION, evaluated)
+
+
+@router.post("/processors/{vendor_id}/tia", status_code=201)
+def run_vendor_tia(
+    vendor_id: str,
+    tia_input: TIAAssessmentInput,
+    vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    vendor = vendor_repo.get_by_id(vendor_id)
+    if vendor is None:
+        raise HTTPException(status_code=404, detail="Encargado no encontrado")
+    result = evaluate_vendor_tia(vendor, rat_repo.list_all(), tia_input)
+    vendor_repo.add_tia_assessment(result)
+    logger.info("vendor_tia_recorded vendor=%s outcome=%s", vendor_id, result.outcome)
+    return {"status": "recorded", "tia": result.model_dump(mode="json")}
+
+
+@router.get("/processors/{vendor_id}/tias")
+def list_vendor_tias(
+    vendor_id: str,
+    vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+):
+    if vendor_repo.get_by_id(vendor_id) is None:
+        raise HTTPException(status_code=404, detail="Encargado no encontrado")
+    tias = vendor_repo.list_tia_assessments(vendor_id)
+    return build_audit_json_payload(
+        "vendors",
+        TIA_RULES_VERSION,
+        [t.model_dump(mode="json") for t in tias],
+    )
+
+
+@router.post("/processors/{vendor_id}/tias/{tia_id}/decision")
+def decide_vendor_tia(
+    vendor_id: str,
+    tia_id: str,
+    decision: TIADecisionRequest,
+    vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+):
+    if vendor_repo.get_by_id(vendor_id) is None:
+        raise HTTPException(status_code=404, detail="Encargado no encontrado")
+    existing = vendor_repo.get_tia_by_id(tia_id)
+    if existing is None or existing.vendor_id != vendor_id:
+        raise HTTPException(status_code=404, detail="Evaluación TIA no encontrada")
+    updated = existing.model_copy(
+        update={
+            "dpo_decision": decision.dpo_decision,
+            "dpo_rationale": decision.dpo_rationale.strip() or None,
+            "decided_by": decision.decided_by.strip(),
+            "decided_at_utc": datetime.now(UTC),
+        }
+    )
+    vendor_repo.update_tia_decision(updated)
+    return {"status": "updated", "tia": updated.model_dump(mode="json")}
 
 
 @router.get("/export")

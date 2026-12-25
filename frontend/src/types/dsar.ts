@@ -121,5 +121,7 @@ export interface PrivacyOpsExecutiveKPIs {
   vendors_dpa_gaps: number;
   vendors_critical_signals: number;
   vendors_rat_impacted: number;
+  vendors_tia_high_risk?: number;
+  vendors_tia_blocked?: number;
   department_bottlenecks: DepartmentBottleneckMetric[];
 }

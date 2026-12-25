@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [5.3.0] - 2026-12-25
+
+### Added
+- **Evaluador Determinista de TIA (*Transfer Impact Assessment* — *Schrems II* / Recomendaciones CEPD 01/2020):**
+  - Modelos y catálogo Art. 45 RGPD (`backend/modules/vendors/tia.py`): `ADEQUACY_COUNTRY_CODES` (14 jurisdicciones con decisión de adecuación UE vigente; `US` evaluado solo si `eu_us_dpf_certified = True`), medidas técnicas y contractuales suplementarias CEPD 01/2020 y decisión motivada del DPO (`>= 15` caracteres).
+  - Motor determinista (`backend/modules/vendors/tia_rules.py`, `TIA_RULES_VERSION = "1.0.0"`): herencia automática de países de proveedor, ubicaciones y subencargados + cruce con `RAT-*` sensibles (Art. 9 / menores), y reglas `R-TIA-01..04` (`requires_human_review = True`).
+  - Tabla append-only `vendor_tia_assessments` en `SQLiteVendorRepository` (registrada en `WorkspaceManager` / backup-restore) y endpoints `POST /api/v1/vendors/processors/{id}/tia`, `GET /tias` y `POST /tias/{tia_id}/decision`.
+  - Analítica ejecutiva (`vendors_tia_high_risk`, `vendors_tia_blocked`), columna `TIA` en el PDF de Proveedores y resumen TIA en el PDF ejecutivo.
+  - Seed idempotente `TIA-DEMO-VND-003` para `VND-003` (`US`, sin DPF, riesgo alto → `R-TIA-02`).
+  - UI integrada en **`Proveedores`** (`VendorTiaSection.tsx`, pestañas internas en `VendorDetailDrawer.tsx`, badge compacto en `VendorsPanel.tsx` y contador en el Pulso Ejecutivo de `DsarPanel.tsx`) **sin modificar `HeaderBar.tsx`**.
+
 ## [5.2.0] - 2026-12-25
 
 ### Added

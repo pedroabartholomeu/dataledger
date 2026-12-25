@@ -11,17 +11,25 @@ import {
   DPA_TONES,
 } from "../utils/vendorMetrics";
 import { StatusBadge } from "./StatusBadge";
+import { VendorTiaSection } from "./VendorTiaSection";
 
 interface VendorDetailDrawerProps {
   vendorId: string | null;
   onClose: () => void;
   onEventAdded: () => Promise<void>;
+  onTiaUpdated?: () => Promise<void>;
 }
 
-export function VendorDetailDrawer({ vendorId, onClose, onEventAdded }: VendorDetailDrawerProps) {
+export function VendorDetailDrawer({
+  vendorId,
+  onClose,
+  onEventAdded,
+  onTiaUpdated,
+}: VendorDetailDrawerProps) {
   const [detail, setDetail] = useState<VendorAuditDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"audit" | "tia">("audit");
 
   const [actor, setActor] = useState("DPO Interno");
   const [eventType, setEventType] = useState("review");
@@ -49,6 +57,7 @@ export function VendorDetailDrawer({ vendorId, onClose, onEventAdded }: VendorDe
       setError(null);
       return;
     }
+    setActiveTab("audit");
     void loadDetail(vendorId);
   }, [vendorId, loadDetail]);
 
@@ -129,6 +138,31 @@ export function VendorDetailDrawer({ vendorId, onClose, onEventAdded }: VendorDe
           </button>
         </div>
 
+        <div className="flex gap-1 border-b border-[var(--border)] bg-[var(--bg)] px-5 py-2 text-xs">
+          <button
+            type="button"
+            onClick={() => setActiveTab("audit")}
+            className={`cursor-pointer rounded px-3 py-1 font-medium ${
+              activeTab === "audit"
+                ? "bg-[var(--text-primary)] text-[var(--surface)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--surface)]"
+            }`}
+          >
+            Auditoría Art. 28
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("tia")}
+            className={`cursor-pointer rounded px-3 py-1 font-medium ${
+              activeTab === "tia"
+                ? "bg-[var(--text-primary)] text-[var(--surface)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--surface)]"
+            }`}
+          >
+            Evaluación TIA (Schrems II)
+          </button>
+        </div>
+
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
           {loading && <p className="text-[var(--text-secondary)]">Cargando auditoría...</p>}
           {error && (
@@ -137,7 +171,20 @@ export function VendorDetailDrawer({ vendorId, onClose, onEventAdded }: VendorDe
             </div>
           )}
 
-          {detail && (
+          {detail && activeTab === "tia" && (
+            <VendorTiaSection
+              vendor={detail.vendor}
+              assessments={detail.tia_assessments ?? (detail.latest_tia ? [detail.latest_tia] : [])}
+              onUpdated={async () => {
+                await loadDetail(vendorId);
+                if (onTiaUpdated) {
+                  await onTiaUpdated();
+                }
+              }}
+            />
+          )}
+
+          {detail && activeTab === "audit" && (
             <>
               <section className="grid grid-cols-2 gap-3 rounded border border-[var(--border)] bg-[var(--bg)] p-3 sm:grid-cols-3">
                 <div>

@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 
 from backend.core.database import get_connection, resolve_sqlite_target
 from backend.modules.vendors.models import VendorAssessmentEvent, VendorProcessor
+from backend.modules.vendors.tia import TIAAssessmentResult
 
 
 class VendorRepository(ABC):
@@ -33,6 +34,26 @@ class VendorRepository(ABC):
     def list_events(self, vendor_id: str) -> list[VendorAssessmentEvent]:
         pass
 
+    @abstractmethod
+    def add_tia_assessment(self, tia: TIAAssessmentResult) -> None:
+        pass
+
+    @abstractmethod
+    def list_tia_assessments(self, vendor_id: str) -> list[TIAAssessmentResult]:
+        pass
+
+    @abstractmethod
+    def get_tia_by_id(self, tia_id: str) -> TIAAssessmentResult | None:
+        pass
+
+    @abstractmethod
+    def update_tia_decision(self, tia: TIAAssessmentResult) -> None:
+        pass
+
+    @abstractmethod
+    def list_latest_tia_by_vendor(self) -> dict[str, TIAAssessmentResult]:
+        pass
+
 
 class SQLiteVendorRepository(VendorRepository):
     def __init__(self, database_url: str | None = None) -> None:
@@ -57,6 +78,17 @@ class SQLiteVendorRepository(VendorRepository):
                     event_id TEXT PRIMARY KEY,
                     vendor_id TEXT NOT NULL,
                     created_at_utc TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    FOREIGN KEY(vendor_id) REFERENCES vendor_processors(id) ON DELETE CASCADE
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS vendor_tia_assessments (
+                    tia_id TEXT PRIMARY KEY,
+                    vendor_id TEXT NOT NULL,
+                    evaluated_at_utc TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
                     FOREIGN KEY(vendor_id) REFERENCES vendor_processors(id) ON DELETE CASCADE
                 )
@@ -143,3 +175,76 @@ class SQLiteVendorRepository(VendorRepository):
         finally:
             conn.close()
         return [VendorAssessmentEvent.model_validate_json(row["payload_json"]) for row in rows]
+
+    def add_tia_assessment(self, tia: TIAAssessmentResult) -> None:
+        payload = tia.model_dump_json()
+        conn = get_connection(self._database_url)
+        try:
+            conn.execute(
+                """
+                INSERT INTO vendor_tia_assessments (tia_id, vendor_id, evaluated_at_utc, payload_json)
+                VALUES (?, ?, ?, ?)
+                """,
+                (tia.tia_id, tia.vendor_id, tia.evaluated_at_utc.isoformat(), payload),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def list_tia_assessments(self, vendor_id: str) -> list[TIAAssessmentResult]:
+        conn = get_connection(self._database_url)
+        try:
+            rows = conn.execute(
+                """
+                SELECT payload_json FROM vendor_tia_assessments
+                WHERE vendor_id = ?
+                ORDER BY evaluated_at_utc DESC, tia_id DESC
+                """,
+                (vendor_id,),
+            ).fetchall()
+        finally:
+            conn.close()
+        return [TIAAssessmentResult.model_validate_json(row["payload_json"]) for row in rows]
+
+    def get_tia_by_id(self, tia_id: str) -> TIAAssessmentResult | None:
+        conn = get_connection(self._database_url)
+        try:
+            row = conn.execute(
+                "SELECT payload_json FROM vendor_tia_assessments WHERE tia_id = ?",
+                (tia_id,),
+            ).fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            return None
+        return TIAAssessmentResult.model_validate_json(row["payload_json"])
+
+    def update_tia_decision(self, tia: TIAAssessmentResult) -> None:
+        payload = tia.model_dump_json()
+        conn = get_connection(self._database_url)
+        try:
+            conn.execute(
+                "UPDATE vendor_tia_assessments SET payload_json = ? WHERE tia_id = ?",
+                (payload, tia.tia_id),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def list_latest_tia_by_vendor(self) -> dict[str, TIAAssessmentResult]:
+        conn = get_connection(self._database_url)
+        try:
+            rows = conn.execute(
+                """
+                SELECT vendor_id, payload_json FROM vendor_tia_assessments
+                ORDER BY evaluated_at_utc DESC, tia_id DESC
+                """
+            ).fetchall()
+        finally:
+            conn.close()
+        latest: dict[str, TIAAssessmentResult] = {}
+        for row in rows:
+            vid = row["vendor_id"]
+            if vid not in latest:
+                latest[vid] = TIAAssessmentResult.model_validate_json(row["payload_json"])
+        return latest

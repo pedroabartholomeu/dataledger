@@ -20,6 +20,7 @@ import {
   CRITICALITY_TONES,
   DPA_LABELS,
   DPA_TONES,
+  getTiaBadgeMeta,
   sortVendorsByRisk,
 } from "../utils/vendorMetrics";
 import { StatusBadge } from "./StatusBadge";
@@ -234,6 +235,7 @@ export function VendorsPanel({
                   const { vendor, signals } = item;
                   const hasCritical = signals.some((s) => s.severity === "critical");
                   const isConfirming = confirmDeleteId === vendor.id;
+                  const tiaBadge = getTiaBadgeMeta(vendor, item.latest_tia);
                   return (
                     <tr key={vendor.id} className="hover:bg-[var(--bg)]/50">
                       <td className="px-4 py-3 font-mono text-[11px] font-medium whitespace-nowrap text-[var(--text-primary)] tabular-nums">
@@ -252,12 +254,15 @@ export function VendorsPanel({
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-[11px] text-[var(--text-primary)]">
                             {vendor.country}
                           </span>
                           {vendor.international_transfer && (
                             <StatusBadge tone="warning">Transf. Int.</StatusBadge>
+                          )}
+                          {tiaBadge && (
+                            <StatusBadge tone={tiaBadge.tone}>{tiaBadge.label}</StatusBadge>
                           )}
                         </div>
                       </td>

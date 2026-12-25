@@ -17,6 +17,7 @@ from backend.modules.rat_grc.rules import evaluate_treatment_compliance
 from backend.modules.shadow_data.models import ShadowDataScanRecord
 from backend.modules.vendors.models import VendorProcessor
 from backend.modules.vendors.rules import evaluate_vendor_compliance
+from backend.modules.vendors.tia import TIAAssessmentResult
 
 
 def compute_privacy_ops_kpis(
@@ -27,6 +28,7 @@ def compute_privacy_ops_kpis(
     reference_date: date | None = None,
     vendors: list[VendorProcessor] | None = None,
     dpia_screenings_by_activity: dict[str, DPIAScreeningResult] | None = None,
+    tia_assessments_by_vendor: dict[str, TIAAssessmentResult] | None = None,
 ) -> PrivacyOpsExecutiveKPIs:
     """Agrega KPIs deterministas transversales de los 5 pilares + cuellos de botella por departamento."""
     today = reference_date or date.today()
@@ -159,16 +161,31 @@ def compute_privacy_ops_kpis(
         )
     )
 
-    # Fase 5: Encargados del tratamiento (Art. 28 RGPD)
+    # Fase 5: Encargados del tratamiento (Art. 28 RGPD) + TIA Schrems II
     vendor_list = vendors or []
+    tia_map = tia_assessments_by_vendor or {}
     vendors_dpa_gaps = sum(1 for v in vendor_list if v.dpa_status in {"missing", "expired"})
     vendors_critical_signals = 0
+    vendors_tia_high_risk = 0
+    vendors_tia_blocked = 0
     impacted_rat_ids: set[str] = set()
     for vendor in vendor_list:
         v_signals = evaluate_vendor_compliance(vendor, rat_activities, reference_date=today)
         vendors_critical_signals += sum(1 for s in v_signals if s.severity == "critical")
         if v_signals:
             impacted_rat_ids.update(vendor.linked_rat_ids)
+        latest_tia = tia_map.get(vendor.id)
+        if latest_tia is not None:
+            if (
+                latest_tia.outcome == "transfer_blocked_unmitigated"
+                or latest_tia.dpo_decision == "suspended"
+            ):
+                vendors_tia_blocked += 1
+            elif (
+                latest_tia.outcome == "transfer_high_risk_action_required"
+                and latest_tia.dpo_decision != "approved"
+            ):
+                vendors_tia_high_risk += 1
 
     return PrivacyOpsExecutiveKPIs(
         generated_on=today,
@@ -193,5 +210,7 @@ def compute_privacy_ops_kpis(
         vendors_dpa_gaps=vendors_dpa_gaps,
         vendors_critical_signals=vendors_critical_signals,
         vendors_rat_impacted=len(impacted_rat_ids),
+        vendors_tia_high_risk=vendors_tia_high_risk,
+        vendors_tia_blocked=vendors_tia_blocked,
         department_bottlenecks=bottlenecks,
     )

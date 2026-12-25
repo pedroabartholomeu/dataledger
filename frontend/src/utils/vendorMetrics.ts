@@ -2,7 +2,10 @@ import type { BadgeTone } from "../components/StatusBadge";
 import type {
   DPAStatus,
   EvaluatedVendor,
+  TIAAssessmentResult,
+  TIAOutcome,
   VendorCriticality,
+  VendorProcessor,
   VendorSeverity,
 } from "../types/vendors";
 
@@ -91,4 +94,39 @@ export function sortVendorsByRisk(items: EvaluatedVendor[]): EvaluatedVendor[] {
     }
     return a.vendor.id.localeCompare(b.vendor.id);
   });
+}
+
+const EEA_CODES = new Set([
+  "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI",
+  "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT",
+  "NL", "PL", "PT", "RO", "SE", "SI", "SK",
+  "IS", "LI", "NO",
+]);
+
+const TIA_OUTCOME_BADGES: Record<TIAOutcome, { label: string; tone: BadgeTone }> = {
+  transfer_allowed_adequate: { label: "TIA Adecuada", tone: "ok" },
+  transfer_allowed_with_measures: { label: "TIA Medidas", tone: "ok" },
+  transfer_high_risk_action_required: { label: "TIA Alto riesgo", tone: "warning" },
+  transfer_blocked_unmitigated: { label: "TIA Bloqueada", tone: "critical" },
+};
+
+export function getTiaBadgeMeta(
+  vendor: VendorProcessor,
+  latestTia?: TIAAssessmentResult | null,
+): { label: string; tone: BadgeTone } | null {
+  if (latestTia) {
+    if (latestTia.dpo_decision === "suspended") {
+      return { label: "TIA Suspendida", tone: "critical" };
+    }
+    return TIA_OUTCOME_BADGES[latestTia.outcome];
+  }
+  const hasNonEea = [
+    vendor.country,
+    ...vendor.processing_locations,
+    ...vendor.subprocessors.map((s) => s.country),
+  ].some((code) => code && !EEA_CODES.has(code.toUpperCase()));
+  if (vendor.international_transfer || hasNonEea) {
+    return { label: "Sin TIA", tone: "warning" };
+  }
+  return null;
 }
