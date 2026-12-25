@@ -36,6 +36,8 @@ from backend.modules.rat_grc.repository import RATRepository
 from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.risk_router import get_rat_risk_repository
 from backend.modules.rat_grc.router import get_rat_repository
+from backend.modules.retention.repository import SQLiteRetentionRepository
+from backend.modules.retention.router import get_retention_repository
 from backend.modules.shadow_data.repository import ShadowDataRepository
 from backend.modules.shadow_data.router import get_shadow_repository
 from backend.modules.vendors.repository import VendorRepository
@@ -80,6 +82,7 @@ def get_privacy_ops_analytics(
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
     capa_repo: Annotated[SQLiteCAPARepository, Depends(get_capa_repository)],
     risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
+    ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
 ):
     kpis = compute_privacy_ops_kpis(
         dsar_requests=dsar_repo.list_all(),
@@ -95,6 +98,7 @@ def get_privacy_ops_analytics(
         lia_by_activity=risk_repo.list_latest_lia_by_activity(),
         toms_by_activity=risk_repo.list_toms_by_activity(),
         vendor_security_by_vendor=vendor_repo.list_security_postures(),
+        retention_by_activity=ret_repo.list_schedules(),
     )
     return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, kpis.model_dump(mode="json"))
 
@@ -108,6 +112,7 @@ def export_privacy_ops_analytics(
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
     capa_repo: Annotated[SQLiteCAPARepository, Depends(get_capa_repository)],
     risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
+    ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
     manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
     export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
@@ -125,6 +130,7 @@ def export_privacy_ops_analytics(
         lia_by_activity=risk_repo.list_latest_lia_by_activity(),
         toms_by_activity=risk_repo.list_toms_by_activity(),
         vendor_security_by_vendor=vendor_repo.list_security_postures(),
+        retention_by_activity=ret_repo.list_schedules(),
     ).model_dump(mode="json")
 
     if export_format == "pdf":

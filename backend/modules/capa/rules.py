@@ -12,6 +12,8 @@ from backend.modules.rat_grc.lia_rules import uses_legitimate_interest
 from backend.modules.rat_grc.models import TreatmentActivity
 from backend.modules.rat_grc.toms import TOMSControlsRecord
 from backend.modules.rat_grc.toms_rules import evaluate_toms_controls
+from backend.modules.retention.models import RetentionScheduleRecord
+from backend.modules.retention.rules import evaluate_retention_schedule
 from backend.modules.vendors.models import VendorProcessor
 from backend.modules.vendors.security_posture import VendorSecurityPostureRecord
 from backend.modules.vendors.security_rules import evaluate_vendor_security_posture
@@ -56,6 +58,7 @@ def suggest_capa_actions(
     lia_by_activity: dict[str, LIAAssessmentResult] | None = None,
     toms_by_activity: dict[str, TOMSControlsRecord] | None = None,
     vendor_security_by_vendor: dict[str, VendorSecurityPostureRecord] | None = None,
+    retention_by_activity: dict[str, RetentionScheduleRecord] | None = None,
 ) -> list[CAPASuggestion]:
     """Detecta acciones CAPA sugeridas deduplicadas contra CAPAs abiertas/en curso."""
     active_keys = {
@@ -248,6 +251,37 @@ def suggest_capa_actions(
                     severity=sev,
                     owner_role="CISO",
                     reason_code="VENDOR_SECURITY_NIS2_GAP",
+                )
+            )
+
+    ret_map = retention_by_activity or {}
+    for act in rat_activities:
+        sch = ret_map.get(act.id)
+        if sch is None:
+            continue
+        ev = evaluate_retention_schedule(sch)
+        if ev.alert_status == "block_overdue":
+            _add(
+                CAPASuggestion(
+                    title=f"Ejecutar bloqueo Art. 32 LOPDGDD en {act.name}",
+                    description=ev.explanation,
+                    source_module="retention",
+                    source_entity_id=act.id,
+                    severity="critical",
+                    owner_role="Legal",
+                    reason_code="RETENTION_BLOCK_OVERDUE",
+                )
+            )
+        elif ev.alert_status == "deletion_overdue":
+            _add(
+                CAPASuggestion(
+                    title=f"Ejecutar supresion definitiva tras bloqueo en {act.name}",
+                    description=ev.explanation,
+                    source_module="retention",
+                    source_entity_id=act.id,
+                    severity="critical",
+                    owner_role="Legal",
+                    reason_code="RETENTION_DELETION_OVERDUE",
                 )
             )
 

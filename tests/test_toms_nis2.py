@@ -117,7 +117,7 @@ def test_toms_nis2_rules_ledger_capa_kpis_and_dossier(tmp_path: Path) -> None:
         with zipfile.ZipFile(io.BytesIO(zip_resp.content), "r") as zf:
             assert "02_RAT_y_EIPD_AI_Act/riesgos_dpia_lia_toms.json" in zf.namelist()
             manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
-            assert manifest["version"] == "6.3.0"
+            assert manifest["version"] == "6.4.0"
             for entry in manifest["files"]:
                 raw = zf.read(entry["path"])
                 assert hashlib.sha256(raw).hexdigest() == entry["sha256"]

@@ -26,6 +26,8 @@ LedgerModule = Literal[
     "incidents",
     "dsar",
     "capa",
+    "retention",
+    "docgen",
     "workspace",
     "dossier",
 ]

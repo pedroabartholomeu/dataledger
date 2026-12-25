@@ -138,4 +138,5 @@ class PrivacyOpsExecutiveKPIs(BaseModel):
     vendors_nis2_security_gaps: int = 0
     capa_open_count: int = 0
     capa_overdue_count: int = 0
+    retention_overdue_count: int = 0
     department_bottlenecks: list[DepartmentBottleneckMetric] = Field(default_factory=list)
