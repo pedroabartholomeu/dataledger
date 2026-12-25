@@ -4,11 +4,18 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from backend.core.ai_client import LocalAIClient
+from backend.core.audit_ledger import (
+    SQLiteAuditLedgerRepository,
+    get_audit_ledger_repository,
+    record_ledger_event,
+)
 from backend.core.config import settings
 from backend.core.exporters import build_audit_json_payload, export_to_json_str
 from backend.core.logging_config import get_logger
 from backend.core.pdf_reports import build_dsar_pdf, build_executive_analytics_pdf
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
+from backend.modules.capa.repository import SQLiteCAPARepository
+from backend.modules.capa.router import get_capa_repository
 from backend.modules.dsar_ops.analytics import compute_privacy_ops_kpis
 from backend.modules.dsar_ops.exporters import (
     export_analytics_to_csv,
@@ -69,6 +76,7 @@ def get_privacy_ops_analytics(
     shadow_repo: Annotated[ShadowDataRepository, Depends(get_shadow_repository)],
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    capa_repo: Annotated[SQLiteCAPARepository, Depends(get_capa_repository)],
 ):
     kpis = compute_privacy_ops_kpis(
         dsar_requests=dsar_repo.list_all(),
@@ -79,6 +87,7 @@ def get_privacy_ops_analytics(
         dpia_screenings_by_activity=rat_repo.list_latest_dpia_by_activity(),
         tia_assessments_by_vendor=vendor_repo.list_latest_tia_by_vendor(),
         ai_act_by_activity=rat_repo.list_latest_ai_act_by_activity(),
+        capa_actions=capa_repo.list_actions(),
     )
     return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, kpis.model_dump(mode="json"))
 
@@ -90,6 +99,7 @@ def export_privacy_ops_analytics(
     shadow_repo: Annotated[ShadowDataRepository, Depends(get_shadow_repository)],
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    capa_repo: Annotated[SQLiteCAPARepository, Depends(get_capa_repository)],
     manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
     export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
@@ -102,6 +112,7 @@ def export_privacy_ops_analytics(
         dpia_screenings_by_activity=rat_repo.list_latest_dpia_by_activity(),
         tia_assessments_by_vendor=vendor_repo.list_latest_tia_by_vendor(),
         ai_act_by_activity=rat_repo.list_latest_ai_act_by_activity(),
+        capa_actions=capa_repo.list_actions(),
     ).model_dump(mode="json")
 
     if export_format == "pdf":
@@ -138,9 +149,22 @@ def upsert_dsar_request(
     request: DSARRequest,
     dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     dsar_repo.upsert(request)
     evaluated = _evaluate_bundle(request, rat_repo, dsar_repo, include_events=False)
+    record_ledger_event(
+        ledger_repo,
+        module="dsar",
+        action="dsar.saved",
+        entity_id=request.request_id,
+        actor="dpo",
+        payload_summary={
+            "right_type": request.right_type.value,
+            "status": request.status.value,
+            "sla_status": evaluated["evaluation"]["sla_status"],
+        },
+    )
     logger.info(
         "dsar_request_saved request_id=%s right=%s sla=%s alerts=%d",
         request.request_id,
@@ -178,9 +202,18 @@ def get_dsar_request(
 def delete_dsar_request(
     request_id: str,
     dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if not dsar_repo.delete(request_id):
         raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
+    record_ledger_event(
+        ledger_repo,
+        module="dsar",
+        action="dsar.deleted",
+        entity_id=request_id,
+        actor="dpo",
+        payload_summary={"deleted": True},
+    )
     return {"status": "deleted", "request_id": request_id}
 
 
@@ -189,6 +222,7 @@ def add_dsar_event(
     request_id: str,
     event: DSAREventRecord,
     dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if dsar_repo.get_by_id(request_id) is None:
         raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
@@ -198,6 +232,14 @@ def add_dsar_event(
             detail="El request_id del evento no coincide con la ruta",
         )
     dsar_repo.add_event(event)
+    record_ledger_event(
+        ledger_repo,
+        module="dsar",
+        action="dsar.event_recorded",
+        entity_id=request_id,
+        actor=event.actor,
+        payload_summary={"event_id": event.event_id, "action": event.action},
+    )
     return {"status": "recorded", "event": event.model_dump(mode="json")}
 
 

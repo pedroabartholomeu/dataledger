@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
+from backend.core.audit_ledger import SQLiteAuditLedgerRepository, record_ledger_event
 from backend.core.logging_config import get_logger
 from backend.core.workspace_templates import WorkspaceTemplateId
 from backend.core.workspaces import (
@@ -43,6 +44,17 @@ def create_workspace(
     except FileExistsError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     logger.info("workspace_created name=%s template=%s", created["name"], body.template)
+    ledger_repo = SQLiteAuditLedgerRepository(
+        database_url=manager.get_workspace_database_url(created["name"])
+    )
+    record_ledger_event(
+        ledger_repo,
+        module="workspace",
+        action="workspace.created",
+        entity_id=created["name"],
+        actor="system",
+        payload_summary={"template": body.template},
+    )
     return created
 
 
@@ -101,4 +113,15 @@ async def restore_workspace_backup(
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     logger.info("workspace_backup_restored name=%s bytes=%d", valid, len(payload))
+    ledger_repo = SQLiteAuditLedgerRepository(
+        database_url=manager.get_workspace_database_url(valid)
+    )
+    record_ledger_event(
+        ledger_repo,
+        module="workspace",
+        action="workspace.backup_restored",
+        entity_id=valid,
+        actor="system",
+        payload_summary={"bytes": len(payload)},
+    )
     return {"status": "restored", "workspace": restored}

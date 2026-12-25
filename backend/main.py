@@ -10,8 +10,11 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.core.config import settings
+from backend.core.dossier_router import router as dossier_router
+from backend.core.ledger_router import router as ledger_router
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.core.workspaces_router import router as workspaces_router
+from backend.modules.capa.router import router as capa_router
 from backend.modules.dsar_ops.router import router as dsar_router
 from backend.modules.incidents.router import router as incidents_router
 from backend.modules.lineage.router import router as lineage_router
@@ -55,6 +58,9 @@ app.include_router(incidents_router)
 app.include_router(dsar_router)
 app.include_router(vendors_router)
 app.include_router(lineage_router)
+app.include_router(capa_router)
+app.include_router(ledger_router)
+app.include_router(dossier_router)
 
 
 def trigger_process_shutdown() -> None:

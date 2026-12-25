@@ -1,0 +1,61 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Response
+
+from backend.core.audit_ledger import (
+    SQLiteAuditLedgerRepository,
+    get_audit_ledger_repository,
+)
+from backend.core.dossier_exporter import build_aepd_dossier_zip
+from backend.core.logging_config import get_logger
+from backend.core.workspaces import WorkspaceManager, get_workspace_manager
+from backend.modules.capa.repository import SQLiteCAPARepository
+from backend.modules.capa.router import get_capa_repository
+from backend.modules.dsar_ops.repository import DSARRepository
+from backend.modules.dsar_ops.router import get_dsar_repository
+from backend.modules.incidents.repository import IncidentRepository
+from backend.modules.incidents.router import get_incident_repository
+from backend.modules.rat_grc.repository import RATRepository
+from backend.modules.rat_grc.router import get_rat_repository
+from backend.modules.shadow_data.repository import ShadowDataRepository
+from backend.modules.shadow_data.router import get_shadow_repository
+from backend.modules.vendors.repository import VendorRepository
+from backend.modules.vendors.router import get_vendor_repository
+
+logger = get_logger(__name__)
+router = APIRouter(prefix="/api/v1/dossier", tags=["Dossier de Inspeccion AEPD"])
+
+
+@router.post("/export")
+def export_aepd_dossier(
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    shadow_repo: Annotated[ShadowDataRepository, Depends(get_shadow_repository)],
+    inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    capa_repo: Annotated[SQLiteCAPARepository, Depends(get_capa_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
+) -> Response:
+    workspace_name = manager.get_active_workspace()
+    filename, zip_bytes, manifest = build_aepd_dossier_zip(
+        workspace_name=workspace_name,
+        rat_repo=rat_repo,
+        shadow_repo=shadow_repo,
+        inc_repo=inc_repo,
+        dsar_repo=dsar_repo,
+        vendor_repo=vendor_repo,
+        capa_repo=capa_repo,
+        ledger_repo=ledger_repo,
+    )
+    logger.info(
+        "dossier_exported workspace=%s bytes=%d files=%d",
+        workspace_name,
+        len(zip_bytes),
+        len(manifest["files"]),
+    )
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

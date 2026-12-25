@@ -3,6 +3,11 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
+from backend.core.audit_ledger import (
+    SQLiteAuditLedgerRepository,
+    get_audit_ledger_repository,
+    record_ledger_event,
+)
 from backend.core.exporters import (
     build_audit_json_payload,
     export_rat_to_csv,
@@ -66,9 +71,23 @@ def list_activities(repo: Annotated[RATRepository, Depends(get_rat_repository)])
 def upsert_activity(
     activity: TreatmentActivity,
     repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     repo.upsert(activity)
     findings = evaluate_treatment_compliance(activity)
+    record_ledger_event(
+        ledger_repo,
+        module="rat",
+        action="rat.saved",
+        entity_id=activity.id,
+        actor="dpo",
+        payload_summary={
+            "department": activity.department,
+            "has_special_categories": activity.has_special_categories,
+            "findings_count": len(findings),
+            "dpo_validated": activity.dpo_validated,
+        },
+    )
     return {
         "status": "saved",
         "activity_id": activity.id,
@@ -105,9 +124,18 @@ def audit_single_activity(
 def delete_activity(
     activity_id: str,
     repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if not repo.delete(activity_id):
         raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
+    record_ledger_event(
+        ledger_repo,
+        module="rat",
+        action="rat.deleted",
+        entity_id=activity_id,
+        actor="dpo",
+        payload_summary={"deleted": True},
+    )
     return {"status": "deleted", "activity_id": activity_id}
 
 
@@ -131,6 +159,7 @@ def add_activity_review(
     activity_id: str,
     review: DPOReviewRecord,
     repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if not repo.get_by_id(activity_id):
         raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
@@ -140,6 +169,14 @@ def add_activity_review(
             detail="El activity_id de la revisión no coincide con la ruta",
         )
     repo.add_review(review)
+    record_ledger_event(
+        ledger_repo,
+        module="rat",
+        action="rat.review_recorded",
+        entity_id=activity_id,
+        actor=review.reviewer,
+        payload_summary={"review_id": review.review_id, "decision": review.decision},
+    )
     return {"status": "recorded", "review": review.model_dump(mode="json")}
 
 
@@ -148,12 +185,25 @@ def run_activity_dpia_screening(
     activity_id: str,
     screening_input: DPIAScreeningInput,
     repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     activity = repo.get_by_id(activity_id)
     if not activity:
         raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
     result = evaluate_dpia_screening(activity, screening_input)
     repo.add_dpia_screening(result)
+    record_ledger_event(
+        ledger_repo,
+        module="dpia",
+        action="dpia.screened",
+        entity_id=activity_id,
+        actor="dpo",
+        payload_summary={
+            "screening_id": result.screening_id,
+            "outcome": result.outcome,
+            "criteria_count": result.criteria_count,
+        },
+    )
     return {"status": "recorded", "screening": result.model_dump(mode="json")}
 
 
@@ -178,6 +228,7 @@ def decide_activity_dpia_screening(
     screening_id: str,
     decision: DPIADecisionRequest,
     repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if not repo.get_by_id(activity_id):
         raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
@@ -193,6 +244,17 @@ def decide_activity_dpia_screening(
         }
     )
     repo.update_dpia_decision(updated)
+    record_ledger_event(
+        ledger_repo,
+        module="dpia",
+        action="dpia.decision_recorded",
+        entity_id=activity_id,
+        actor=decision.decided_by.strip(),
+        payload_summary={
+            "screening_id": screening_id,
+            "dpo_decision": decision.dpo_decision,
+        },
+    )
     return {"status": "updated", "screening": updated.model_dump(mode="json")}
 
 
@@ -201,6 +263,7 @@ def run_activity_ai_act_assessment(
     activity_id: str,
     ai_input: AIActAssessmentInput,
     repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     activity = repo.get_by_id(activity_id)
     if not activity:
@@ -209,6 +272,18 @@ def run_activity_ai_act_assessment(
     latest_dpia = screenings[0] if screenings else None
     result = evaluate_ai_act_assessment(activity, ai_input, latest_dpia=latest_dpia)
     repo.add_ai_act_assessment(result)
+    record_ledger_event(
+        ledger_repo,
+        module="ai_act",
+        action="ai_act.assessed",
+        entity_id=activity_id,
+        actor="dpo",
+        payload_summary={
+            "assessment_id": result.assessment_id,
+            "risk_tier": result.risk_tier,
+            "fria_required": result.fria_required,
+        },
+    )
     return {"status": "recorded", "assessment": result.model_dump(mode="json")}
 
 
@@ -233,6 +308,7 @@ def decide_activity_ai_act_assessment(
     assessment_id: str,
     decision: AIActDecisionRequest,
     repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if not repo.get_by_id(activity_id):
         raise HTTPException(status_code=404, detail="Actividad de tratamiento no encontrada")
@@ -248,6 +324,17 @@ def decide_activity_ai_act_assessment(
         }
     )
     repo.update_ai_act_decision(updated)
+    record_ledger_event(
+        ledger_repo,
+        module="ai_act",
+        action="ai_act.decision_recorded",
+        entity_id=activity_id,
+        actor=decision.decided_by.strip(),
+        payload_summary={
+            "assessment_id": assessment_id,
+            "dpo_decision": decision.dpo_decision,
+        },
+    )
     return {"status": "updated", "assessment": updated.model_dump(mode="json")}
 
 

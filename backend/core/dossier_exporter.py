@@ -1,0 +1,181 @@
+import hashlib
+import io
+import json
+import zipfile
+from datetime import UTC, datetime
+from typing import Any
+
+from backend.core.audit_ledger import (
+    LEDGER_RULES_VERSION,
+    SQLiteAuditLedgerRepository,
+    record_ledger_event,
+)
+from backend.core.exporters import export_rat_to_csv, export_to_json_str
+from backend.core.pdf_governance_reports import build_capa_pdf, build_ledger_pdf
+from backend.core.pdf_reports import (
+    build_executive_analytics_pdf,
+    build_rat_pdf,
+    build_vendors_pdf,
+)
+from backend.modules.capa.exporters import export_capa_to_csv
+from backend.modules.capa.repository import SQLiteCAPARepository
+from backend.modules.capa.rules import CAPA_RULES_VERSION
+from backend.modules.dsar_ops.analytics import compute_privacy_ops_kpis
+from backend.modules.dsar_ops.repository import DSARRepository
+from backend.modules.dsar_ops.rules import DSAR_RULES_VERSION
+from backend.modules.incidents.repository import IncidentRepository
+from backend.modules.rat_grc.repository import RATRepository
+from backend.modules.rat_grc.rules import RULES_VERSION, evaluate_treatment_compliance
+from backend.modules.shadow_data.repository import ShadowDataRepository
+from backend.modules.vendors.exporters import export_vendors_to_csv
+from backend.modules.vendors.repository import VendorRepository
+from backend.modules.vendors.rules import VENDOR_RULES_VERSION, evaluate_vendor_compliance
+
+DATALEDGER_VERSION = "6.2.0"
+
+
+def _sha256_hex(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def build_aepd_dossier_zip(
+    *,
+    workspace_name: str,
+    rat_repo: RATRepository,
+    shadow_repo: ShadowDataRepository,
+    inc_repo: IncidentRepository,
+    dsar_repo: DSARRepository,
+    vendor_repo: VendorRepository,
+    capa_repo: SQLiteCAPARepository,
+    ledger_repo: SQLiteAuditLedgerRepository,
+) -> tuple[str, bytes, dict[str, Any]]:
+    """Genera un Dossier de Inspeccion AEPD en memoria (.zip) con manifest SHA-256."""
+    now_utc = datetime.now(UTC)
+    stamp = now_utc.strftime("%Y%m%d")
+    filename = f"DataLedger_Dossier_{workspace_name}_{stamp}.zip"
+
+    rat_activities = rat_repo.list_all()
+    dpia_map = rat_repo.list_latest_dpia_by_activity()
+    ai_act_map = rat_repo.list_latest_ai_act_by_activity()
+    vendors = vendor_repo.list_all()
+    tia_map = vendor_repo.list_latest_tia_by_vendor()
+    capa_actions = capa_repo.list_actions()
+    dsar_requests = dsar_repo.list_all()
+    shadow_scans = shadow_repo.list_all()
+    incident_tickets = inc_repo.list_all()
+
+    # Sella primero la exportacion para que conste en el propio audit_ledger.json
+    sealed_event = record_ledger_event(
+        ledger_repo,
+        module="dossier",
+        action="dossier.exported",
+        entity_id=filename,
+        actor="dpo",
+        payload_summary={
+            "workspace": workspace_name,
+            "rat_count": len(rat_activities),
+            "vendors_count": len(vendors),
+            "capa_count": len(capa_actions),
+        },
+    )
+
+    kpis = compute_privacy_ops_kpis(
+        dsar_requests=dsar_requests,
+        rat_activities=rat_activities,
+        shadow_scans=shadow_scans,
+        incident_tickets=incident_tickets,
+        vendors=vendors,
+        dpia_screenings_by_activity=dpia_map,
+        tia_assessments_by_vendor=tia_map,
+        ai_act_by_activity=ai_act_map,
+        capa_actions=capa_actions,
+    ).model_dump(mode="json")
+
+    rat_entries = [
+        {
+            "activity": act.model_dump(mode="json"),
+            "findings": [f.model_dump(mode="json") for f in evaluate_treatment_compliance(act)],
+            "latest_dpia_screening": (
+                dpia_map[act.id].model_dump(mode="json") if act.id in dpia_map else None
+            ),
+            "latest_ai_act_assessment": (
+                ai_act_map[act.id].model_dump(mode="json") if act.id in ai_act_map else None
+            ),
+        }
+        for act in rat_activities
+    ]
+
+    vendor_entries = [
+        {
+            "vendor": v.model_dump(mode="json"),
+            "signals": [
+                s.model_dump(mode="json") for s in evaluate_vendor_compliance(v, rat_activities)
+            ],
+            "latest_tia": tia_map[v.id].model_dump(mode="json") if v.id in tia_map else None,
+        }
+        for v in vendors
+    ]
+
+    capa_dicts = [a.model_dump(mode="json") for a in capa_actions]
+    ledger_events = [ev.model_dump(mode="json") for ev in ledger_repo.list_all_ordered()]
+    ledger_verification = ledger_repo.verify_chain().model_dump(mode="json")
+
+    files: dict[str, bytes] = {
+        "01_Resumen_Ejecutivo/resumen_ejecutivo.pdf": build_executive_analytics_pdf(
+            kpis, workspace_name, DSAR_RULES_VERSION
+        ),
+        "02_RAT_y_EIPD_AI_Act/rat_oficial.pdf": build_rat_pdf(
+            rat_entries, workspace_name, RULES_VERSION
+        ),
+        "02_RAT_y_EIPD_AI_Act/rat_datos.csv": export_rat_to_csv(
+            rat_entries, RULES_VERSION
+        ).encode("utf-8"),
+        "03_Proveedores_y_TIA/proveedores_tia.pdf": build_vendors_pdf(
+            vendor_entries, workspace_name, VENDOR_RULES_VERSION
+        ),
+        "03_Proveedores_y_TIA/proveedores.csv": export_vendors_to_csv(vendor_entries).encode(
+            "utf-8"
+        ),
+        "04_Planes_CAPA/planes_accion_capa.pdf": build_capa_pdf(
+            capa_dicts, workspace_name, CAPA_RULES_VERSION
+        ),
+        "04_Planes_CAPA/capa.csv": export_capa_to_csv(capa_actions).encode("utf-8"),
+        "05_Libro_Mayor_SHA256/audit_ledger.pdf": build_ledger_pdf(
+            ledger_events, ledger_verification, workspace_name, LEDGER_RULES_VERSION
+        ),
+        "05_Libro_Mayor_SHA256/audit_ledger.json": export_to_json_str(
+            "audit_ledger",
+            LEDGER_RULES_VERSION,
+            {"verification": ledger_verification, "events": ledger_events},
+        ).encode("utf-8"),
+    }
+
+    manifest: dict[str, Any] = {
+        "product": "DataLedger",
+        "version": DATALEDGER_VERSION,
+        "workspace": workspace_name,
+        "generated_at_utc": now_utc.isoformat(),
+        "ledger_sealed_seq_id": sealed_event.seq_id,
+        "ledger_head_hash": ledger_verification["head_hash"],
+        "ledger_verification_status": ledger_verification["status"],
+        "requires_human_review": True,
+        "files": [
+            {
+                "path": path,
+                "size_bytes": len(content),
+                "sha256": _sha256_hex(content),
+            }
+            for path, content in files.items()
+        ],
+    }
+
+    zip_buf = io.BytesIO()
+    with zipfile.ZipFile(zip_buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for path, content in files.items():
+            zf.writestr(path, content)
+        zf.writestr(
+            "manifest.json",
+            json.dumps(manifest, indent=2, ensure_ascii=False, sort_keys=True).encode("utf-8"),
+        )
+
+    return filename, zip_buf.getvalue(), manifest

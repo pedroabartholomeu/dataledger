@@ -4,6 +4,11 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from backend.core.ai_client import LocalAIClient
+from backend.core.audit_ledger import (
+    SQLiteAuditLedgerRepository,
+    get_audit_ledger_repository,
+    record_ledger_event,
+)
 from backend.core.config import settings
 from backend.core.exporters import (
     build_audit_json_payload,
@@ -64,9 +69,21 @@ def upsert_incident_ticket(
     ticket: SecurityIncidentTicket,
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     inc_repo.upsert(ticket)
     evaluated = _evaluate_bundle(ticket, rat_repo, inc_repo, include_decisions=False)
+    record_ledger_event(
+        ledger_repo,
+        module="incidents",
+        action="incident.saved",
+        entity_id=ticket.incident_id,
+        actor="soc",
+        payload_summary={
+            "risk_level": evaluated["risk_breakdown"]["risk_level"],
+            "clocks_count": len(evaluated["deadlines"]),
+        },
+    )
     logger.info(
         "incident_ticket_saved incident_id=%s risk=%s clocks=%d",
         ticket.incident_id,
@@ -103,9 +120,18 @@ def get_incident_ticket(
 def delete_incident_ticket(
     incident_id: str,
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if not inc_repo.delete(incident_id):
         raise HTTPException(status_code=404, detail="Ticket de incidente no encontrado")
+    record_ledger_event(
+        ledger_repo,
+        module="incidents",
+        action="incident.deleted",
+        entity_id=incident_id,
+        actor="dpo",
+        payload_summary={"deleted": True},
+    )
     return {"status": "deleted", "incident_id": incident_id}
 
 
@@ -114,6 +140,7 @@ def add_incident_decision(
     incident_id: str,
     decision: IncidentDecisionRecord,
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if inc_repo.get_by_id(incident_id) is None:
         raise HTTPException(status_code=404, detail="Ticket de incidente no encontrado")
@@ -123,6 +150,19 @@ def add_incident_decision(
             detail="El incident_id de la decisión no coincide con la ruta",
         )
     inc_repo.add_decision(decision)
+    record_ledger_event(
+        ledger_repo,
+        module="incidents",
+        action="incident.decision_recorded",
+        entity_id=incident_id,
+        actor=decision.role,
+        payload_summary={
+            "decision_id": decision.decision_id,
+            "notify_aepd": decision.notify_aepd,
+            "notify_csirt_nis2": decision.notify_csirt_nis2,
+            "notify_data_subjects": decision.notify_data_subjects,
+        },
+    )
     logger.info(
         "incident_decision_recorded incident_id=%s role=%s notify_aepd=%s notify_csirt=%s",
         incident_id,
