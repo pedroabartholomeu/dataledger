@@ -43,6 +43,7 @@ const SOURCE_OPTIONS: { value: CAPASourceModule; label: string }[] = [
   { value: "incidents", label: "SOC ↔ DPO" },
   { value: "dsar", label: "DSAR / ARSOPOL" },
   { value: "retention", label: "Retención (Art. 32)" },
+  { value: "training", label: "Formación (Art. 39)" },
 ];
 
 export function CapaFormModal({

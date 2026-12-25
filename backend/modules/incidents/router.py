@@ -52,15 +52,18 @@ def _evaluate_bundle(
     risk = compute_enisa_risk(ticket)
     deadlines = evaluate_regulatory_deadlines(ticket, risk)
     rat_checks = evaluate_rat_cross_checks(ticket, rat_repo.list_all())
+    exemptions = inc_repo.list_art34_exemptions(ticket.incident_id)
     bundle: dict[str, Any] = {
         "ticket": ticket.model_dump(mode="json"),
         "risk_breakdown": risk.model_dump(mode="json"),
         "deadlines": [d.model_dump(mode="json") for d in deadlines],
         "rat_cross_checks": [c.model_dump(mode="json") for c in rat_checks],
+        "latest_art34_exemption": exemptions[0].model_dump(mode="json") if exemptions else None,
     }
     if include_decisions:
         decisions = inc_repo.list_decisions(ticket.incident_id)
         bundle["decisions"] = [d.model_dump(mode="json") for d in decisions]
+        bundle["art34_exemptions"] = [e.model_dump(mode="json") for e in exemptions]
     return bundle
 
 

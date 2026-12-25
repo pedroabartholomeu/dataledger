@@ -17,6 +17,7 @@ const DOSSIER_CHECKLIST = [
   "04_Planes_CAPA/planes_accion_capa.pdf + capa.csv",
   "05_Libro_Mayor_SHA256/audit_ledger.pdf + audit_ledger.json",
   "06_Retencion_y_Bloqueo/calendario_retencion.pdf + retencion.csv",
+  "07_Formacion_Art39/formacion_concienciacion.pdf + formacion.csv",
   "manifest.json (SHA-256 individual por archivo)",
 ];
 

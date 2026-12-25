@@ -97,7 +97,7 @@ export function ExecutivePulseView({
       label: "Planes CAPA",
       value: loading || !analytics ? "—" : String(analytics.capa_open_count ?? 0),
       detail: analytics
-        ? `${analytics.capa_overdue_count ?? 0} vencidas · remediación activa`
+        ? `${analytics.capa_overdue_count ?? 0} vencidas · ${analytics.training_expired_count ?? 0} form. caduc. (${(analytics.training_avg_completion_pct ?? 0).toFixed(0)}%)`
         : "Sin datos",
       target: "capa",
     },

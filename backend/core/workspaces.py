@@ -42,6 +42,8 @@ EXPECTED_SCHEMA_TABLES = {
     "capa_actions",
     "retention_schedules",
     "retention_certificates",
+    "training_sessions",
+    "incident_art34_exemptions",
 }
 ACTIVE_MARKER_FILE = ".active_workspace"
 DEFAULT_WORKSPACE = "demo"
@@ -75,6 +77,7 @@ def init_all_module_schemas(database_url: str) -> None:
     from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
     from backend.modules.retention.repository import SQLiteRetentionRepository
     from backend.modules.shadow_data.repository import SQLiteShadowDataRepository
+    from backend.modules.training.repository import SQLiteTrainingRepository
     from backend.modules.vendors.repository import SQLiteVendorRepository
 
     SQLiteRATRepository(database_url=database_url).init_schema()
@@ -86,6 +89,7 @@ def init_all_module_schemas(database_url: str) -> None:
     SQLiteAuditLedgerRepository(database_url=database_url).init_schema()
     SQLiteCAPARepository(database_url=database_url).init_schema()
     SQLiteRetentionRepository(database_url=database_url).init_schema()
+    SQLiteTrainingRepository(database_url=database_url).init_schema()
 
 
 class WorkspaceManager:

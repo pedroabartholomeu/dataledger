@@ -14,6 +14,7 @@ CAPASourceModule = Literal[
     "incidents",
     "dsar",
     "retention",
+    "training",
     "manual",
 ]
 CAPASeverity = Literal["low", "medium", "high", "critical"]

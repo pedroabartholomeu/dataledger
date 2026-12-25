@@ -40,6 +40,8 @@ from backend.modules.retention.repository import SQLiteRetentionRepository
 from backend.modules.retention.router import get_retention_repository
 from backend.modules.shadow_data.repository import ShadowDataRepository
 from backend.modules.shadow_data.router import get_shadow_repository
+from backend.modules.training.repository import SQLiteTrainingRepository
+from backend.modules.training.router import get_training_repository
 from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.router import get_vendor_repository
 
@@ -83,6 +85,7 @@ def get_privacy_ops_analytics(
     capa_repo: Annotated[SQLiteCAPARepository, Depends(get_capa_repository)],
     risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
     ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
+    trn_repo: Annotated[SQLiteTrainingRepository, Depends(get_training_repository)],
 ):
     kpis = compute_privacy_ops_kpis(
         dsar_requests=dsar_repo.list_all(),
@@ -99,6 +102,7 @@ def get_privacy_ops_analytics(
         toms_by_activity=risk_repo.list_toms_by_activity(),
         vendor_security_by_vendor=vendor_repo.list_security_postures(),
         retention_by_activity=ret_repo.list_schedules(),
+        training_sessions=trn_repo.list_all(),
     )
     return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, kpis.model_dump(mode="json"))
 
@@ -113,6 +117,7 @@ def export_privacy_ops_analytics(
     capa_repo: Annotated[SQLiteCAPARepository, Depends(get_capa_repository)],
     risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
     ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
+    trn_repo: Annotated[SQLiteTrainingRepository, Depends(get_training_repository)],
     manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
     export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
@@ -131,6 +136,7 @@ def export_privacy_ops_analytics(
         toms_by_activity=risk_repo.list_toms_by_activity(),
         vendor_security_by_vendor=vendor_repo.list_security_postures(),
         retention_by_activity=ret_repo.list_schedules(),
+        training_sessions=trn_repo.list_all(),
     ).model_dump(mode="json")
 
     if export_format == "pdf":

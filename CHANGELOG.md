@@ -2,6 +2,20 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [6.5.0] - 2026-12-25
+
+### Added
+- **Registro de Formación y Concienciación (`Art. 39.1.b RGPD` — `backend/modules/training/`):**
+  - Tabla `training_sessions` (sin PII de asistentes) registrada en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
+  - Reglas deterministas `R-TRN-01..03` (`valid`, `renewal_due_soon`, `expired` y cobertura < 80%), exportación `CSV/PDF`, sellado SHA-256 (`training.*`), sugerencias `CAPA` y KPIs `training_expired_count` / `training_avg_completion_pct`.
+  - Carpeta `07_Formacion_Art39/` (`formacion_concienciacion.pdf` + `formacion.csv`) añadida al Dossier AEPD `.zip`.
+- **Exención por Cifrado (`Art. 34.3.a/b RGPD`) y Mapeo Sede AEPD (72h) / INCIBE-NIS2 (24h):**
+  - `backend/modules/incidents/art34_exemption.py` (`R-EX34-01..04`), tabla append-only `incident_art34_exemptions`, decisión DPO, advertencia de disponibilidad y sección en PDF del incidente.
+  - `backend/modules/incidents/notification_mapper.py` y `response_router.py`: 5 bloques Sede AEPD 72h + 4 bloques INCIBE/NIS2 24h en `JSON/MD/PDF` con sellado SHA-256.
+- **Frontend:**
+  - Nueva vista `Formación Art. 39` (`TrainingPanel.tsx`, `TrainingFormModal.tsx`) en `Auditoría y Evidencias`.
+  - Pestañas `Exención Art. 34.3.a` (`IncidentArt34Section.tsx`) y `Sede AEPD / INCIBE 24h` (`IncidentNotificationBlocksSection.tsx`) en `IncidentDetailDrawer.tsx`.
+
 ## [6.4.0] - 2026-12-25
 
 ### Added

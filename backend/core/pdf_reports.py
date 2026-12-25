@@ -263,6 +263,21 @@ def build_incident_pdf(
             )
         )
 
+    art34 = evaluated_detail.get("latest_art34_exemption")
+    if art34:
+        flowables.append(make_section_heading("5. Exención Art. 34.3 RGPD"))
+        flowables.append(
+            make_kv_table(
+                [
+                    ("ID / Resultado", f"{art34.get('eval_id')} / {art34.get('outcome')}"),
+                    ("Advertencia disponibilidad", "Sí" if art34.get("availability_impact_warning") else "No"),
+                    ("Decisión DPO", f"{art34.get('dpo_decision')} ({art34.get('decided_by') or '-'})"),
+                    ("Explicación", art34.get("explanation") or "-"),
+                ],
+                [52 * mm, 130 * mm],
+            )
+        )
+
     return build_pdf_document(
         title=f"Dossier de Incidente SOC ↔ DPO: {ticket.get('incident_id', '')}",
         subtitle="Triaje técnico-legal RGPD (Art. 33/34) y NIS2 (alerta temprana 24h CSIRT).",
@@ -383,7 +398,7 @@ def build_executive_analytics_pdf(
                 [
                     "6. Planes de Acción (CAPA)",
                     f"{kpis.get('capa_open_count', 0)} abiertas",
-                    f"{kpis.get('capa_overdue_count', 0)} vencidas | {kpis.get('retention_overdue_count', 0)} hitos retención Art. 32 vencidos",
+                    f"{kpis.get('capa_overdue_count', 0)} vencidas | {kpis.get('retention_overdue_count', 0)} retenc. Art. 32 | {kpis.get('training_expired_count', 0)} form. caduc. ({kpis.get('training_avg_completion_pct', 0)}% cob.)",
                 ],
             ],
             [52 * mm, 36 * mm, 94 * mm],

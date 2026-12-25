@@ -133,5 +133,7 @@ export interface PrivacyOpsExecutiveKPIs {
   capa_open_count?: number;
   capa_overdue_count?: number;
   retention_overdue_count?: number;
+  training_expired_count?: number;
+  training_avg_completion_pct?: number;
   department_bottlenecks: DepartmentBottleneckMetric[];
 }

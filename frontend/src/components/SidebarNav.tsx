@@ -5,6 +5,7 @@ import {
   ClockCounterClockwise,
   FileMagnifyingGlass,
   Fingerprint,
+  GraduationCap,
   ListChecks,
   ShieldCheck,
   SidebarSimple,
@@ -36,6 +37,7 @@ const VIEW_ICONS: Record<AppViewId, Icon> = {
   incidents: Siren,
   capa: ListChecks,
   ledger: Fingerprint,
+  training: GraduationCap,
   audit: Archive,
 };
 

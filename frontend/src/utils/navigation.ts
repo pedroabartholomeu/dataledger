@@ -9,6 +9,7 @@ export type AppViewId =
   | "incidents"
   | "capa"
   | "ledger"
+  | "training"
   | "audit";
 
 export const DEFAULT_VIEW: AppViewId = "pulse";
@@ -114,6 +115,12 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
         id: "ledger",
         label: "Libro Mayor SHA-256",
         shortLabel: "Libro Mayor",
+        sectionLabel: "Auditoría y Evidencias",
+      },
+      {
+        id: "training",
+        label: "Formación Art. 39",
+        shortLabel: "Formación",
         sectionLabel: "Auditoría y Evidencias",
       },
       {

@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
 from backend.core.database import get_connection, resolve_sqlite_target
+from backend.modules.incidents.art34_exemption import Art34ExemptionResult
 from backend.modules.incidents.models import IncidentDecisionRecord, SecurityIncidentTicket
 
 
@@ -33,6 +34,22 @@ class IncidentRepository(ABC):
     def list_decisions(self, incident_id: str) -> list[IncidentDecisionRecord]:
         pass
 
+    @abstractmethod
+    def add_art34_exemption(self, result: Art34ExemptionResult) -> None:
+        pass
+
+    @abstractmethod
+    def list_art34_exemptions(self, incident_id: str) -> list[Art34ExemptionResult]:
+        pass
+
+    @abstractmethod
+    def get_art34_exemption_by_id(self, eval_id: str) -> Art34ExemptionResult | None:
+        pass
+
+    @abstractmethod
+    def update_art34_decision(self, result: Art34ExemptionResult) -> None:
+        pass
+
 
 class SQLiteIncidentRepository(IncidentRepository):
     def __init__(self, database_url: str | None = None) -> None:
@@ -57,6 +74,17 @@ class SQLiteIncidentRepository(IncidentRepository):
                     decision_id TEXT PRIMARY KEY,
                     incident_id TEXT NOT NULL,
                     decided_at_utc TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    FOREIGN KEY(incident_id) REFERENCES incidents_tickets(incident_id) ON DELETE CASCADE
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS incident_art34_exemptions (
+                    eval_id TEXT PRIMARY KEY,
+                    incident_id TEXT NOT NULL,
+                    evaluated_at_utc TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
                     FOREIGN KEY(incident_id) REFERENCES incidents_tickets(incident_id) ON DELETE CASCADE
                 )
@@ -132,3 +160,51 @@ class SQLiteIncidentRepository(IncidentRepository):
                 (incident_id,),
             ).fetchall()
         return [IncidentDecisionRecord.model_validate_json(row["payload_json"]) for row in rows]
+
+    def add_art34_exemption(self, result: Art34ExemptionResult) -> None:
+        with get_connection(self._database_url) as conn:
+            conn.execute(
+                """
+                INSERT INTO incident_art34_exemptions (
+                    eval_id, incident_id, evaluated_at_utc, payload_json
+                ) VALUES (?, ?, ?, ?)
+                """,
+                (
+                    result.eval_id,
+                    result.incident_id,
+                    result.evaluated_at_utc.isoformat(),
+                    result.model_dump_json(),
+                ),
+            )
+            conn.commit()
+
+    def list_art34_exemptions(self, incident_id: str) -> list[Art34ExemptionResult]:
+        with get_connection(self._database_url) as conn:
+            rows = conn.execute(
+                """
+                SELECT payload_json
+                FROM incident_art34_exemptions
+                WHERE incident_id = ?
+                ORDER BY evaluated_at_utc DESC, rowid DESC
+                """,
+                (incident_id,),
+            ).fetchall()
+        return [Art34ExemptionResult.model_validate_json(row["payload_json"]) for row in rows]
+
+    def get_art34_exemption_by_id(self, eval_id: str) -> Art34ExemptionResult | None:
+        with get_connection(self._database_url) as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM incident_art34_exemptions WHERE eval_id = ?",
+                (eval_id,),
+            ).fetchone()
+        if not row:
+            return None
+        return Art34ExemptionResult.model_validate_json(row["payload_json"])
+
+    def update_art34_decision(self, result: Art34ExemptionResult) -> None:
+        with get_connection(self._database_url) as conn:
+            conn.execute(
+                "UPDATE incident_art34_exemptions SET payload_json = ? WHERE eval_id = ?",
+                (result.model_dump_json(), result.eval_id),
+            )
+            conn.commit()
