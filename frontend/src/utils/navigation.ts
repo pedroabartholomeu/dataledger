@@ -6,6 +6,8 @@ export type AppViewId =
   | "vendors"
   | "dsar"
   | "incidents"
+  | "capa"
+  | "ledger"
   | "audit";
 
 export const DEFAULT_VIEW: AppViewId = "pulse";
@@ -89,6 +91,12 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
         shortLabel: "SOC ↔ DPO",
         sectionLabel: "Operaciones y Derechos",
       },
+      {
+        id: "capa",
+        label: "Planes de Acción (CAPA)",
+        shortLabel: "CAPA",
+        sectionLabel: "Operaciones y Derechos",
+      },
     ],
   },
   {
@@ -96,9 +104,15 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
     label: "Auditoría y Evidencias",
     items: [
       {
+        id: "ledger",
+        label: "Libro Mayor SHA-256",
+        shortLabel: "Libro Mayor",
+        sectionLabel: "Auditoría y Evidencias",
+      },
+      {
         id: "audit",
-        label: "Centro de Evidencias",
-        shortLabel: "Evidencias",
+        label: "Dossier AEPD & Backups",
+        shortLabel: "Dossier AEPD",
         sectionLabel: "Auditoría y Evidencias",
       },
     ],

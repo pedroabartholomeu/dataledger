@@ -18,12 +18,14 @@ import type {
 } from "../types/incidents";
 import type { ExportFormat } from "../types/rat";
 import { formatRemainingHours } from "../utils/incidentMetrics";
+import type { CapaFormPrefill } from "./CapaFormModal";
 import { StatusBadge, type BadgeTone } from "./StatusBadge";
 
 interface IncidentDetailDrawerProps {
   incidentId: string | null;
   onClose: () => void;
   onDecisionAdded: () => Promise<void>;
+  onCreateCapa?: (prefill: CapaFormPrefill) => void;
 }
 
 const RISK_META: Record<RiskLevel, { label: string; tone: BadgeTone }> = {
@@ -47,6 +49,7 @@ export function IncidentDetailDrawer({
   incidentId,
   onClose,
   onDecisionAdded,
+  onCreateCapa,
 }: IncidentDetailDrawerProps) {
   const [detail, setDetail] = useState<IncidentDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -225,6 +228,23 @@ export function IncidentDetailDrawer({
               <FileText size={13} aria-hidden="true" />
               {draftLoading ? "Generando..." : "Borrador ejecutivo"}
             </button>
+            {onCreateCapa && (
+              <button
+                type="button"
+                onClick={() =>
+                  onCreateCapa({
+                    source_module: "incidents",
+                    source_entity_id: incidentId,
+                    title: `Acción correctiva del incidente ${incidentId}`,
+                    severity: "high",
+                    owner_role: "CISO",
+                  })
+                }
+                className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--surface)]"
+              >
+                Crear CAPA
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}

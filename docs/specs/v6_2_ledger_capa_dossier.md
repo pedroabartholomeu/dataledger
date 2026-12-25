@@ -62,10 +62,10 @@ Empaqueta en memoria un archivo `DataLedger_Dossier_<workspace>_<YYYYMMDD>.zip`:
    - `manifest.json` en raíz con workspace, versión `6.2.0`, fecha UTC, `ledger_head_hash`, estado de verificación y `SHA-256` individual de cada archivo del `.zip`.
 
 ## 4. Criterios de cierre
-- [ ] `audit_ledger_events` y `capa_actions` registrados en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
-- [ ] Instrumentación automática del ledger en mutaciones de RAT, EIPD, EU AI Act, Proveedores, TIA, Incidentes, DSAR, CAPA, Workspaces y Dossier.
-- [ ] `tests/test_audit_ledger.py`, `tests/test_capa.py` y `tests/test_dossier_export.py` pasando (incluyendo detección real de manipulación en SQLite y validación SHA-256 byte a byte de `manifest.json`).
-- [ ] UI integrada en Sidebar (`Planes de Acción (CAPA)`, `Libro Mayor Inmutable (SHA-256)`, `Centro de Exportación & Dossier AEPD`) y botón rápido `Dossier .zip` en `TopBar`.
-- [ ] Botón `Crear CAPA` en drawers de RAT, Proveedores e Incidentes.
-- [ ] `pytest`, `ruff check .`, `npm test`, `npm run typecheck`, `npm run build`, `npm audit` y QA visual a `1280×800` (claro/oscuro) en verde.
-- [ ] Versión bumped a `6.2.0`, docs actualizados, merge `--no-ff` a `main` y tag anotado `v6.2.0`.
+- [x] `audit_ledger_events` y `capa_actions` registrados en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
+- [x] Instrumentación automática del ledger en mutaciones de RAT, EIPD, EU AI Act, Proveedores, TIA, Incidentes, DSAR, CAPA, Workspaces y Dossier.
+- [x] `tests/test_audit_ledger.py`, `tests/test_capa.py` y `tests/test_dossier_export.py` pasando (incluyendo detección real de manipulación en SQLite y validación SHA-256 byte a byte de `manifest.json`).
+- [x] UI integrada en Sidebar (`Planes de Acción (CAPA)`, `Libro Mayor Inmutable (SHA-256)`, `Dossier AEPD & Backups`) y botón rápido `Dossier .zip` en `TopBar`.
+- [x] Botón `Crear CAPA` en drawers de RAT, Proveedores e Incidentes.
+- [x] `pytest`, `ruff check .`, `npm test`, `npm run typecheck`, `npm run build`, `npm audit` y QA visual a `1280×800` (claro/oscuro) en verde.
+- [x] Versión bumped a `6.2.0`, docs actualizados, merge `--no-ff` a `main` y tag anotado `v6.2.0`.
