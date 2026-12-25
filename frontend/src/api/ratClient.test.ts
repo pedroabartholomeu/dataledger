@@ -4,13 +4,16 @@ import {
   ApiError,
   downloadRatExport,
   listActivities,
+  listAiActAssessments,
   parseApiErrorDetail,
   resolveApiBaseUrl,
+  runAiActAssessment,
   runDpiaScreening,
+  saveAiActDecision,
   saveDpiaDecision,
   upsertActivity,
 } from "./ratClient";
-import { computeRatKpis, filterActivities, getDpiaBadgeMeta } from "../utils/metrics";
+import { computeRatKpis, filterActivities, getAiActBadgeMeta, getDpiaBadgeMeta } from "../utils/metrics";
 import type { EvaluatedActivity, TreatmentActivity } from "../types/rat";
 
 function makeActivity(overrides: Partial<TreatmentActivity> = {}): TreatmentActivity {
@@ -264,5 +267,110 @@ describe("metrics helpers", () => {
     expect(filterActivities(sampleEntries, { search: "", department: "Médico", status: "all" })).toHaveLength(1);
     expect(filterActivities(sampleEntries, { search: "", department: "ALL", status: "compliant" })).toHaveLength(1);
     expect(filterActivities(sampleEntries, { search: "", department: "ALL", status: "with_gaps" })).toHaveLength(1);
+  });
+});
+
+describe("EU AI Act client and badge helper", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("maps EU AI Act risk tiers to compact badges", () => {
+    expect(getAiActBadgeMeta(null)).toBeNull();
+    expect(getAiActBadgeMeta({ risk_tier: "not_applicable" } as never)).toBeNull();
+    expect(getAiActBadgeMeta({ risk_tier: "prohibited" } as never)).toEqual({
+      label: "IA Prohibida",
+      tone: "critical",
+    });
+    expect(getAiActBadgeMeta({ risk_tier: "high_risk" } as never)).toEqual({
+      label: "IA Alto Riesgo",
+      tone: "critical",
+    });
+    expect(getAiActBadgeMeta({ risk_tier: "limited_risk" } as never)).toEqual({
+      label: "IA Limitado",
+      tone: "accent",
+    });
+    expect(getAiActBadgeMeta({ risk_tier: "minimal_risk" } as never)).toEqual({
+      label: "IA Mínimo",
+      tone: "ok",
+    });
+  });
+
+  it("runs, lists and saves decisions for EU AI Act assessments", async () => {
+    const mockAssessment = {
+      assessment_id: "AIA-1",
+      activity_id: "RAT-001",
+      rules_version: "1.0.0",
+      evaluated_at_utc: "2026-12-25T00:00:00Z",
+      input_snapshot: {
+        uses_ai_system: true,
+        ai_system_name: "Triaje IA",
+        ai_role: "deployer" as const,
+        is_public_authority_or_public_service: true,
+        subliminal_or_manipulative_harm: false,
+        exploits_vulnerability: false,
+        social_scoring: false,
+        biometric_categorization_sensitive: false,
+        emotion_recognition_workplace_education: false,
+        untargeted_facial_scraping: false,
+        high_risk_domain: "essential_services_credit_insurance" as const,
+        profiling_natural_persons: true,
+        art6_3_exception_claimed: false,
+        direct_human_interaction_chatbot: false,
+        generates_synthetic_content_or_deepfakes: false,
+        human_oversight_defined: false,
+        fria_completed: false,
+        notes: "",
+      },
+      inherited_rat_signals: [],
+      risk_tier: "high_risk" as const,
+      fria_required: true,
+      dpia_linkage_warning: false,
+      art6_3_exception_overridden: false,
+      triggered_rules: ["R-AIA-03" as const],
+      obligations_checklist: ["Completar FRIA"],
+      explanation: "Alto riesgo.",
+      dpo_decision: "pending" as const,
+      dpo_rationale: null,
+      decided_by: null,
+      decided_at_utc: null,
+      requires_human_review: true,
+    };
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "recorded", assessment: mockAssessment }), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ module: "rat_grc", rules_version: "1.0.0", data: [mockAssessment] }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status: "updated",
+            assessment: { ...mockAssessment, dpo_decision: "approved_with_controls" },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    const created = await runAiActAssessment("RAT-001", mockAssessment.input_snapshot);
+    expect(created.assessment.risk_tier).toBe("high_risk");
+    const listed = await listAiActAssessments("RAT-001");
+    expect(listed.data).toHaveLength(1);
+    const decided = await saveAiActDecision("RAT-001", "AIA-1", {
+      dpo_decision: "approved_with_controls",
+      dpo_rationale: "Aprobado con controles y FRIA Art. 27 en ejecución.",
+      decided_by: "DPO Interno",
+    });
+    expect(decided.assessment.dpo_decision).toBe("approved_with_controls");
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
 });

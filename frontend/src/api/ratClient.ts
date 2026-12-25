@@ -1,5 +1,8 @@
 import type {
   ActivityAuditDetail,
+  AIActAssessmentInput,
+  AIActAssessmentResult,
+  AIActDecisionRequest,
   AuditEnvelope,
   DPIADecisionRequest,
   DPIAScreeningInput,
@@ -166,6 +169,43 @@ export function saveDpiaDecision(
 ): Promise<{ status: string; screening: DPIAScreeningResult }> {
   return requestJson<{ status: string; screening: DPIAScreeningResult }>(
     `/api/v1/rat/activities/${encodeURIComponent(activityId)}/dpia-screenings/${encodeURIComponent(screeningId)}/decision`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(decision),
+    },
+  );
+}
+
+export function runAiActAssessment(
+  activityId: string,
+  input: AIActAssessmentInput,
+): Promise<{ status: string; assessment: AIActAssessmentResult }> {
+  return requestJson<{ status: string; assessment: AIActAssessmentResult }>(
+    `/api/v1/rat/activities/${encodeURIComponent(activityId)}/ai-act`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function listAiActAssessments(
+  activityId: string,
+): Promise<AuditEnvelope<AIActAssessmentResult[]>> {
+  return requestJson<AuditEnvelope<AIActAssessmentResult[]>>(
+    `/api/v1/rat/activities/${encodeURIComponent(activityId)}/ai-act`,
+  );
+}
+
+export function saveAiActDecision(
+  activityId: string,
+  assessmentId: string,
+  decision: AIActDecisionRequest,
+): Promise<{ status: string; assessment: AIActAssessmentResult }> {
+  return requestJson<{ status: string; assessment: AIActAssessmentResult }>(
+    `/api/v1/rat/activities/${encodeURIComponent(activityId)}/ai-act/${encodeURIComponent(assessmentId)}/decision`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [5.4.0] - 2026-12-25
+
+### Added
+- **Clasificación Determinista de Riesgo de IA (Reglamento UE de IA 2024/1689 + FRIA Art. 27):**
+  - Modelos Pydantic v2 (`backend/modules/rat_grc/ai_act.py`) y motor puro (`backend/modules/rat_grc/ai_act_rules.py`, `AI_ACT_RULES_VERSION = "1.0.0"`): reglas `R-AIA-01..05` (`not_applicable`, prácticas prohibidas Art. 5, alto riesgo Anexo III con anulación de excepción Art. 6.3 por perfilado, FRIA Art. 27, transparencia Art. 50 y cruce con EIPD Art. 35 RGPD).
+  - Tabla append-only `rat_ai_act_assessments` en `SQLiteRATRepository` (registrada en `WorkspaceManager` / backup-restore) y endpoints `POST /api/v1/rat/activities/{id}/ai-act`, `GET /ai-act` y `POST /ai-act/{assessment_id}/decision`.
+  - Analítica ejecutiva (`rat_ai_act_prohibited`, `rat_ai_act_high_risk`, `rat_ai_act_fria_pending`), columna `EU AI Act` en el PDF del RAT y resumen en el PDF ejecutivo.
+  - Seed idempotente `AIA-DEMO-RAT-001` sobre `RAT-001` (`TriajeClínico IA (Ficticio)`, alto riesgo + `fria_required = True`).
+  - UI integrada en **`RAT Vivo`** (`AiActAssessmentSection.tsx`, 3.ª pestaña interna en `ActivityDetailDrawer.tsx`, columna `EIPD / IA` en `ActivitiesTable.tsx` y contador en `DsarPanel.tsx`) **sin modificar `HeaderBar.tsx`**.
+
 ## [5.3.0] - 2026-12-25
 
 ### Added

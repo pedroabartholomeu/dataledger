@@ -26,6 +26,21 @@ def _format_dpia_status(screening: dict[str, Any] | None) -> str:
     return "No req."
 
 
+def _format_ai_act_status(assessment: dict[str, Any] | None) -> str:
+    if not assessment:
+        return "N/A"
+    tier = assessment.get("risk_tier")
+    if tier == "prohibited":
+        return "Prohibida"
+    if tier == "high_risk":
+        return "Alto riesgo (FRIA)" if assessment.get("fria_required") else "Alto riesgo"
+    if tier == "limited_risk":
+        return "Limitado"
+    if tier == "minimal_risk":
+        return "Mínimo"
+    return "N/A"
+
+
 def build_rat_pdf(
     evaluated_entries: list[dict[str, Any]],
     workspace_name: str,
@@ -45,6 +60,7 @@ def build_rat_pdf(
             "Conservación",
             "Señales Art. 32",
             "EIPD Art. 35",
+            "EU AI Act",
             "DPO",
         ]
         rows: list[list[Any]] = []
@@ -62,11 +78,12 @@ def build_rat_pdf(
                     act.get("retention_period", ""),
                     sig_txt,
                     _format_dpia_status(entry.get("latest_dpia_screening")),
+                    _format_ai_act_status(entry.get("latest_ai_act_assessment")),
                     "Validado" if act.get("dpo_validated") else "Pendiente",
                 ]
             )
-        # Ancho útil en A4 landscape: 297 - 28 = 269 mm
-        col_widths = [18 * mm, 52 * mm, 42 * mm, 13 * mm, 48 * mm, 29 * mm, 25 * mm, 22 * mm]
+        # Ancho útil en A4 landscape: 297 - 28 = 269 mm (tabla usa 249 mm)
+        col_widths = [17 * mm, 46 * mm, 36 * mm, 12 * mm, 38 * mm, 25 * mm, 22 * mm, 32 * mm, 21 * mm]
         flowables.append(make_data_table(headers, rows, col_widths))
 
         # Detalle de señales abiertas Art. 32
@@ -339,9 +356,9 @@ def build_executive_analytics_pdf(
             ["Pilar Privacy Ops", "Métrica principal", "Detalle operativo"],
             [
                 [
-                    "1. RAT Vivo + EIPD (Art. 30/35)",
+                    "1. RAT Vivo + EIPD + AI Act",
                     f"{kpis.get('rat_validated_pct', 0)}% validados",
-                    f"{kpis.get('rat_total_activities', 0)} tratamientos | {kpis.get('rat_critical_findings', 0)} críticas | {kpis.get('rat_dpia_required', 0)} EIPD req. ({kpis.get('rat_dpia_pending_decisions', 0)} pend.)",
+                    f"{kpis.get('rat_total_activities', 0)} tratamientos | {kpis.get('rat_critical_findings', 0)} críticas | {kpis.get('rat_dpia_required', 0)} EIPD req. ({kpis.get('rat_dpia_pending_decisions', 0)} pend.) | {kpis.get('rat_ai_act_high_risk', 0)} IA alto riesgo | {kpis.get('rat_ai_act_prohibited', 0)} IA proh. | {kpis.get('rat_ai_act_fria_pending', 0)} FRIA pend.",
                 ],
                 [
                     "2. Shadow Data (CSV / Excel)",
