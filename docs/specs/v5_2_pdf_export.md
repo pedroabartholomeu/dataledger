@@ -31,8 +31,8 @@ Añadir exportación local a **PDF** maquetado para Dirección, clientes o la AE
 ---
 
 ## 5. Criterios de Cierre de la Release `v5.2.0`
-- [ ] `reportlab>=4.2.0,<5.0.0` añadido a `pyproject.toml` e instalado en `.venv`.
-- [ ] `tests/test_pdf_export.py` verifica los 5 endpoints PDF (`200`, `application/pdf`, `%PDF-`, tildes/XML, aislamiento por workspace y `404`).
-- [ ] Menú `Exportar` compacto y botones `PDF` integrados y probados en `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (**0 vulnerabilities**).
-- [ ] Revisión visual `1280×800` en `http://127.0.0.1:8000` (header en 1 fila, menú `Exportar`, HTTP `200 application/pdf` al descargar PDF).
-- [ ] `pytest`, `ruff check .`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.2.0`.
+- [x] `reportlab>=4.2.0,<5.0.0` añadido a `pyproject.toml` e instalado en `.venv`.
+- [x] `tests/test_pdf_export.py` verifica los 5 endpoints PDF (`200`, `application/pdf`, `%PDF-`, tildes/XML, aislamiento por workspace y `404`).
+- [x] Menú `Exportar` compacto y botones `PDF` integrados y probados en `vitest`, `tsc --noEmit`, `vite build` y `npm audit` (**0 vulnerabilities**).
+- [x] Revisión visual `1280×800` en `http://127.0.0.1:8000` (header en 1 fila, menú `Exportar`, HTTP `200 application/pdf` al descargar PDF).
+- [x] `pytest`, `ruff check .`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.2.0`.

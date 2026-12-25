@@ -74,4 +74,5 @@ npm run dev
 - `docs/specs/fase_4_dsar_ops.md`: Especificación detallada del Gestor DSAR (ARSOPOL) y Analítica Privacy Ops.
 - `docs/specs/fase_5_vendors.md`: Especificación detallada del Registro de Encargados Art. 28 RGPD y arranque silencioso.
 - `docs/specs/v5_1_dpia_screening.md`: Especificación del Cribado Determinista EIPD / DPIA (Art. 35 RGPD, WP248 y AEPD).
+- `docs/specs/v5_2_pdf_export.md`: Especificación de Exportación Ejecutiva a PDF local (`reportlab`).
 - `docs/antigravity_workflow.md`: Flujo de trabajo con agentes y control de calidad.

@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from "react";
 import {
   Buildings,
+  CaretDown,
   ChartBar,
   DownloadSimple,
   FileMagnifyingGlass,
@@ -41,8 +43,9 @@ interface HeaderBarProps {
 }
 
 const EXPORT_OPTIONS: { format: ExportFormat; label: string }[] = [
+  { format: "pdf", label: "PDF (Ejecutivo)" },
   { format: "csv", label: "CSV" },
-  { format: "markdown", label: "MD" },
+  { format: "markdown", label: "Markdown" },
   { format: "json", label: "JSON" },
 ];
 
@@ -67,6 +70,31 @@ export function HeaderBar({
   onCreateVendor,
   onExport,
 }: HeaderBarProps) {
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportOpen) {
+      return;
+    }
+    const handleOutside = (event: MouseEvent) => {
+      if (exportRef.current && !exportRef.current.contains(event.target as Node)) {
+        setExportOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setExportOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [exportOpen]);
+
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-3 py-3 sm:px-4 xl:flex-row xl:items-center xl:justify-between">
@@ -170,30 +198,46 @@ export function HeaderBar({
           </nav>
 
           {activeTab === "rat" && (
-            <div
-              className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5"
-              role="group"
-              aria-label="Exportar RAT oficial"
-              title="Exportar RAT oficial"
-            >
-              <span className="inline-flex items-center gap-1 px-1.5 text-xs text-[var(--text-secondary)]">
+            <div className="relative" ref={exportRef}>
+              <button
+                type="button"
+                disabled={!connected || exportingFormat !== null}
+                aria-expanded={exportOpen}
+                aria-label="Exportar RAT oficial"
+                onClick={() => setExportOpen((prev) => !prev)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] transition-colors hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
                 <DownloadSimple size={14} aria-hidden="true" />
-                <span className="hidden 2xl:inline">Exportar</span>
-              </span>
-              {EXPORT_OPTIONS.map(({ format, label }) => {
-                const isBusy = exportingFormat === format;
-                return (
-                  <button
-                    key={format}
-                    type="button"
-                    disabled={!connected || exportingFormat !== null}
-                    onClick={() => onExport(format)}
-                    className="cursor-pointer rounded px-2 py-1 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] transition-colors hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isBusy ? "..." : label}
-                  </button>
-                );
-              })}
+                <span>{exportingFormat ? "..." : "Exportar"}</span>
+                <CaretDown size={11} aria-hidden="true" />
+              </button>
+              {exportOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-50 mt-1.5 w-40 rounded border border-[var(--border)] bg-[var(--surface)] p-1 shadow-sm"
+                >
+                  {EXPORT_OPTIONS.map(({ format, label }) => (
+                    <button
+                      key={format}
+                      type="button"
+                      role="menuitem"
+                      disabled={exportingFormat !== null}
+                      onClick={() => {
+                        setExportOpen(false);
+                        onExport(format);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between rounded px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg)] disabled:opacity-50"
+                    >
+                      <span>{label}</span>
+                      {format === "pdf" && (
+                        <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                          A4
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

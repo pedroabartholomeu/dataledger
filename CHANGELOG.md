@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [5.2.0] - 2026-12-25
+
+### Added
+- **Exportación Ejecutiva a PDF local (`reportlab>=4.2.0,<5.0.0`, sin GTK/Cairo):**
+  - Motor base `backend/core/pdf_exporter.py` fiel a `frontend/design_tokens.json` (`#121316`, `#5C6066`, `#E5E3DC`, `#F7F6F2`, cero emojis) con cabecera corporativa (`Workspace`, `rules_version`, fecha/hora UTC), pie con numeración **`Página X de Y`**, hash **`SHA-256`** y aviso *Human-in-the-loop*.
+  - 5 informes PDF en `backend/core/pdf_reports.py`: RAT oficial Art. 30/32 + EIPD Art. 35 (`/api/v1/rat/export?format=pdf`), Registro de Encargados Art. 28 (`/api/v1/vendors/export?format=pdf`), Dossier individual SOC ↔ DPO (`/api/v1/incidents/tickets/{id}/export?format=pdf`), Expediente ARSOPOL + borrador determinista (`/api/v1/dsar/requests/{id}/export?format=pdf`) y Resumen Ejecutivo de los 5 pilares (`/api/v1/dsar/analytics/export?format=pdf`).
+  - Frontend: menú desplegable compacto **`Exportar`** (`PDF (Ejecutivo)`, `CSV`, `Markdown`, `JSON`) en `HeaderBar.tsx` manteniendo `1280×800` en 1 sola fila sin scroll horizontal, y botón **`PDF`** en `VendorsPanel`, `DsarPanel`, `DsarDetailDrawer` e `IncidentDetailDrawer`.
+
 ## [5.1.0] - 2026-12-25
 
 ### Added

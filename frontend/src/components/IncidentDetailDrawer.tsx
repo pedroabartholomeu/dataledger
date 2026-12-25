@@ -204,7 +204,7 @@ export function IncidentDetailDrawer({
               <span className="inline-flex items-center px-1.5 text-[var(--text-secondary)]">
                 <DownloadSimple size={13} aria-hidden="true" />
               </span>
-              {(["csv", "markdown", "json"] as ExportFormat[]).map((fmt) => (
+              {(["pdf", "csv", "markdown", "json"] as ExportFormat[]).map((fmt) => (
                 <button
                   key={fmt}
                   type="button"

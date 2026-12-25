@@ -170,4 +170,4 @@ export interface UpsertResponse {
   findings: ControlGapFinding[];
 }
 
-export type ExportFormat = "csv" | "markdown" | "json";
+export type ExportFormat = "csv" | "markdown" | "json" | "pdf";
