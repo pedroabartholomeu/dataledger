@@ -35,12 +35,15 @@ from backend.modules.retention.exporters import (
 from backend.modules.retention.repository import SQLiteRetentionRepository
 from backend.modules.retention.rules import RETENTION_RULES_VERSION, evaluate_retention_schedule
 from backend.modules.shadow_data.repository import ShadowDataRepository
+from backend.modules.training.exporters import build_training_pdf, export_training_to_csv
+from backend.modules.training.repository import SQLiteTrainingRepository
+from backend.modules.training.rules import TRAINING_RULES_VERSION, evaluate_training_session
 from backend.modules.vendors.exporters import export_vendors_to_csv
 from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.rules import VENDOR_RULES_VERSION, evaluate_vendor_compliance
 from backend.modules.vendors.security_rules import evaluate_vendor_security_posture
 
-DATALEDGER_VERSION = "6.4.0"
+DATALEDGER_VERSION = "6.5.0"
 
 
 def _sha256_hex(data: bytes) -> str:
@@ -59,6 +62,7 @@ def build_aepd_dossier_zip(
     ledger_repo: SQLiteAuditLedgerRepository,
     risk_repo: SQLiteRATRiskRepository | None = None,
     ret_repo: SQLiteRetentionRepository | None = None,
+    trn_repo: SQLiteTrainingRepository | None = None,
 ) -> tuple[str, bytes, dict[str, Any]]:
     """Genera un Dossier de Inspeccion AEPD en memoria (.zip) con manifest SHA-256."""
     now_utc = datetime.now(UTC)
@@ -78,6 +82,7 @@ def build_aepd_dossier_zip(
     lia_map = risk_repo.list_latest_lia_by_activity() if risk_repo else {}
     toms_map = risk_repo.list_toms_by_activity() if risk_repo else {}
     ret_map = ret_repo.list_schedules() if ret_repo else {}
+    trn_list = trn_repo.list_all() if trn_repo else []
     vendor_sec_map = vendor_repo.list_security_postures()
 
     # Sella primero la exportacion para que conste en el propio audit_ledger.json
@@ -110,6 +115,7 @@ def build_aepd_dossier_zip(
         toms_by_activity=toms_map,
         vendor_security_by_vendor=vendor_sec_map,
         retention_by_activity=ret_map,
+        training_sessions=trn_list,
     ).model_dump(mode="json")
 
     rat_entries = [
@@ -234,6 +240,26 @@ def build_aepd_dossier_zip(
                     "certificates_count": len(ret_repo.list_certificates(act.id)) if ret_repo else 0,
                 }
                 for act in rat_activities
+            ]
+        ).encode("utf-8"),
+        "07_Formacion_Art39/formacion_concienciacion.pdf": build_training_pdf(
+            [
+                {
+                    "session": s.model_dump(mode="json"),
+                    "evaluation": evaluate_training_session(s).model_dump(mode="json"),
+                }
+                for s in trn_list
+            ],
+            workspace_name,
+            TRAINING_RULES_VERSION,
+        ),
+        "07_Formacion_Art39/formacion.csv": export_training_to_csv(
+            [
+                {
+                    "session": s.model_dump(mode="json"),
+                    "evaluation": evaluate_training_session(s).model_dump(mode="json"),
+                }
+                for s in trn_list
             ]
         ).encode("utf-8"),
     }

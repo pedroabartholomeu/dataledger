@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from backend.core.dossier_exporter import DATALEDGER_VERSION
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.main import app
 from backend.modules.retention.models import RetentionScheduleRecord
@@ -145,7 +146,7 @@ def test_retention_api_certificates_capa_ledger_and_dossier(tmp_path: Path) -> N
             assert "06_Retencion_y_Bloqueo/calendario_retencion.pdf" in names
             assert "06_Retencion_y_Bloqueo/retencion.csv" in names
             manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
-            assert manifest["version"] == "6.4.0"
+            assert manifest["version"] == DATALEDGER_VERSION
             for entry in manifest["files"]:
                 assert hashlib.sha256(zf.read(entry["path"])).hexdigest() == entry["sha256"]
 

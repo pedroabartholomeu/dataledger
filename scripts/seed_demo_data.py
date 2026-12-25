@@ -8,6 +8,10 @@ from backend.modules.capa.repository import SQLiteCAPARepository
 from backend.modules.dsar_ops.models import DSARRequest
 from backend.modules.dsar_ops.repository import SQLiteDSARRepository
 from backend.modules.dsar_ops.rules import evaluate_dsar_request
+from backend.modules.incidents.art34_exemption import (
+    Art34ExemptionInput,
+    evaluate_art34_exemption,
+)
 from backend.modules.incidents.models import SecurityIncidentTicket
 from backend.modules.incidents.repository import SQLiteIncidentRepository
 from backend.modules.incidents.risk import compute_enisa_risk
@@ -26,6 +30,8 @@ from backend.modules.rat_grc.rules import evaluate_treatment_compliance
 from backend.modules.rat_grc.toms import TOMSControlsRecord
 from backend.modules.retention.models import RetentionCertificateCreate, RetentionScheduleRecord
 from backend.modules.retention.repository import SQLiteRetentionRepository
+from backend.modules.training.models import TrainingSessionCreate
+from backend.modules.training.repository import SQLiteTrainingRepository
 from backend.modules.vendors.models import VendorProcessor
 from backend.modules.vendors.repository import SQLiteVendorRepository
 from backend.modules.vendors.rules import evaluate_vendor_compliance
@@ -403,6 +409,79 @@ def main():
                 cert_id="RET-CERT-001",
             )
         print(" - RAT-002 | Bloqueado Art. 32 con acta RET-CERT-001")
+
+    print("Cargando sesiones demo de formacion Art. 39.1.b y exencion Art. 34.3.a:")
+    trn_repo = SQLiteTrainingRepository(database_url=demo_db_url)
+    trn_repo.init_schema()
+    demo_trainings = [
+        (
+            "TRN-001",
+            TrainingSessionCreate(
+                title="Fundamentos RGPD y LOPDGDD para toda la plantilla",
+                target_group="Toda la plantilla",
+                regulatory_scope="rgpd_lopdgdd",
+                delivered_at_utc="2026-09-15",
+                renewal_period_months=12,
+                next_renewal_utc="2027-09-15",
+                attendee_count=92,
+                target_headcount=100,
+                evidence_reference="LMS-ACTA-2026-09",
+                notes="Cobertura agregada sin nombres personales.",
+            ),
+        ),
+        (
+            "TRN-002",
+            TrainingSessionCreate(
+                title="Simulacro de phishing y respuesta inicial SOC",
+                target_group="IT / SOC",
+                regulatory_scope="ciberseguridad_phishing",
+                delivered_at_utc="2026-01-15",
+                renewal_period_months=12,
+                next_renewal_utc="2027-01-15",
+                attendee_count=17,
+                target_headcount=20,
+                evidence_reference="LMS-PHISH-2026-01",
+            ),
+        ),
+        (
+            "TRN-003",
+            TrainingSessionCreate(
+                title="Uso seguro de sistemas de IA (EU AI Act)",
+                target_group="Dirección",
+                regulatory_scope="eu_ai_act",
+                delivered_at_utc="2025-01-10",
+                renewal_period_months=12,
+                next_renewal_utc="2026-01-10",
+                attendee_count=6,
+                target_headcount=10,
+                evidence_reference="LMS-AIA-2025-01",
+            ),
+        ),
+    ]
+    for sid, payload in demo_trainings:
+        if trn_repo.get_by_id(sid) is None:
+            rec = trn_repo.create(payload, session_id=sid)
+            print(f" - {rec.session_id} | {rec.target_group} | {rec.completion_rate_pct:.1f}%")
+
+    if incidents_file.exists():
+        inc_repo_demo = SQLiteIncidentRepository(database_url=demo_db_url)
+        inc_repo_demo.init_schema()
+        inc001 = inc_repo_demo.get_by_id("INC-001")
+        if inc001 is not None and inc_repo_demo.get_art34_exemption_by_id("EX34-DEMO-INC-001") is None:
+            ex_res = evaluate_art34_exemption(
+                inc001,
+                Art34ExemptionInput(
+                    data_encrypted=True,
+                    encryption_strength="strong_aes256_or_equivalent",
+                    keys_or_credentials_compromised=False,
+                    plaintext_exfiltration_possible=False,
+                    ransomware_clean_backup_available=False,
+                    technical_evidence_note="Cifrado AES-256 en reposo acreditado; copia limpia en verificacion.",
+                ),
+                eval_id="EX34-DEMO-INC-001",
+            )
+            inc_repo_demo.add_art34_exemption(ex_res)
+            print(f" - INC-001 | {ex_res.eval_id} -> {ex_res.outcome} (avail_warn={ex_res.availability_impact_warning})")
 
     print("Modo Demo precargado correctamente en SQLite.")
 

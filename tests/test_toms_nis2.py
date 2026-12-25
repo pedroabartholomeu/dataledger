@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from backend.core.dossier_exporter import DATALEDGER_VERSION
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.main import app
 
@@ -117,7 +118,7 @@ def test_toms_nis2_rules_ledger_capa_kpis_and_dossier(tmp_path: Path) -> None:
         with zipfile.ZipFile(io.BytesIO(zip_resp.content), "r") as zf:
             assert "02_RAT_y_EIPD_AI_Act/riesgos_dpia_lia_toms.json" in zf.namelist()
             manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
-            assert manifest["version"] == "6.4.0"
+            assert manifest["version"] == DATALEDGER_VERSION
             for entry in manifest["files"]:
                 raw = zf.read(entry["path"])
                 assert hashlib.sha256(raw).hexdigest() == entry["sha256"]

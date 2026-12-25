@@ -17,12 +17,14 @@ from backend.core.workspaces_router import router as workspaces_router
 from backend.modules.capa.router import router as capa_router
 from backend.modules.docgen.router import router as docgen_router
 from backend.modules.dsar_ops.router import router as dsar_router
+from backend.modules.incidents.response_router import router as incidents_response_router
 from backend.modules.incidents.router import router as incidents_router
 from backend.modules.lineage.router import router as lineage_router
 from backend.modules.rat_grc.risk_router import router as rat_risk_router
 from backend.modules.rat_grc.router import router as rat_router
 from backend.modules.retention.router import router as retention_router
 from backend.modules.shadow_data.router import router as shadow_router
+from backend.modules.training.router import router as training_router
 from backend.modules.vendors.router import router as vendors_router
 
 FRONTEND_DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
@@ -59,6 +61,7 @@ app.include_router(rat_router)
 app.include_router(rat_risk_router)
 app.include_router(shadow_router)
 app.include_router(incidents_router)
+app.include_router(incidents_response_router)
 app.include_router(dsar_router)
 app.include_router(vendors_router)
 app.include_router(lineage_router)
@@ -67,6 +70,7 @@ app.include_router(ledger_router)
 app.include_router(dossier_router)
 app.include_router(retention_router)
 app.include_router(docgen_router)
+app.include_router(training_router)
 
 
 def trigger_process_shutdown() -> None:

@@ -139,4 +139,6 @@ class PrivacyOpsExecutiveKPIs(BaseModel):
     capa_open_count: int = 0
     capa_overdue_count: int = 0
     retention_overdue_count: int = 0
+    training_expired_count: int = 0
+    training_avg_completion_pct: float = 0.0
     department_bottlenecks: list[DepartmentBottleneckMetric] = Field(default_factory=list)

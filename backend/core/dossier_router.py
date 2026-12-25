@@ -23,6 +23,8 @@ from backend.modules.retention.repository import SQLiteRetentionRepository
 from backend.modules.retention.router import get_retention_repository
 from backend.modules.shadow_data.repository import ShadowDataRepository
 from backend.modules.shadow_data.router import get_shadow_repository
+from backend.modules.training.repository import SQLiteTrainingRepository
+from backend.modules.training.router import get_training_repository
 from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.router import get_vendor_repository
 
@@ -42,6 +44,7 @@ def export_aepd_dossier(
     ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
     risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
     ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
+    trn_repo: Annotated[SQLiteTrainingRepository, Depends(get_training_repository)],
 ) -> Response:
     workspace_name = manager.get_active_workspace()
     filename, zip_bytes, manifest = build_aepd_dossier_zip(
@@ -55,6 +58,7 @@ def export_aepd_dossier(
         ledger_repo=ledger_repo,
         risk_repo=risk_repo,
         ret_repo=ret_repo,
+        trn_repo=trn_repo,
     )
     logger.info(
         "dossier_exported workspace=%s bytes=%d files=%d",
