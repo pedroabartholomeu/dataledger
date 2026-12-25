@@ -39,7 +39,7 @@ is_production = settings.app_env.lower() == "production"
 
 app = FastAPI(
     title=settings.app_name,
-    version="7.0.0",
+    version="7.0.1",
     description="DataLedger — Local-First Privacy & GRC Suite",
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",

@@ -46,7 +46,7 @@ from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.rules import VENDOR_RULES_VERSION, evaluate_vendor_compliance
 from backend.modules.vendors.security_rules import evaluate_vendor_security_posture
 
-DATALEDGER_VERSION = "7.0.0"
+DATALEDGER_VERSION = "7.0.1"
 
 
 def _sha256_hex(data: bytes) -> str:

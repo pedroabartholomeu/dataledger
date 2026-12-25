@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [7.0.1] - 2026-12-25
+
+### Changed
+- **Contraste en modo oscuro (`TopBar.tsx`):** iconos de cambio de tema (`Sun`/`Moon`) y apagado (`Power`) reforzados con `weight="bold"`, `size={15}` y mayor contraste de borde/texto sobre fondo oscuro manteniendo `52px` en una sola fila.
+- **Modularidad (< 500 líneas):**
+  - Extraídos `CW-09..CW-16` y helpers compartidos a `backend/modules/crosswalk/ops_controls.py`.
+  - Extraídos los modales de alta y decisión DPO a `frontend/src/components/PrivacyGateModals.tsx`.
+
 ## [7.0.0] - 2026-12-25
 
 ### Added
