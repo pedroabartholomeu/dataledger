@@ -20,6 +20,8 @@ from backend.modules.rat_grc.repository import RATRepository
 from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.risk_router import get_rat_risk_repository
 from backend.modules.rat_grc.router import get_rat_repository
+from backend.modules.retention.repository import SQLiteRetentionRepository
+from backend.modules.retention.router import get_retention_repository
 from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.router import get_vendor_repository
 
@@ -112,6 +114,7 @@ def list_suggested_capa_actions(
     risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
+    ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
 ):
     suggestions = suggest_capa_actions(
         existing_actions=capa_repo.list_actions(),
@@ -125,6 +128,7 @@ def list_suggested_capa_actions(
         lia_by_activity=risk_repo.list_latest_lia_by_activity(),
         toms_by_activity=risk_repo.list_toms_by_activity(),
         vendor_security_by_vendor=vendor_repo.list_security_postures(),
+        retention_by_activity=ret_repo.list_schedules(),
     )
     return build_audit_json_payload(
         "capa",

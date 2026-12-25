@@ -13,6 +13,7 @@ CAPASourceModule = Literal[
     "nis2",
     "incidents",
     "dsar",
+    "retention",
     "manual",
 ]
 CAPASeverity = Literal["low", "medium", "high", "critical"]

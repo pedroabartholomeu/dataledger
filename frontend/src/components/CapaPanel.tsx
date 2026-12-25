@@ -245,6 +245,7 @@ export function CapaPanel({
               <option value="nis2">NIS2</option>
               <option value="incidents">Incidentes</option>
               <option value="dsar">DSAR</option>
+              <option value="retention">Retención Art. 32</option>
               <option value="manual">Manual</option>
             </select>
           </div>

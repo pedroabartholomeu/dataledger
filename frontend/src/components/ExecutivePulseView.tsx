@@ -52,7 +52,7 @@ export function ExecutivePulseView({
       label: "RAT Vivo",
       value: loading || !analytics ? "—" : `${analytics.rat_validated_pct.toFixed(1)}%`,
       detail: analytics
-        ? `${analytics.rat_total_activities} actividades · ${analytics.rat_critical_findings} críticas · ${analytics.rat_dpia_art36_required ?? 0} Art. 36 · ${analytics.rat_lia_missing_or_failed ?? 0} LIA pend. · ${analytics.rat_toms_critical_gaps ?? 0} TOMs crít.`
+        ? `${analytics.rat_total_activities} actividades · ${analytics.rat_dpia_art36_required ?? 0} Art. 36 · ${analytics.rat_toms_critical_gaps ?? 0} TOMs · ${analytics.retention_overdue_count ?? 0} retenc. venc.`
         : "Sin datos",
       target: "rat",
     },

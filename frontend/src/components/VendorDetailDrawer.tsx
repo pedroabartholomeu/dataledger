@@ -12,6 +12,7 @@ import {
 } from "../utils/vendorMetrics";
 import type { CapaFormPrefill } from "./CapaFormModal";
 import { StatusBadge } from "./StatusBadge";
+import { VendorDpaDraftSection } from "./VendorDpaDraftSection";
 import { VendorSecuritySection } from "./VendorSecuritySection";
 import { VendorTiaSection } from "./VendorTiaSection";
 
@@ -33,7 +34,7 @@ export function VendorDetailDrawer({
   const [detail, setDetail] = useState<VendorAuditDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"audit" | "tia" | "security">("audit");
+  const [activeTab, setActiveTab] = useState<"audit" | "tia" | "security" | "dpa">("audit");
 
   const [actor, setActor] = useState("DPO Interno");
   const [eventType, setEventType] = useState("review");
@@ -195,6 +196,17 @@ export function VendorDetailDrawer({
           >
             Seguridad NIS2
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("dpa")}
+            className={`cursor-pointer rounded px-3 py-1 font-medium ${
+              activeTab === "dpa"
+                ? "bg-[var(--text-primary)] text-[var(--surface)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--surface)]"
+            }`}
+          >
+            Borrador DPA
+          </button>
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
@@ -228,6 +240,10 @@ export function VendorDetailDrawer({
               }}
               onCreateCapa={onCreateCapa}
             />
+          )}
+
+          {detail && activeTab === "dpa" && (
+            <VendorDpaDraftSection vendorId={detail.vendor.id} />
           )}
 
           {detail && activeTab === "audit" && (

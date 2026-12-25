@@ -22,6 +22,8 @@ from backend.modules.rat_grc.models import TreatmentActivity
 from backend.modules.rat_grc.rules import evaluate_treatment_compliance
 from backend.modules.rat_grc.toms import TOMSControlsRecord
 from backend.modules.rat_grc.toms_rules import evaluate_toms_controls
+from backend.modules.retention.models import RetentionScheduleRecord
+from backend.modules.retention.rules import evaluate_retention_schedule
 from backend.modules.shadow_data.models import ShadowDataScanRecord
 from backend.modules.vendors.models import VendorProcessor
 from backend.modules.vendors.rules import evaluate_vendor_compliance
@@ -45,6 +47,7 @@ def compute_privacy_ops_kpis(
     lia_by_activity: dict[str, LIAAssessmentResult] | None = None,
     toms_by_activity: dict[str, TOMSControlsRecord] | None = None,
     vendor_security_by_vendor: dict[str, VendorSecurityPostureRecord] | None = None,
+    retention_by_activity: dict[str, RetentionScheduleRecord] | None = None,
 ) -> PrivacyOpsExecutiveKPIs:
     """Agrega KPIs deterministas transversales de los 5 pilares + cuellos de botella por departamento."""
     today = reference_date or date.today()
@@ -239,6 +242,13 @@ def compute_privacy_ops_kpis(
                 vendors_tia_high_risk += 1
 
     capa_open_count, capa_overdue_count = count_capa_metrics(capa_actions or [])
+    ret_map = retention_by_activity or {}
+    retention_overdue_count = sum(
+        1
+        for sch in ret_map.values()
+        if evaluate_retention_schedule(sch, reference_date=today).alert_status
+        in {"block_overdue", "deletion_overdue"}
+    )
 
     return PrivacyOpsExecutiveKPIs(
         generated_on=today,
@@ -274,5 +284,6 @@ def compute_privacy_ops_kpis(
         vendors_nis2_security_gaps=vendors_nis2_gaps,
         capa_open_count=capa_open_count,
         capa_overdue_count=capa_overdue_count,
+        retention_overdue_count=retention_overdue_count,
         department_bottlenecks=bottlenecks,
     )

@@ -24,6 +24,8 @@ from backend.modules.rat_grc.repository import SQLiteRATRepository
 from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.rules import evaluate_treatment_compliance
 from backend.modules.rat_grc.toms import TOMSControlsRecord
+from backend.modules.retention.models import RetentionCertificateCreate, RetentionScheduleRecord
+from backend.modules.retention.repository import SQLiteRetentionRepository
 from backend.modules.vendors.models import VendorProcessor
 from backend.modules.vendors.repository import SQLiteVendorRepository
 from backend.modules.vendors.rules import evaluate_vendor_compliance
@@ -340,6 +342,67 @@ def main():
                 )
             )
             print(" - VND-003 | Postura seguridad NIS2 con brechas")
+
+    print("Cargando calendarios demo de retencion y bloqueo (Art. 32 LOPDGDD):")
+    ret_repo = SQLiteRetentionRepository(database_url=demo_db_url)
+    ret_repo.init_schema()
+    if "RAT-001" in rat_by_id and ret_repo.get_schedule("RAT-001") is None:
+        ret_repo.upsert_schedule(
+            RetentionScheduleRecord(
+                activity_id="RAT-001",
+                active_period_label="Asistencia sanitaria + seguimiento",
+                next_block_review_utc="2027-06-30",
+                prescription_basis="civil_5y",
+                prescription_years=5,
+                scheduled_deletion_utc="2032-06-30",
+                lifecycle_state="active",
+                custodian_role="Legal",
+                notes="Conservacion clinica conforme a normativa sanitaria.",
+            )
+        )
+        print(" - RAT-001 | Retencion activa (en plazo)")
+    if "RAT-003" in rat_by_id and ret_repo.get_schedule("RAT-003") is None:
+        ret_repo.upsert_schedule(
+            RetentionScheduleRecord(
+                activity_id="RAT-003",
+                active_period_label="Campanas activas / hasta revocacion",
+                next_block_review_utc="2026-01-10",
+                prescription_basis="administrativo_3y",
+                prescription_years=3,
+                scheduled_deletion_utc="2029-01-10",
+                lifecycle_state="active",
+                custodian_role="Marketing",
+                notes="Revision de bloqueo vencida para demo de alerta R-RET-01.",
+            )
+        )
+        print(" - RAT-003 | Revision de bloqueo vencida (R-RET-01)")
+    if "RAT-002" in rat_by_id and ret_repo.get_schedule("RAT-002") is None:
+        ret_repo.upsert_schedule(
+            RetentionScheduleRecord(
+                activity_id="RAT-002",
+                active_period_label="Vigencia laboral",
+                next_block_review_utc="2026-02-01",
+                prescription_basis="laboral_4y",
+                prescription_years=4,
+                scheduled_deletion_utc="2030-02-01",
+                lifecycle_state="blocked_art32",
+                custodian_role="Legal",
+                notes="Datos de empleados cesados bloqueados Art. 32 LOPDGDD.",
+            )
+        )
+        if ret_repo.get_certificate_by_id("RET-CERT-001") is None:
+            ret_repo.add_certificate(
+                "RAT-002",
+                RetentionCertificateCreate(
+                    cert_type="block_art32",
+                    executed_by_role="Legal",
+                    technical_method="Aislamiento logico con acceso restringido a Legal",
+                    scope_summary="Expedientes laborales cesados de ejercicios cerrados",
+                    notes="Acta demo de bloqueo Art. 32 LOPDGDD.",
+                ),
+                cert_id="RET-CERT-001",
+            )
+        print(" - RAT-002 | Bloqueado Art. 32 con acta RET-CERT-001")
 
     print("Modo Demo precargado correctamente en SQLite.")
 

@@ -383,7 +383,7 @@ def build_executive_analytics_pdf(
                 [
                     "6. Planes de Acción (CAPA)",
                     f"{kpis.get('capa_open_count', 0)} abiertas",
-                    f"{kpis.get('capa_overdue_count', 0)} vencidas (seguimiento de remediación)",
+                    f"{kpis.get('capa_overdue_count', 0)} vencidas | {kpis.get('retention_overdue_count', 0)} hitos retención Art. 32 vencidos",
                 ],
             ],
             [52 * mm, 36 * mm, 94 * mm],

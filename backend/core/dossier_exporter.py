@@ -28,13 +28,19 @@ from backend.modules.rat_grc.repository import RATRepository
 from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.rules import RULES_VERSION, evaluate_treatment_compliance
 from backend.modules.rat_grc.toms_rules import evaluate_toms_controls
+from backend.modules.retention.exporters import (
+    build_retention_schedule_pdf,
+    export_retention_to_csv,
+)
+from backend.modules.retention.repository import SQLiteRetentionRepository
+from backend.modules.retention.rules import RETENTION_RULES_VERSION, evaluate_retention_schedule
 from backend.modules.shadow_data.repository import ShadowDataRepository
 from backend.modules.vendors.exporters import export_vendors_to_csv
 from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.rules import VENDOR_RULES_VERSION, evaluate_vendor_compliance
 from backend.modules.vendors.security_rules import evaluate_vendor_security_posture
 
-DATALEDGER_VERSION = "6.3.0"
+DATALEDGER_VERSION = "6.4.0"
 
 
 def _sha256_hex(data: bytes) -> str:
@@ -52,6 +58,7 @@ def build_aepd_dossier_zip(
     capa_repo: SQLiteCAPARepository,
     ledger_repo: SQLiteAuditLedgerRepository,
     risk_repo: SQLiteRATRiskRepository | None = None,
+    ret_repo: SQLiteRetentionRepository | None = None,
 ) -> tuple[str, bytes, dict[str, Any]]:
     """Genera un Dossier de Inspeccion AEPD en memoria (.zip) con manifest SHA-256."""
     now_utc = datetime.now(UTC)
@@ -70,6 +77,7 @@ def build_aepd_dossier_zip(
     dpia_full_map = risk_repo.list_latest_dpia_full_by_activity() if risk_repo else {}
     lia_map = risk_repo.list_latest_lia_by_activity() if risk_repo else {}
     toms_map = risk_repo.list_toms_by_activity() if risk_repo else {}
+    ret_map = ret_repo.list_schedules() if ret_repo else {}
     vendor_sec_map = vendor_repo.list_security_postures()
 
     # Sella primero la exportacion para que conste en el propio audit_ledger.json
@@ -101,6 +109,7 @@ def build_aepd_dossier_zip(
         lia_by_activity=lia_map,
         toms_by_activity=toms_map,
         vendor_security_by_vendor=vendor_sec_map,
+        retention_by_activity=ret_map,
     ).model_dump(mode="json")
 
     rat_entries = [
@@ -192,6 +201,40 @@ def build_aepd_dossier_zip(
             "audit_ledger",
             LEDGER_RULES_VERSION,
             {"verification": ledger_verification, "events": ledger_events},
+        ).encode("utf-8"),
+        "06_Retencion_y_Bloqueo/calendario_retencion.pdf": build_retention_schedule_pdf(
+            [
+                {
+                    "activity_id": act.id,
+                    "activity_name": act.name,
+                    "schedule": ret_map[act.id].model_dump(mode="json") if act.id in ret_map else None,
+                    "evaluation": (
+                        evaluate_retention_schedule(ret_map[act.id]).model_dump(mode="json")
+                        if act.id in ret_map
+                        else None
+                    ),
+                    "certificates_count": len(ret_repo.list_certificates(act.id)) if ret_repo else 0,
+                }
+                for act in rat_activities
+            ],
+            workspace_name,
+            RETENTION_RULES_VERSION,
+        ),
+        "06_Retencion_y_Bloqueo/retencion.csv": export_retention_to_csv(
+            [
+                {
+                    "activity_id": act.id,
+                    "activity_name": act.name,
+                    "schedule": ret_map[act.id].model_dump(mode="json") if act.id in ret_map else None,
+                    "evaluation": (
+                        evaluate_retention_schedule(ret_map[act.id]).model_dump(mode="json")
+                        if act.id in ret_map
+                        else None
+                    ),
+                    "certificates_count": len(ret_repo.list_certificates(act.id)) if ret_repo else 0,
+                }
+                for act in rat_activities
+            ]
         ).encode("utf-8"),
     }
 
