@@ -12,6 +12,7 @@ from backend.core.exporters import (
     export_to_json_str,
 )
 from backend.core.logging_config import get_logger
+from backend.core.pdf_reports import build_incident_pdf
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.incidents.models import IncidentDecisionRecord, SecurityIncidentTicket
 from backend.modules.incidents.repository import IncidentRepository, SQLiteIncidentRepository
@@ -137,12 +138,23 @@ def export_incident(
     incident_id: str,
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
-    export_format: Annotated[Literal["csv", "markdown", "json"], Query(alias="format")] = "markdown",
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+    export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
     ticket = inc_repo.get_by_id(incident_id)
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket de incidente no encontrado")
     evaluated = _evaluate_bundle(ticket, rat_repo, inc_repo, include_decisions=True)
+
+    if export_format == "pdf":
+        pdf_bytes = build_incident_pdf(
+            evaluated, manager.get_active_workspace(), INCIDENT_RULES_VERSION
+        )
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="incident_{incident_id}.pdf"'},
+        )
 
     if export_format == "csv":
         return Response(
