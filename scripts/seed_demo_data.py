@@ -14,13 +14,20 @@ from backend.modules.incidents.risk import compute_enisa_risk
 from backend.modules.rat_grc.ai_act import AIActAssessmentInput
 from backend.modules.rat_grc.ai_act_rules import evaluate_ai_act_assessment
 from backend.modules.rat_grc.dpia import DPIAScreeningInput
+from backend.modules.rat_grc.dpia_full import DPIAFullInput, RiskDimensionScore
+from backend.modules.rat_grc.dpia_full_rules import evaluate_dpia_full
 from backend.modules.rat_grc.dpia_rules import evaluate_dpia_screening
+from backend.modules.rat_grc.lia import LIAAssessmentInput
+from backend.modules.rat_grc.lia_rules import evaluate_lia_assessment
 from backend.modules.rat_grc.models import TreatmentActivity
 from backend.modules.rat_grc.repository import SQLiteRATRepository
+from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.rules import evaluate_treatment_compliance
+from backend.modules.rat_grc.toms import TOMSControlsRecord
 from backend.modules.vendors.models import VendorProcessor
 from backend.modules.vendors.repository import SQLiteVendorRepository
 from backend.modules.vendors.rules import evaluate_vendor_compliance
+from backend.modules.vendors.security_posture import VendorSecurityPostureRecord
 from backend.modules.vendors.tia import TIAAssessmentInput
 from backend.modules.vendors.tia_rules import evaluate_vendor_tia
 
@@ -229,6 +236,110 @@ def main():
             )
         ver = ledger_repo.verify_chain()
         print(f" - Cadena inicializada: {ver.total_events} eventos | status={ver.status}")
+
+    print("Cargando evaluaciones demo EIPD Completa, LIA, TOMs y NIS2:")
+    risk_repo = SQLiteRATRiskRepository(database_url=demo_db_url)
+    risk_repo.init_schema()
+    demo_dpia_full_id = "DPIA-FULL-DEMO-RAT-001"
+    if "RAT-001" in rat_by_id and risk_repo.get_dpia_full_by_id(demo_dpia_full_id) is None:
+        res_full = evaluate_dpia_full(
+            rat_by_id["RAT-001"],
+            DPIAFullInput(
+                confidentiality=RiskDimensionScore(probability=4, impact=4),
+                integrity=RiskDimensionScore(probability=3, impact=3),
+                rights_freedoms=RiskDimensionScore(probability=4, impact=4),
+                mitigation_controls=["encryption_in_transit", "access_logging"],
+                consultation_notes="Riesgo residual critico en historia clinica hasta implantar cifrado en reposo y MFA.",
+            ),
+            assessment_id=demo_dpia_full_id,
+        )
+        risk_repo.add_dpia_full(res_full)
+        print(f" - RAT-001 | {demo_dpia_full_id} -> {res_full.residual_score}/16 (Art.36={res_full.prior_consultation_art36_required})")
+
+    demo_lia_id = "LIA-DEMO-RAT-003"
+    if "RAT-003" in rat_by_id and risk_repo.get_lia_by_id(demo_lia_id) is None:
+        res_lia = evaluate_lia_assessment(
+            rat_by_id["RAT-003"],
+            LIAAssessmentInput(
+                legitimate_interest_specific_and_real=True,
+                interest_description="Evaluacion preventiva de interes legitimo para fidelizacion comercial.",
+                strictly_necessary=True,
+                less_intrusive_alternative_exists=False,
+                reasonable_expectation_by_subject=True,
+                clear_opt_out_mechanism=True,
+                additional_safeguards_applied=True,
+            ),
+            lia_id=demo_lia_id,
+        )
+        risk_repo.add_lia(res_lia)
+        print(f" - RAT-003 | {demo_lia_id} -> {res_lia.outcome}")
+
+    if "RAT-001" in rat_by_id and risk_repo.get_toms("RAT-001") is None:
+        risk_repo.upsert_toms(
+            TOMSControlsRecord(
+                activity_id="RAT-001",
+                encryption_at_rest=False,
+                encryption_in_transit=True,
+                mfa_enforced=False,
+                least_privilege_rbac=True,
+                immutable_backups=True,
+                access_logging=True,
+                restore_tested=False,
+                pseudonymization=True,
+                ens_category_reference="alto",
+                notes="Pendiente desplegar cifrado en reposo y MFA obligatorio.",
+            )
+        )
+        print(" - RAT-001 | TOMs demo guardados (con brechas Art. 32)")
+
+    if "RAT-002" in rat_by_id and risk_repo.get_toms("RAT-002") is None:
+        risk_repo.upsert_toms(
+            TOMSControlsRecord(
+                activity_id="RAT-002",
+                encryption_at_rest=True,
+                encryption_in_transit=True,
+                mfa_enforced=True,
+                least_privilege_rbac=True,
+                immutable_backups=True,
+                access_logging=True,
+                restore_tested=True,
+                pseudonymization=False,
+                ens_category_reference="medio",
+                notes="Controles base verificados.",
+            )
+        )
+        print(" - RAT-002 | TOMs demo guardados (completos)")
+
+    if vendors_file.exists():
+        v_repo = SQLiteVendorRepository(database_url=demo_db_url)
+        v_repo.init_schema()
+        if v_repo.get_by_id("VND-001") and v_repo.get_security_posture("VND-001") is None:
+            v_repo.upsert_security_posture(
+                VendorSecurityPostureRecord(
+                    vendor_id="VND-001",
+                    iso_27001_certified=True,
+                    ens_certified_level="alto",
+                    soc2_type2_certified=True,
+                    cert_expiry_utc="2028-06-30",
+                    supports_sso_mfa=True,
+                    pentest_last_12m=True,
+                    notes="Certificaciones vigentes verificadas.",
+                )
+            )
+            print(" - VND-001 | Postura seguridad NIS2 conforme")
+        if v_repo.get_by_id("VND-003") and v_repo.get_security_posture("VND-003") is None:
+            v_repo.upsert_security_posture(
+                VendorSecurityPostureRecord(
+                    vendor_id="VND-003",
+                    iso_27001_certified=False,
+                    ens_certified_level="none",
+                    soc2_type2_certified=False,
+                    supports_sso_mfa=False,
+                    pentest_last_12m=False,
+                    notes="Sin certificaciones ni MFA/SSO acreditado.",
+                )
+            )
+            print(" - VND-003 | Postura seguridad NIS2 con brechas")
 
     print("Modo Demo precargado correctamente en SQLite.")
 

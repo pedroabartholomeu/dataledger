@@ -5,9 +5,12 @@ from pydantic import BaseModel, Field
 CAPASourceModule = Literal[
     "rat",
     "dpia",
+    "lia",
+    "toms",
     "ai_act",
     "vendors",
     "tia",
+    "nis2",
     "incidents",
     "dsar",
     "manual",

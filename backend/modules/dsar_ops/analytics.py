@@ -15,11 +15,18 @@ from backend.modules.incidents.risk import compute_enisa_risk
 from backend.modules.incidents.rules import evaluate_regulatory_deadlines
 from backend.modules.rat_grc.ai_act import AIActAssessmentResult
 from backend.modules.rat_grc.dpia import DPIAScreeningResult
+from backend.modules.rat_grc.dpia_full import DPIAFullResult
+from backend.modules.rat_grc.lia import LIAAssessmentResult
+from backend.modules.rat_grc.lia_rules import uses_legitimate_interest
 from backend.modules.rat_grc.models import TreatmentActivity
 from backend.modules.rat_grc.rules import evaluate_treatment_compliance
+from backend.modules.rat_grc.toms import TOMSControlsRecord
+from backend.modules.rat_grc.toms_rules import evaluate_toms_controls
 from backend.modules.shadow_data.models import ShadowDataScanRecord
 from backend.modules.vendors.models import VendorProcessor
 from backend.modules.vendors.rules import evaluate_vendor_compliance
+from backend.modules.vendors.security_posture import VendorSecurityPostureRecord
+from backend.modules.vendors.security_rules import evaluate_vendor_security_posture
 from backend.modules.vendors.tia import TIAAssessmentResult
 
 
@@ -34,6 +41,10 @@ def compute_privacy_ops_kpis(
     tia_assessments_by_vendor: dict[str, TIAAssessmentResult] | None = None,
     ai_act_by_activity: dict[str, AIActAssessmentResult] | None = None,
     capa_actions: list[CAPAAction] | None = None,
+    dpia_full_by_activity: dict[str, DPIAFullResult] | None = None,
+    lia_by_activity: dict[str, LIAAssessmentResult] | None = None,
+    toms_by_activity: dict[str, TOMSControlsRecord] | None = None,
+    vendor_security_by_vendor: dict[str, VendorSecurityPostureRecord] | None = None,
 ) -> PrivacyOpsExecutiveKPIs:
     """Agrega KPIs deterministas transversales de los 5 pilares + cuellos de botella por departamento."""
     today = reference_date or date.today()
@@ -43,11 +54,17 @@ def compute_privacy_ops_kpis(
     rat_validated = 0
     rat_dpia_required = 0
     rat_dpia_pending = 0
+    rat_dpia_art36 = 0
+    rat_lia_gaps = 0
+    rat_toms_critical = 0
     rat_ai_act_prohibited = 0
     rat_ai_act_high_risk = 0
     rat_ai_act_fria_pending = 0
     dpia_map = dpia_screenings_by_activity or {}
     ai_act_map = ai_act_by_activity or {}
+    dpia_full_map = dpia_full_by_activity or {}
+    lia_map = lia_by_activity or {}
+    toms_map = toms_by_activity or {}
     for act in rat_activities:
         if act.dpo_validated:
             rat_validated += 1
@@ -65,6 +82,16 @@ def compute_privacy_ops_kpis(
                 and latest_dpia.dpo_decision == "pending"
             ):
                 rat_dpia_pending += 1
+        latest_dpia_full = dpia_full_map.get(act.id)
+        if latest_dpia_full is not None and latest_dpia_full.prior_consultation_art36_required:
+            rat_dpia_art36 += 1
+        if uses_legitimate_interest(act):
+            latest_lia = lia_map.get(act.id)
+            if latest_lia is None or latest_lia.outcome == "lia_failed_rely_on_other_basis":
+                rat_lia_gaps += 1
+        toms_sigs = evaluate_toms_controls(act, toms_map.get(act.id))
+        if any(s.severity == "critical" for s in toms_sigs):
+            rat_toms_critical += 1
         latest_ai = ai_act_map.get(act.id)
         if latest_ai is not None:
             if latest_ai.risk_tier == "prohibited":
@@ -185,12 +212,19 @@ def compute_privacy_ops_kpis(
     vendors_critical_signals = 0
     vendors_tia_high_risk = 0
     vendors_tia_blocked = 0
+    vendors_nis2_gaps = 0
+    sec_map = vendor_security_by_vendor or {}
     impacted_rat_ids: set[str] = set()
     for vendor in vendor_list:
         v_signals = evaluate_vendor_compliance(vendor, rat_activities, reference_date=today)
         vendors_critical_signals += sum(1 for s in v_signals if s.severity == "critical")
         if v_signals:
             impacted_rat_ids.update(vendor.linked_rat_ids)
+        sec_sigs = evaluate_vendor_security_posture(
+            vendor, rat_activities, sec_map.get(vendor.id), reference_date=today
+        )
+        if any(s.severity in {"critical", "high"} for s in sec_sigs):
+            vendors_nis2_gaps += 1
         latest_tia = tia_map.get(vendor.id)
         if latest_tia is not None:
             if (
@@ -213,6 +247,9 @@ def compute_privacy_ops_kpis(
         rat_validated_pct=rat_validated_pct,
         rat_dpia_required=rat_dpia_required,
         rat_dpia_pending_decisions=rat_dpia_pending,
+        rat_dpia_art36_required=rat_dpia_art36,
+        rat_lia_missing_or_failed=rat_lia_gaps,
+        rat_toms_critical_gaps=rat_toms_critical,
         rat_ai_act_prohibited=rat_ai_act_prohibited,
         rat_ai_act_high_risk=rat_ai_act_high_risk,
         rat_ai_act_fria_pending=rat_ai_act_fria_pending,
@@ -234,6 +271,7 @@ def compute_privacy_ops_kpis(
         vendors_rat_impacted=len(impacted_rat_ids),
         vendors_tia_high_risk=vendors_tia_high_risk,
         vendors_tia_blocked=vendors_tia_blocked,
+        vendors_nis2_security_gaps=vendors_nis2_gaps,
         capa_open_count=capa_open_count,
         capa_overdue_count=capa_overdue_count,
         department_bottlenecks=bottlenecks,

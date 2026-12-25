@@ -111,6 +111,9 @@ class PrivacyOpsExecutiveKPIs(BaseModel):
     rat_validated_pct: float
     rat_dpia_required: int = 0
     rat_dpia_pending_decisions: int = 0
+    rat_dpia_art36_required: int = 0
+    rat_lia_missing_or_failed: int = 0
+    rat_toms_critical_gaps: int = 0
     rat_ai_act_prohibited: int = 0
     rat_ai_act_high_risk: int = 0
     rat_ai_act_fria_pending: int = 0
@@ -132,6 +135,7 @@ class PrivacyOpsExecutiveKPIs(BaseModel):
     vendors_rat_impacted: int = 0
     vendors_tia_high_risk: int = 0
     vendors_tia_blocked: int = 0
+    vendors_nis2_security_gaps: int = 0
     capa_open_count: int = 0
     capa_overdue_count: int = 0
     department_bottlenecks: list[DepartmentBottleneckMetric] = Field(default_factory=list)

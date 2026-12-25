@@ -17,9 +17,12 @@ GENESIS_HASH = "GENESIS"
 LedgerModule = Literal[
     "rat",
     "dpia",
+    "lia",
+    "toms",
     "ai_act",
     "vendors",
     "tia",
+    "nis2",
     "incidents",
     "dsar",
     "capa",

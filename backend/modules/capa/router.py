@@ -17,6 +17,8 @@ from backend.modules.capa.rules import CAPA_RULES_VERSION, suggest_capa_actions
 from backend.modules.incidents.repository import IncidentRepository
 from backend.modules.incidents.router import get_incident_repository
 from backend.modules.rat_grc.repository import RATRepository
+from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
+from backend.modules.rat_grc.risk_router import get_rat_risk_repository
 from backend.modules.rat_grc.router import get_rat_repository
 from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.router import get_vendor_repository
@@ -107,6 +109,7 @@ def update_capa_action(
 def list_suggested_capa_actions(
     capa_repo: Annotated[SQLiteCAPARepository, Depends(get_capa_repository)],
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
     inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
 ):
@@ -118,6 +121,10 @@ def list_suggested_capa_actions(
         ai_act_by_activity=rat_repo.list_latest_ai_act_by_activity(),
         tia_by_vendor=vendor_repo.list_latest_tia_by_vendor(),
         incident_tickets=inc_repo.list_all(),
+        dpia_full_by_activity=risk_repo.list_latest_dpia_full_by_activity(),
+        lia_by_activity=risk_repo.list_latest_lia_by_activity(),
+        toms_by_activity=risk_repo.list_toms_by_activity(),
+        vendor_security_by_vendor=vendor_repo.list_security_postures(),
     )
     return build_audit_json_payload(
         "capa",

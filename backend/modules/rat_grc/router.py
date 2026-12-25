@@ -21,9 +21,12 @@ from backend.modules.rat_grc.ai_act import AIActAssessmentInput, AIActDecisionRe
 from backend.modules.rat_grc.ai_act_rules import AI_ACT_RULES_VERSION, evaluate_ai_act_assessment
 from backend.modules.rat_grc.dpia import DPIADecisionRequest, DPIAScreeningInput
 from backend.modules.rat_grc.dpia_rules import evaluate_dpia_screening
+from backend.modules.rat_grc.lia_rules import uses_legitimate_interest
 from backend.modules.rat_grc.models import DPOReviewRecord, TreatmentActivity
 from backend.modules.rat_grc.repository import RATRepository, SQLiteRATRepository
+from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.rules import RULES_VERSION, evaluate_treatment_compliance
+from backend.modules.rat_grc.toms_rules import evaluate_toms_controls
 
 router = APIRouter(prefix="/api/v1/rat", tags=["RAT & Controles Art. 32"])
 
@@ -36,15 +39,25 @@ def get_rat_repository(
     return repo
 
 
-def _build_evaluated_entries(repo: RATRepository) -> list[dict[str, Any]]:
+def _build_evaluated_entries(
+    repo: RATRepository,
+    risk_repo: SQLiteRATRiskRepository | None = None,
+) -> list[dict[str, Any]]:
     activities = repo.list_all()
     latest_dpia = repo.list_latest_dpia_by_activity()
     latest_ai_act = repo.list_latest_ai_act_by_activity()
+    latest_dpia_full = risk_repo.list_latest_dpia_full_by_activity() if risk_repo else {}
+    latest_lia = risk_repo.list_latest_lia_by_activity() if risk_repo else {}
+    toms_map = risk_repo.list_toms_by_activity() if risk_repo else {}
     results: list[dict[str, Any]] = []
     for act in activities:
         findings = evaluate_treatment_compliance(act)
         dpia = latest_dpia.get(act.id)
         ai_act = latest_ai_act.get(act.id)
+        dpia_full = latest_dpia_full.get(act.id)
+        lia = latest_lia.get(act.id)
+        toms = toms_map.get(act.id)
+        toms_signals = evaluate_toms_controls(act, toms)
         results.append(
             {
                 "activity": act.model_dump(mode="json"),
@@ -52,6 +65,11 @@ def _build_evaluated_entries(repo: RATRepository) -> list[dict[str, Any]]:
                 "findings": [f.model_dump(mode="json") for f in findings],
                 "latest_dpia_screening": dpia.model_dump(mode="json") if dpia else None,
                 "latest_ai_act_assessment": ai_act.model_dump(mode="json") if ai_act else None,
+                "latest_dpia_full": dpia_full.model_dump(mode="json") if dpia_full else None,
+                "latest_lia": lia.model_dump(mode="json") if lia else None,
+                "toms_record": toms.model_dump(mode="json") if toms else None,
+                "toms_signals": [s.model_dump(mode="json") for s in toms_signals],
+                "uses_legitimate_interest": uses_legitimate_interest(act),
             }
         )
     return results
@@ -63,8 +81,14 @@ def list_controls():
 
 
 @router.get("/activities")
-def list_activities(repo: Annotated[RATRepository, Depends(get_rat_repository)]):
-    return build_audit_json_payload("rat_grc", RULES_VERSION, _build_evaluated_entries(repo))
+def list_activities(
+    repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+):
+    risk_repo = SQLiteRATRiskRepository(database_url=manager.get_active_database_url())
+    return build_audit_json_payload(
+        "rat_grc", RULES_VERSION, _build_evaluated_entries(repo, risk_repo)
+    )
 
 
 @router.post("/activities")
@@ -344,7 +368,8 @@ def export_rat(
     manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
     export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
-    evaluated_entries = _build_evaluated_entries(repo)
+    risk_repo = SQLiteRATRiskRepository(database_url=manager.get_active_database_url())
+    evaluated_entries = _build_evaluated_entries(repo, risk_repo)
 
     if export_format == "pdf":
         pdf_bytes = build_rat_pdf(evaluated_entries, manager.get_active_workspace(), RULES_VERSION)

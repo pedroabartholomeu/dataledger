@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 
 from backend.core.database import get_connection, resolve_sqlite_target
 from backend.modules.vendors.models import VendorAssessmentEvent, VendorProcessor
+from backend.modules.vendors.security_posture import VendorSecurityPostureRecord
 from backend.modules.vendors.tia import TIAAssessmentResult
 
 
@@ -54,6 +55,18 @@ class VendorRepository(ABC):
     def list_latest_tia_by_vendor(self) -> dict[str, TIAAssessmentResult]:
         pass
 
+    @abstractmethod
+    def upsert_security_posture(self, posture: VendorSecurityPostureRecord) -> None:
+        pass
+
+    @abstractmethod
+    def get_security_posture(self, vendor_id: str) -> VendorSecurityPostureRecord | None:
+        pass
+
+    @abstractmethod
+    def list_security_postures(self) -> dict[str, VendorSecurityPostureRecord]:
+        pass
+
 
 class SQLiteVendorRepository(VendorRepository):
     def __init__(self, database_url: str | None = None) -> None:
@@ -89,6 +102,16 @@ class SQLiteVendorRepository(VendorRepository):
                     tia_id TEXT PRIMARY KEY,
                     vendor_id TEXT NOT NULL,
                     evaluated_at_utc TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    FOREIGN KEY(vendor_id) REFERENCES vendor_processors(id) ON DELETE CASCADE
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS vendor_security_posture (
+                    vendor_id TEXT PRIMARY KEY,
+                    updated_at_utc TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
                     FOREIGN KEY(vendor_id) REFERENCES vendor_processors(id) ON DELETE CASCADE
                 )
@@ -248,3 +271,46 @@ class SQLiteVendorRepository(VendorRepository):
             if vid not in latest:
                 latest[vid] = TIAAssessmentResult.model_validate_json(row["payload_json"])
         return latest
+
+    def upsert_security_posture(self, posture: VendorSecurityPostureRecord) -> None:
+        conn = get_connection(self._database_url)
+        try:
+            conn.execute(
+                """
+                INSERT INTO vendor_security_posture (vendor_id, updated_at_utc, payload_json)
+                VALUES (?, ?, ?)
+                ON CONFLICT(vendor_id) DO UPDATE SET
+                    updated_at_utc = excluded.updated_at_utc,
+                    payload_json = excluded.payload_json
+                """,
+                (posture.vendor_id, posture.updated_at_utc.isoformat(), posture.model_dump_json()),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def get_security_posture(self, vendor_id: str) -> VendorSecurityPostureRecord | None:
+        conn = get_connection(self._database_url)
+        try:
+            row = conn.execute(
+                "SELECT payload_json FROM vendor_security_posture WHERE vendor_id = ?",
+                (vendor_id,),
+            ).fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            return None
+        return VendorSecurityPostureRecord.model_validate_json(row["payload_json"])
+
+    def list_security_postures(self) -> dict[str, VendorSecurityPostureRecord]:
+        conn = get_connection(self._database_url)
+        try:
+            rows = conn.execute(
+                "SELECT vendor_id, payload_json FROM vendor_security_posture"
+            ).fetchall()
+        finally:
+            conn.close()
+        return {
+            row["vendor_id"]: VendorSecurityPostureRecord.model_validate_json(row["payload_json"])
+            for row in rows
+        }
