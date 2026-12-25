@@ -69,10 +69,10 @@ A partir de `VendorProcessor` y `list[TreatmentActivity]` del workspace:
 - **Seed Demo:** precarga idempotente `TIA-DEMO-VND-003` para `VND-003` (`US`, sin DPF, `none`, riesgo alto → `R-TIA-02`).
 
 ## 8. Checklist de Cierre
-- [ ] Especificación `docs/specs/v5_3_tia_schrems_ii.md` creada y commiteada en `feat/v5.3-tia-schrems-ii`.
-- [ ] Modelos `backend/modules/vendors/tia.py` y motor determinista `backend/modules/vendors/tia_rules.py` implementados con TDD.
-- [ ] Persistencia `vendor_tia_assessments`, endpoints API, analítica y PDF actualizados.
-- [ ] UI integrada en `VendorsPanel.tsx`, `VendorDetailDrawer.tsx` (`VendorTiaSection.tsx`) y `DsarPanel.tsx` sin tocar `HeaderBar.tsx`.
-- [ ] Tests backend (`pytest`, `ruff check .`) y frontend (`npm test`, `npm run typecheck`, `npm run build`, `npm audit`) en verde.
-- [ ] Revisión visual `1280×800` sobre `http://127.0.0.1:8000` completada sin errores.
-- [ ] Bump a `5.3.0`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.3.0`.
+- [x] Especificación `docs/specs/v5_3_tia_schrems_ii.md` creada y commiteada en `feat/v5.3-tia-schrems-ii`.
+- [x] Modelos `backend/modules/vendors/tia.py` y motor determinista `backend/modules/vendors/tia_rules.py` implementados con TDD.
+- [x] Persistencia `vendor_tia_assessments`, endpoints API, analítica y PDF actualizados.
+- [x] UI integrada en `VendorsPanel.tsx`, `VendorDetailDrawer.tsx` (`VendorTiaSection.tsx`) y `DsarPanel.tsx` sin tocar `HeaderBar.tsx`.
+- [x] Tests backend (`pytest`, `ruff check .`) y frontend (`npm test`, `npm run typecheck`, `npm run build`, `npm audit`) en verde.
+- [x] Revisión visual `1280×800` sobre `http://127.0.0.1:8000` completada sin errores.
+- [x] Bump a `5.3.0`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.3.0`.

@@ -12,7 +12,7 @@ Plataforma modular *local-first* que une la operativa diaria de una Oficina de P
 - [x] **Fase 2 (`v2.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT) *(Completada)*
 - [x] **Fase 3 (`v3.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD) *(Completada)*
 - [x] **Fase 4 (`v4.0`):** Gestor DSAR (ARSOPOL) + Analítica de cuellos de botella y KPIs *(Completada)*
-- [x] **Fase 5 (`v5.0`):** Registro de Encargados del Tratamiento y TPRM ligero (Art. 28 RGPD) *(Completada)*
+- [x] **Fase 5 (`v5.0`–`v5.3`):** Registro de Encargados del Tratamiento y TPRM ligero (Art. 28 RGPD), Cribado EIPD (Art. 35), Exportación Ejecutiva PDF y Evaluador TIA (*Schrems II* / CEPD 01/2020) *(Completada)*
 
 ## Inicio rápido en local
 

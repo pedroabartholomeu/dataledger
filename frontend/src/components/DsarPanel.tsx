@@ -187,7 +187,7 @@ export function DsarPanel({
             </p>
             <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
               {analytics
-                ? `${analytics.vendors_dpa_gaps} sin DPA · ${analytics.vendors_critical_signals} críticas · ${analytics.vendors_rat_impacted} RAT imp.`
+                ? `${analytics.vendors_dpa_gaps} sin DPA · ${analytics.vendors_critical_signals} críticas · ${analytics.vendors_rat_impacted} RAT imp. · ${(analytics.vendors_tia_high_risk ?? 0) + (analytics.vendors_tia_blocked ?? 0)} TIA riesgo/bloq.`
                 : "Sin datos"}
             </p>
           </div>

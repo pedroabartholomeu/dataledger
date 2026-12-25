@@ -1,6 +1,9 @@
 import type { AuditEnvelope, ExportFormat } from "../types/rat";
 import type {
   EvaluatedVendor,
+  TIAAssessmentInput,
+  TIAAssessmentResult,
+  TIADecisionRequest,
   VendorAssessmentEvent,
   VendorAuditDetail,
   VendorProcessor,
@@ -102,4 +105,53 @@ export async function downloadVendorsExport(format: ExportFormat): Promise<void>
   anchor.click();
   anchor.remove();
   window.URL.revokeObjectURL(url);
+}
+
+export async function runVendorTia(
+  vendorId: string,
+  input: TIAAssessmentInput,
+): Promise<{ status: string; tia: TIAAssessmentResult }> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/vendors/processors/${encodeURIComponent(vendorId)}/tia`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as { status: string; tia: TIAAssessmentResult };
+}
+
+export async function listVendorTias(
+  vendorId: string,
+): Promise<AuditEnvelope<TIAAssessmentResult[]>> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/vendors/processors/${encodeURIComponent(vendorId)}/tias`,
+  );
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as AuditEnvelope<TIAAssessmentResult[]>;
+}
+
+export async function saveVendorTiaDecision(
+  vendorId: string,
+  tiaId: string,
+  decision: TIADecisionRequest,
+): Promise<{ status: string; tia: TIAAssessmentResult }> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/vendors/processors/${encodeURIComponent(vendorId)}/tias/${encodeURIComponent(tiaId)}/decision`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(decision),
+    },
+  );
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as { status: string; tia: TIAAssessmentResult };
 }

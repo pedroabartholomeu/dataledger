@@ -530,6 +530,10 @@ export default function App() {
           await loadWorkspace();
           showNotice("Evento de evaluación registrado en el histórico append-only.");
         }}
+        onTiaUpdated={async () => {
+          await loadWorkspace();
+          showNotice("Evaluación TIA registrada en el expediente del encargado.");
+        }}
       />
 
       <VendorFormModal
