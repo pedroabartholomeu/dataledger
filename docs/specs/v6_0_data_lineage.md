@@ -37,9 +37,9 @@ Incorporar un **Mapa Visual de Flujo de Datos** determinista, interactivo y 100%
 - `GET /api/v1/lineage/graph` — devuelve el sobre de auditoría (`module = "lineage"`, `rules_version = "1.0.0"`, `deterministic_engine = True`, `data = LineageGraph`).
 
 ## 6. Checklist de Cierre
-- [ ] Especificación `docs/specs/v6_0_data_lineage.md` creada y commiteada en `feat/v6.0-data-lineage`.
-- [ ] Modelos `backend/modules/lineage/models.py`, constructor `builder.py` y `router.py` implementados con TDD y registrados en `backend/main.py`.
-- [ ] Frontend `lineageClient.ts`, `lineageGraph.ts`, `DataLineageMap.tsx` y selector `Tabla | Mapa de Flujos` en `App.tsx` sin modificar `HeaderBar.tsx`.
-- [ ] Tests backend (`pytest`, `ruff check .`) y frontend (`npm test`, `npm run typecheck`, `npm run build`, `npm audit`) en verde.
-- [ ] Revisión visual `1280×800` sobre `http://127.0.0.1:8000` completada sin errores.
-- [ ] Bump a `6.0.0`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v6.0.0`.
+- [x] Especificación `docs/specs/v6_0_data_lineage.md` creada y commiteada en `feat/v6.0-data-lineage`.
+- [x] Modelos `backend/modules/lineage/models.py`, constructor `builder.py` y `router.py` implementados con TDD y registrados en `backend/main.py`.
+- [x] Frontend `lineageClient.ts`, `lineageGraph.ts`, `DataLineageMap.tsx` y selector `Tabla | Mapa de Flujos` en `App.tsx` sin modificar `HeaderBar.tsx`.
+- [x] Tests backend (`pytest`, `ruff check .`) y frontend (`npm test`, `npm run typecheck`, `npm run build`, `npm audit`) en verde.
+- [x] Revisión visual `1280×800` sobre `http://127.0.0.1:8000` completada sin errores.
+- [x] Bump a `6.0.0`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v6.0.0`.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowClockwise, Warning } from "@phosphor-icons/react";
+import { ArrowClockwise, Table, TreeStructure, Warning } from "@phosphor-icons/react";
 
 import {
   deleteDsarRequest,
@@ -8,6 +8,7 @@ import {
   upsertDsarRequest,
 } from "./api/dsarClient";
 import { deleteIncident, listIncidents, upsertIncident } from "./api/incidentsClient";
+import { getLineageGraph } from "./api/lineageClient";
 import {
   deleteActivity,
   downloadRatExport,
@@ -33,6 +34,7 @@ import {
 import { ActivitiesTable } from "./components/ActivitiesTable";
 import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
 import { ActivityFormModal } from "./components/ActivityFormModal";
+import { DataLineageMap } from "./components/DataLineageMap";
 import { DsarDetailDrawer } from "./components/DsarDetailDrawer";
 import { DsarFormModal } from "./components/DsarFormModal";
 import { DsarPanel } from "./components/DsarPanel";
@@ -49,6 +51,7 @@ import { VendorsPanel } from "./components/VendorsPanel";
 import { useTheme } from "./hooks/useTheme";
 import type { DSARRequest, EvaluatedDSAR, PrivacyOpsExecutiveKPIs } from "./types/dsar";
 import type { EvaluatedIncident, SecurityIncidentTicket } from "./types/incidents";
+import type { LineageGraph } from "./types/lineage";
 import type {
   EvaluatedActivity,
   ExportFormat,
@@ -66,9 +69,11 @@ export default function App() {
   const { theme, toggleTheme } = useTheme();
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("rat");
+  const [ratViewMode, setRatViewMode] = useState<"table" | "lineage">("table");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [controls, setControls] = useState<Record<string, TechnicalControl>>({});
   const [entries, setEntries] = useState<EvaluatedActivity[]>([]);
+  const [lineageGraph, setLineageGraph] = useState<LineageGraph | null>(null);
   const [scans, setScans] = useState<ShadowDataScanRecord[]>([]);
   const [incidents, setIncidents] = useState<EvaluatedIncident[]>([]);
   const [dsarRequests, setDsarRequests] = useState<EvaluatedDSAR[]>([]);
@@ -124,6 +129,7 @@ export default function App() {
         analyticsRes,
         workspacesRes,
         vendorsRes,
+        lineageRes,
       ] = await Promise.all([
         getHealth(),
         getControls(),
@@ -134,10 +140,12 @@ export default function App() {
         getPrivacyOpsAnalytics(),
         listWorkspaces(),
         listVendors(),
+        getLineageGraph(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
       setEntries(activitiesRes.data);
+      setLineageGraph(lineageRes.data);
       setScans(scansRes.data);
       setIncidents(incidentsRes.data);
       setDsarRequests(dsarRes.data);
@@ -365,26 +373,68 @@ export default function App() {
         {activeTab === "rat" ? (
           <>
             <KpiStrip kpis={kpis} loading={loading} />
-            <ActivitiesTable
-              entries={filteredEntries}
-              totalCount={entries.length}
-              departments={departments}
-              filters={filters}
-              loading={loading}
-              onFiltersChange={setFilters}
-              onAudit={(id) => setSelectedActivityId(id)}
-              onEdit={(entry) => {
-                setDraftActivity(null);
-                setEditingActivity(entry.activity);
-                setFormOpen(true);
-              }}
-              onDelete={handleDeleteActivity}
-              onCreateNew={() => {
-                setEditingActivity(null);
-                setDraftActivity(null);
-                setFormOpen(true);
-              }}
-            />
+            <div className="flex items-center justify-between gap-2">
+              <div
+                className="inline-flex rounded border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
+                role="group"
+                aria-label="Modo de vista RAT Vivo"
+              >
+                <button
+                  type="button"
+                  onClick={() => setRatViewMode("table")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 font-medium transition-colors ${
+                    ratViewMode === "table"
+                      ? "bg-[var(--text-primary)] text-[var(--surface)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Table size={14} aria-hidden="true" />
+                  Tabla
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRatViewMode("lineage")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 font-medium transition-colors ${
+                    ratViewMode === "lineage"
+                      ? "bg-[var(--text-primary)] text-[var(--surface)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <TreeStructure size={14} aria-hidden="true" />
+                  Mapa de Flujos
+                </button>
+              </div>
+            </div>
+            {ratViewMode === "table" ? (
+              <ActivitiesTable
+                entries={filteredEntries}
+                totalCount={entries.length}
+                departments={departments}
+                filters={filters}
+                loading={loading}
+                onFiltersChange={setFilters}
+                onAudit={(id) => setSelectedActivityId(id)}
+                onEdit={(entry) => {
+                  setDraftActivity(null);
+                  setEditingActivity(entry.activity);
+                  setFormOpen(true);
+                }}
+                onDelete={handleDeleteActivity}
+                onCreateNew={() => {
+                  setEditingActivity(null);
+                  setDraftActivity(null);
+                  setFormOpen(true);
+                }}
+              />
+            ) : (
+              <DataLineageMap
+                graph={lineageGraph}
+                loading={loading}
+                darkMode={theme === "dark"}
+                onInspectRat={(id) => setSelectedActivityId(id)}
+                onInspectVendor={(id) => setSelectedVendorId(id)}
+              />
+            )}
           </>
         ) : activeTab === "shadow" ? (
           <ShadowDataPanel
