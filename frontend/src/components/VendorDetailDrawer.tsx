@@ -12,6 +12,7 @@ import {
 } from "../utils/vendorMetrics";
 import type { CapaFormPrefill } from "./CapaFormModal";
 import { StatusBadge } from "./StatusBadge";
+import { VendorSecuritySection } from "./VendorSecuritySection";
 import { VendorTiaSection } from "./VendorTiaSection";
 
 interface VendorDetailDrawerProps {
@@ -32,7 +33,7 @@ export function VendorDetailDrawer({
   const [detail, setDetail] = useState<VendorAuditDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"audit" | "tia">("audit");
+  const [activeTab, setActiveTab] = useState<"audit" | "tia" | "security">("audit");
 
   const [actor, setActor] = useState("DPO Interno");
   const [eventType, setEventType] = useState("review");
@@ -183,6 +184,17 @@ export function VendorDetailDrawer({
           >
             Evaluación TIA (Schrems II)
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("security")}
+            className={`cursor-pointer rounded px-3 py-1 font-medium ${
+              activeTab === "security"
+                ? "bg-[var(--text-primary)] text-[var(--surface)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--surface)]"
+            }`}
+          >
+            Seguridad NIS2
+          </button>
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
@@ -203,6 +215,18 @@ export function VendorDetailDrawer({
                   await onTiaUpdated();
                 }
               }}
+            />
+          )}
+
+          {detail && activeTab === "security" && (
+            <VendorSecuritySection
+              vendorId={detail.vendor.id}
+              vendorName={detail.vendor.name}
+              onUpdated={async () => {
+                await loadDetail(vendorId);
+                await onEventAdded();
+              }}
+              onCreateCapa={onCreateCapa}
             />
           )}
 

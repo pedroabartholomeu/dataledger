@@ -358,7 +358,7 @@ def build_executive_analytics_pdf(
                 [
                     "1. RAT Vivo + EIPD + AI Act",
                     f"{kpis.get('rat_validated_pct', 0)}% validados",
-                    f"{kpis.get('rat_total_activities', 0)} tratamientos | {kpis.get('rat_critical_findings', 0)} críticas | {kpis.get('rat_dpia_required', 0)} EIPD req. ({kpis.get('rat_dpia_pending_decisions', 0)} pend.) | {kpis.get('rat_ai_act_high_risk', 0)} IA alto riesgo | {kpis.get('rat_ai_act_prohibited', 0)} IA proh. | {kpis.get('rat_ai_act_fria_pending', 0)} FRIA pend.",
+                    f"{kpis.get('rat_total_activities', 0)} tratamientos | {kpis.get('rat_critical_findings', 0)} críticas | {kpis.get('rat_dpia_required', 0)} EIPD req. | {kpis.get('rat_dpia_art36_required', 0)} Art. 36 | {kpis.get('rat_lia_missing_or_failed', 0)} LIA pend. | {kpis.get('rat_toms_critical_gaps', 0)} TOMs crít. | {kpis.get('rat_ai_act_high_risk', 0)} IA alto riesgo",
                 ],
                 [
                     "2. Shadow Data (CSV / Excel)",
@@ -378,7 +378,7 @@ def build_executive_analytics_pdf(
                 [
                     "5. Proveedores (Art. 28 RGPD)",
                     f"{kpis.get('vendors_total', 0)} encargados",
-                    f"{kpis.get('vendors_dpa_gaps', 0)} DPA ausente/vencido | {kpis.get('vendors_critical_signals', 0)} críticas | {kpis.get('vendors_rat_impacted', 0)} RAT imp. | {kpis.get('vendors_tia_high_risk', 0)} TIA riesgo | {kpis.get('vendors_tia_blocked', 0)} TIA bloq.",
+                    f"{kpis.get('vendors_dpa_gaps', 0)} DPA ausente/vencido | {kpis.get('vendors_critical_signals', 0)} críticas | {kpis.get('vendors_rat_impacted', 0)} RAT imp. | {kpis.get('vendors_tia_high_risk', 0)} TIA riesgo | {kpis.get('vendors_tia_blocked', 0)} TIA bloq. | {kpis.get('vendors_nis2_security_gaps', 0)} NIS2",
                 ],
                 [
                     "6. Planes de Acción (CAPA)",

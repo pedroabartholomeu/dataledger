@@ -105,6 +105,9 @@ export interface PrivacyOpsExecutiveKPIs {
   rat_validated_pct: number;
   rat_dpia_required?: number;
   rat_dpia_pending_decisions?: number;
+  rat_dpia_art36_required?: number;
+  rat_lia_missing_or_failed?: number;
+  rat_toms_critical_gaps?: number;
   rat_ai_act_prohibited?: number;
   rat_ai_act_high_risk?: number;
   rat_ai_act_fria_pending?: number;
@@ -126,6 +129,7 @@ export interface PrivacyOpsExecutiveKPIs {
   vendors_rat_impacted: number;
   vendors_tia_high_risk?: number;
   vendors_tia_blocked?: number;
+  vendors_nis2_security_gaps?: number;
   capa_open_count?: number;
   capa_overdue_count?: number;
   department_bottlenecks: DepartmentBottleneckMetric[];

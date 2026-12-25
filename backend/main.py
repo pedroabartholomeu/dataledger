@@ -18,6 +18,7 @@ from backend.modules.capa.router import router as capa_router
 from backend.modules.dsar_ops.router import router as dsar_router
 from backend.modules.incidents.router import router as incidents_router
 from backend.modules.lineage.router import router as lineage_router
+from backend.modules.rat_grc.risk_router import router as rat_risk_router
 from backend.modules.rat_grc.router import router as rat_router
 from backend.modules.shadow_data.router import router as shadow_router
 from backend.modules.vendors.router import router as vendors_router
@@ -31,7 +32,7 @@ is_production = settings.app_env.lower() == "production"
 
 app = FastAPI(
     title=settings.app_name,
-    version="6.2.0",
+    version="6.3.0",
     description="DataLedger — Local-First Privacy & GRC Suite",
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",
@@ -53,6 +54,7 @@ app.add_middleware(
 
 app.include_router(workspaces_router)
 app.include_router(rat_router)
+app.include_router(rat_risk_router)
 app.include_router(shadow_router)
 app.include_router(incidents_router)
 app.include_router(dsar_router)

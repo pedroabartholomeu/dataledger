@@ -52,7 +52,7 @@ export function ExecutivePulseView({
       label: "RAT Vivo",
       value: loading || !analytics ? "—" : `${analytics.rat_validated_pct.toFixed(1)}%`,
       detail: analytics
-        ? `${analytics.rat_total_activities} actividades · ${analytics.rat_critical_findings} críticas · ${analytics.rat_dpia_required ?? 0} EIPD req. · ${(analytics.rat_ai_act_high_risk ?? 0) + (analytics.rat_ai_act_prohibited ?? 0)} IA alto riesgo/proh.`
+        ? `${analytics.rat_total_activities} actividades · ${analytics.rat_critical_findings} críticas · ${analytics.rat_dpia_art36_required ?? 0} Art. 36 · ${analytics.rat_lia_missing_or_failed ?? 0} LIA pend. · ${analytics.rat_toms_critical_gaps ?? 0} TOMs crít.`
         : "Sin datos",
       target: "rat",
     },
@@ -88,7 +88,7 @@ export function ExecutivePulseView({
       label: "Proveedores Art. 28",
       value: loading || !analytics ? "—" : String(analytics.vendors_total),
       detail: analytics
-        ? `${analytics.vendors_dpa_gaps} sin DPA · ${analytics.vendors_critical_signals} críticas · ${analytics.vendors_rat_impacted} RAT imp. · ${(analytics.vendors_tia_high_risk ?? 0) + (analytics.vendors_tia_blocked ?? 0)} TIA riesgo/bloq.`
+        ? `${analytics.vendors_dpa_gaps} sin DPA · ${analytics.vendors_critical_signals} críticas · ${(analytics.vendors_tia_high_risk ?? 0) + (analytics.vendors_tia_blocked ?? 0)} TIA · ${analytics.vendors_nis2_security_gaps ?? 0} NIS2`
         : "Sin datos",
       target: "vendors",
     },

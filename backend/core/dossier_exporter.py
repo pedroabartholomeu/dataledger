@@ -25,13 +25,16 @@ from backend.modules.dsar_ops.repository import DSARRepository
 from backend.modules.dsar_ops.rules import DSAR_RULES_VERSION
 from backend.modules.incidents.repository import IncidentRepository
 from backend.modules.rat_grc.repository import RATRepository
+from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.rules import RULES_VERSION, evaluate_treatment_compliance
+from backend.modules.rat_grc.toms_rules import evaluate_toms_controls
 from backend.modules.shadow_data.repository import ShadowDataRepository
 from backend.modules.vendors.exporters import export_vendors_to_csv
 from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.rules import VENDOR_RULES_VERSION, evaluate_vendor_compliance
+from backend.modules.vendors.security_rules import evaluate_vendor_security_posture
 
-DATALEDGER_VERSION = "6.2.0"
+DATALEDGER_VERSION = "6.3.0"
 
 
 def _sha256_hex(data: bytes) -> str:
@@ -48,6 +51,7 @@ def build_aepd_dossier_zip(
     vendor_repo: VendorRepository,
     capa_repo: SQLiteCAPARepository,
     ledger_repo: SQLiteAuditLedgerRepository,
+    risk_repo: SQLiteRATRiskRepository | None = None,
 ) -> tuple[str, bytes, dict[str, Any]]:
     """Genera un Dossier de Inspeccion AEPD en memoria (.zip) con manifest SHA-256."""
     now_utc = datetime.now(UTC)
@@ -63,6 +67,10 @@ def build_aepd_dossier_zip(
     dsar_requests = dsar_repo.list_all()
     shadow_scans = shadow_repo.list_all()
     incident_tickets = inc_repo.list_all()
+    dpia_full_map = risk_repo.list_latest_dpia_full_by_activity() if risk_repo else {}
+    lia_map = risk_repo.list_latest_lia_by_activity() if risk_repo else {}
+    toms_map = risk_repo.list_toms_by_activity() if risk_repo else {}
+    vendor_sec_map = vendor_repo.list_security_postures()
 
     # Sella primero la exportacion para que conste en el propio audit_ledger.json
     sealed_event = record_ledger_event(
@@ -89,6 +97,10 @@ def build_aepd_dossier_zip(
         tia_assessments_by_vendor=tia_map,
         ai_act_by_activity=ai_act_map,
         capa_actions=capa_actions,
+        dpia_full_by_activity=dpia_full_map,
+        lia_by_activity=lia_map,
+        toms_by_activity=toms_map,
+        vendor_security_by_vendor=vendor_sec_map,
     ).model_dump(mode="json")
 
     rat_entries = [
@@ -120,6 +132,36 @@ def build_aepd_dossier_zip(
     ledger_events = [ev.model_dump(mode="json") for ev in ledger_repo.list_all_ordered()]
     ledger_verification = ledger_repo.verify_chain().model_dump(mode="json")
 
+    risk_snapshot = {
+        "dpia_full_latest": {
+            aid: res.model_dump(mode="json") for aid, res in dpia_full_map.items()
+        },
+        "lia_latest": {aid: res.model_dump(mode="json") for aid, res in lia_map.items()},
+        "toms_controls": {
+            aid: {
+                "record": rec.model_dump(mode="json"),
+                "signals": [
+                    s.model_dump(mode="json")
+                    for s in evaluate_toms_controls(act, rec)
+                ],
+            }
+            for act in rat_activities
+            if (rec := toms_map.get(act.id)) is not None
+            for aid in (act.id,)
+        },
+        "vendor_security_posture": {
+            v.id: {
+                "posture": posture.model_dump(mode="json"),
+                "signals": [
+                    s.model_dump(mode="json")
+                    for s in evaluate_vendor_security_posture(v, rat_activities, posture)
+                ],
+            }
+            for v in vendors
+            if (posture := vendor_sec_map.get(v.id)) is not None
+        },
+    }
+
     files: dict[str, bytes] = {
         "01_Resumen_Ejecutivo/resumen_ejecutivo.pdf": build_executive_analytics_pdf(
             kpis, workspace_name, DSAR_RULES_VERSION
@@ -129,6 +171,9 @@ def build_aepd_dossier_zip(
         ),
         "02_RAT_y_EIPD_AI_Act/rat_datos.csv": export_rat_to_csv(
             rat_entries, RULES_VERSION
+        ).encode("utf-8"),
+        "02_RAT_y_EIPD_AI_Act/riesgos_dpia_lia_toms.json": json.dumps(
+            risk_snapshot, indent=2, ensure_ascii=False, sort_keys=True
         ).encode("utf-8"),
         "03_Proveedores_y_TIA/proveedores_tia.pdf": build_vendors_pdf(
             vendor_entries, workspace_name, VENDOR_RULES_VERSION

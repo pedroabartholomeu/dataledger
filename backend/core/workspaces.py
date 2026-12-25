@@ -25,6 +25,9 @@ EXPECTED_SCHEMA_TABLES = {
     "rat_activities",
     "rat_reviews",
     "rat_dpia_screenings",
+    "rat_dpia_full_assessments",
+    "rat_lia_assessments",
+    "rat_toms_controls",
     "rat_ai_act_assessments",
     "shadow_scans",
     "incidents",
@@ -34,6 +37,7 @@ EXPECTED_SCHEMA_TABLES = {
     "vendor_processors",
     "vendor_events",
     "vendor_tia_assessments",
+    "vendor_security_posture",
     "audit_ledger_events",
     "capa_actions",
 }
@@ -66,10 +70,12 @@ def init_all_module_schemas(database_url: str) -> None:
     from backend.modules.dsar_ops.repository import SQLiteDSARRepository
     from backend.modules.incidents.repository import SQLiteIncidentRepository
     from backend.modules.rat_grc.repository import SQLiteRATRepository
+    from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
     from backend.modules.shadow_data.repository import SQLiteShadowDataRepository
     from backend.modules.vendors.repository import SQLiteVendorRepository
 
     SQLiteRATRepository(database_url=database_url).init_schema()
+    SQLiteRATRiskRepository(database_url=database_url).init_schema()
     SQLiteShadowDataRepository(database_url=database_url).init_schema()
     SQLiteIncidentRepository(database_url=database_url).init_schema()
     SQLiteDSARRepository(database_url=database_url).init_schema()

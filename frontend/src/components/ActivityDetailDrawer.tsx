@@ -10,8 +10,11 @@ import type {
 } from "../types/rat";
 import type { CapaFormPrefill } from "./CapaFormModal";
 import { AiActAssessmentSection } from "./AiActAssessmentSection";
+import { DpiaFullSection } from "./DpiaFullSection";
 import { DpiaScreeningSection } from "./DpiaScreeningSection";
+import { LiaAssessmentSection } from "./LiaAssessmentSection";
 import { StatusBadge, type BadgeTone } from "./StatusBadge";
+import { TomsControlsSection } from "./TomsControlsSection";
 
 interface ActivityDetailDrawerProps {
   activityId: string | null;
@@ -43,7 +46,9 @@ export function ActivityDetailDrawer({
   onCreateCapa,
 }: ActivityDetailDrawerProps) {
   const [detail, setDetail] = useState<ActivityAuditDetail | null>(null);
-  const [drawerTab, setDrawerTab] = useState<"audit" | "dpia" | "ai_act">("audit");
+  const [drawerTab, setDrawerTab] = useState<
+    "audit" | "dpia" | "dpia_full" | "lia" | "toms" | "ai_act"
+  >("audit");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -162,40 +167,30 @@ export function ActivityDetailDrawer({
             <h2 className="font-heading text-lg font-bold text-[var(--text-primary)]">
               {detail?.activity.name ?? "Cargando auditoría..."}
             </h2>
-            <div className="mt-2 inline-flex rounded border border-[var(--border)] bg-[var(--bg)] p-0.5">
-              <button
-                type="button"
-                onClick={() => setDrawerTab("audit")}
-                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium ${
-                  drawerTab === "audit"
-                    ? "bg-[var(--surface)] text-[var(--text-primary)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                General Art. 30
-              </button>
-              <button
-                type="button"
-                onClick={() => setDrawerTab("dpia")}
-                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium ${
-                  drawerTab === "dpia"
-                    ? "bg-[var(--surface)] text-[var(--text-primary)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                Cribado EIPD (Art. 35)
-              </button>
-              <button
-                type="button"
-                onClick={() => setDrawerTab("ai_act")}
-                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium ${
-                  drawerTab === "ai_act"
-                    ? "bg-[var(--surface)] text-[var(--text-primary)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                EU AI Act (IA)
-              </button>
+            <div className="mt-2 inline-flex flex-wrap gap-0.5 rounded border border-[var(--border)] bg-[var(--bg)] p-0.5">
+              {(
+                [
+                  ["audit", "Art. 30"],
+                  ["dpia", "Cribado EIPD"],
+                  ["dpia_full", "EIPD Completa"],
+                  ["lia", "LIA 6.1.f"],
+                  ["toms", "TOMs Art. 32"],
+                  ["ai_act", "EU AI Act"],
+                ] as const
+              ).map(([tabId, label]) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  onClick={() => setDrawerTab(tabId)}
+                  className={`cursor-pointer rounded px-2 py-1 text-[11px] font-medium whitespace-nowrap ${
+                    drawerTab === tabId
+                      ? "bg-[var(--surface)] text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -247,6 +242,32 @@ export function ActivityDetailDrawer({
                 setDetail(refreshed.data);
                 await onReviewAdded();
               }}
+            />
+          ) : detail && drawerTab === "dpia_full" ? (
+            <DpiaFullSection
+              activityId={detail.activity.id}
+              activityName={detail.activity.name}
+              onUpdated={onReviewAdded}
+              onCreateCapa={onCreateCapa}
+            />
+          ) : detail && drawerTab === "lia" ? (
+            <LiaAssessmentSection
+              activityId={detail.activity.id}
+              activityName={detail.activity.name}
+              usesLegitimateInterest={
+                detail.activity.purpose_bases.some((pb) => pb.legal_basis_code === "art_6_1_f") ||
+                detail.activity.legal_basis.toLowerCase().includes("6.1.f") ||
+                detail.activity.legal_basis.toLowerCase().includes("interés legítimo")
+              }
+              onUpdated={onReviewAdded}
+              onCreateCapa={onCreateCapa}
+            />
+          ) : detail && drawerTab === "toms" ? (
+            <TomsControlsSection
+              activityId={detail.activity.id}
+              activityName={detail.activity.name}
+              onUpdated={onReviewAdded}
+              onCreateCapa={onCreateCapa}
             />
           ) : detail && drawerTab === "ai_act" ? (
             <AiActAssessmentSection

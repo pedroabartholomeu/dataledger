@@ -18,6 +18,14 @@ from backend.modules.vendors.exporters import export_vendors_to_csv, export_vend
 from backend.modules.vendors.models import VendorAssessmentEvent, VendorProcessor
 from backend.modules.vendors.repository import SQLiteVendorRepository, VendorRepository
 from backend.modules.vendors.rules import VENDOR_RULES_VERSION, evaluate_vendor_compliance
+from backend.modules.vendors.security_posture import (
+    VendorSecurityPostureInput,
+    VendorSecurityPostureRecord,
+)
+from backend.modules.vendors.security_rules import (
+    VENDOR_SEC_RULES_VERSION,
+    evaluate_vendor_security_posture,
+)
 from backend.modules.vendors.tia import TIAAssessmentInput, TIADecisionRequest
 from backend.modules.vendors.tia_rules import TIA_RULES_VERSION, evaluate_vendor_tia
 
@@ -39,13 +47,18 @@ def _evaluate_bundle(
     vendor_repo: VendorRepository,
     include_events: bool = False,
 ) -> dict[str, Any]:
-    signals = evaluate_vendor_compliance(vendor, rat_repo.list_all())
+    rat_activities = rat_repo.list_all()
+    signals = evaluate_vendor_compliance(vendor, rat_activities)
     tias = vendor_repo.list_tia_assessments(vendor.id)
+    posture = vendor_repo.get_security_posture(vendor.id)
+    sec_signals = evaluate_vendor_security_posture(vendor, rat_activities, posture)
     bundle: dict[str, Any] = {
         "vendor": vendor.model_dump(mode="json"),
         "signals_count": len(signals),
         "signals": [s.model_dump(mode="json") for s in signals],
         "latest_tia": tias[0].model_dump(mode="json") if tias else None,
+        "security_posture": posture.model_dump(mode="json") if posture else None,
+        "security_signals": [s.model_dump(mode="json") for s in sec_signals],
     }
     if include_events:
         events = vendor_repo.list_events(vendor.id)
@@ -265,6 +278,62 @@ def decide_vendor_tia(
         payload_summary={"tia_id": tia_id, "dpo_decision": decision.dpo_decision},
     )
     return {"status": "updated", "tia": updated.model_dump(mode="json")}
+
+
+@router.put("/processors/{vendor_id}/security-posture")
+def save_vendor_security_posture(
+    vendor_id: str,
+    body: VendorSecurityPostureInput,
+    vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
+):
+    vendor = vendor_repo.get_by_id(vendor_id)
+    if vendor is None:
+        raise HTTPException(status_code=404, detail="Encargado no encontrado")
+    record = VendorSecurityPostureRecord(vendor_id=vendor_id, **body.model_dump())
+    vendor_repo.upsert_security_posture(record)
+    signals = evaluate_vendor_security_posture(vendor, rat_repo.list_all(), record)
+    record_ledger_event(
+        ledger_repo,
+        module="nis2",
+        action="vendor.security_posture_updated",
+        entity_id=vendor_id,
+        actor="dpo",
+        payload_summary={
+            "ens_certified_level": record.ens_certified_level,
+            "iso_27001_certified": record.iso_27001_certified,
+            "soc2_type2_certified": record.soc2_type2_certified,
+            "signals_count": len(signals),
+        },
+    )
+    return {
+        "status": "saved",
+        "security_posture": record.model_dump(mode="json"),
+        "security_signals": [s.model_dump(mode="json") for s in signals],
+        "rules_version": VENDOR_SEC_RULES_VERSION,
+    }
+
+
+@router.get("/processors/{vendor_id}/security-posture")
+def get_vendor_security_posture(
+    vendor_id: str,
+    vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+):
+    vendor = vendor_repo.get_by_id(vendor_id)
+    if vendor is None:
+        raise HTTPException(status_code=404, detail="Encargado no encontrado")
+    posture = vendor_repo.get_security_posture(vendor_id)
+    signals = evaluate_vendor_security_posture(vendor, rat_repo.list_all(), posture)
+    return build_audit_json_payload(
+        "nis2",
+        VENDOR_SEC_RULES_VERSION,
+        {
+            "security_posture": posture.model_dump(mode="json") if posture else None,
+            "security_signals": [s.model_dump(mode="json") for s in signals],
+        },
+    )
 
 
 @router.get("/export")

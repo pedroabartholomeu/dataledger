@@ -1,9 +1,12 @@
 export type CAPASourceModule =
   | "rat"
   | "dpia"
+  | "lia"
+  | "toms"
   | "ai_act"
   | "vendors"
   | "tia"
+  | "nis2"
   | "incidents"
   | "dsar"
   | "manual";

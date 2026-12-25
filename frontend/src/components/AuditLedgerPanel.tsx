@@ -153,9 +153,12 @@ export function AuditLedgerPanel({
             <option value="">Todos los módulos</option>
             <option value="rat">RAT</option>
             <option value="dpia">EIPD</option>
+            <option value="lia">LIA</option>
+            <option value="toms">TOMs</option>
             <option value="ai_act">EU AI Act</option>
             <option value="vendors">Proveedores</option>
             <option value="tia">TIA</option>
+            <option value="nis2">NIS2</option>
             <option value="incidents">Incidentes</option>
             <option value="dsar">DSAR</option>
             <option value="capa">CAPA</option>
