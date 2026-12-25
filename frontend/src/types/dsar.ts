@@ -132,5 +132,6 @@ export interface PrivacyOpsExecutiveKPIs {
   vendors_nis2_security_gaps?: number;
   capa_open_count?: number;
   capa_overdue_count?: number;
+  retention_overdue_count?: number;
   department_bottlenecks: DepartmentBottleneckMetric[];
 }

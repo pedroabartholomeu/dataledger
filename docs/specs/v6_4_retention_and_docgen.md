@@ -39,10 +39,10 @@
 - Sella `docgen.dpa_draft_generated` cuando `preview=false`.
 
 ## 3. Criterios de cierre
-- [ ] Tablas `retention_schedules` y `retention_certificates` registradas en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
-- [ ] `LedgerModule` ampliado con `retention` y `docgen`; `CAPASourceModule` ampliado con `retention`.
-- [ ] `06_Retencion_y_Bloqueo/` incluido en Dossier AEPD `.zip` con SHA-256 verificado.
-- [ ] `tests/test_retention.py` y `tests/test_docgen.py` pasando.
-- [ ] UI: `RetentionPanel`, `LayeredNoticeSection` (7.ª pestaña compacta en `RAT Vivo`), `VendorDpaDraftSection` (4.ª pestaña en `Proveedores`) y contador en `Pulso Ejecutivo`.
-- [ ] `pytest`, `ruff check .`, `npm test`, `npm run typecheck`, `npm run build`, `npm audit` y QA visual `1280×800` (claro/oscuro) en verde.
-- [ ] Versión `6.4.0`, docs actualizados, merge `--no-ff` a `main` y tag anotado `v6.4.0`.
+- [x] Tablas `retention_schedules` y `retention_certificates` registradas en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
+- [x] `LedgerModule` ampliado con `retention` y `docgen`; `CAPASourceModule` ampliado con `retention`.
+- [x] `06_Retencion_y_Bloqueo/` incluido en Dossier AEPD `.zip` con SHA-256 verificado.
+- [x] `tests/test_retention.py` y `tests/test_docgen.py` pasando.
+- [x] UI: `RetentionPanel`, `LayeredNoticeSection` (7.ª pestaña compacta en `RAT Vivo`), `VendorDpaDraftSection` (4.ª pestaña en `Proveedores`) y contador en `Pulso Ejecutivo`.
+- [x] `pytest`, `ruff check .`, `npm test`, `npm run typecheck`, `npm run build`, `npm audit` y QA visual `1280×800` (claro/oscuro) en verde.
+- [x] Versión `6.4.0`, docs actualizados, merge `--no-ff` a `main` y tag anotado `v6.4.0`.

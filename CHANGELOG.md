@@ -2,6 +2,21 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [6.4.0] - 2026-12-25
+
+### Added
+- **Calendario de Retención y Bloqueo (`Art. 32 LOPDGDD` — `backend/modules/retention/`):**
+  - Tablas `retention_schedules` y `retention_certificates` (append-only, `RET-CERT-001..`) aisladas por workspace y registradas en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
+  - Reglas deterministas `R-RET-01..04` (`on_track`, `block_due_soon`, `block_overdue`, `deletion_due_soon`, `deletion_overdue`), actas oficiales en PDF, exportación CSV/PDF, sellado SHA-256 (`retention.*`), sugerencias `CAPA` y KPI `retention_overdue_count`.
+  - Carpeta `06_Retencion_y_Bloqueo/` (`calendario_retencion.pdf` + `retencion.csv`) añadida al Dossier AEPD `.zip`.
+- **Generador Documental Determinista sin IA (`backend/modules/docgen/`):**
+  - Información por Capas (`GET /api/v1/docgen/rat/{id}/layered-notice?format=json|html|md|pdf`): 1.ª Capa Art. 11.2 LOPDGDD (HTML escapado sin `<script>`, bloques condicionales Art. 9.2 y Transferencias Internacionales/TIA) y 2.ª Capa Arts. 13/14 RGPD.
+  - Borrador de Contrato DPA (`GET /api/v1/docgen/vendors/{id}/dpa-draft?format=json|md|pdf`) con cláusulas Art. 28.3, Art. 33.2, postura NIS2/TOMs y Anexo I de subencargados.
+  - Cabecera *Human-in-the-loop* y sellado SHA-256 (`docgen.*`).
+- **Frontend:**
+  - Nueva vista `Retención y Bloqueo` (`RetentionPanel.tsx`, `RetentionModal.tsx`) en `Inventario y Flujos`.
+  - Pestaña `Capas Art. 11` (`LayeredNoticeSection.tsx`) en `ActivityDetailDrawer` (7 tabs en 1 fila) y pestaña `Borrador DPA` (`VendorDpaDraftSection.tsx`) en `VendorDetailDrawer`.
+
 ## [6.3.0] - 2026-12-25
 
 ### Added

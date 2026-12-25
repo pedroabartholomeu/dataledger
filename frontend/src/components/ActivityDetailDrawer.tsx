@@ -12,6 +12,7 @@ import type { CapaFormPrefill } from "./CapaFormModal";
 import { AiActAssessmentSection } from "./AiActAssessmentSection";
 import { DpiaFullSection } from "./DpiaFullSection";
 import { DpiaScreeningSection } from "./DpiaScreeningSection";
+import { LayeredNoticeSection } from "./LayeredNoticeSection";
 import { LiaAssessmentSection } from "./LiaAssessmentSection";
 import { StatusBadge, type BadgeTone } from "./StatusBadge";
 import { TomsControlsSection } from "./TomsControlsSection";
@@ -47,7 +48,7 @@ export function ActivityDetailDrawer({
 }: ActivityDetailDrawerProps) {
   const [detail, setDetail] = useState<ActivityAuditDetail | null>(null);
   const [drawerTab, setDrawerTab] = useState<
-    "audit" | "dpia" | "dpia_full" | "lia" | "toms" | "ai_act"
+    "audit" | "dpia" | "dpia_full" | "lia" | "toms" | "ai_act" | "art11"
   >("audit");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -171,11 +172,12 @@ export function ActivityDetailDrawer({
               {(
                 [
                   ["audit", "Art. 30"],
-                  ["dpia", "Cribado EIPD"],
-                  ["dpia_full", "EIPD Completa"],
+                  ["dpia", "Cribado"],
+                  ["dpia_full", "EIPD"],
                   ["lia", "LIA 6.1.f"],
-                  ["toms", "TOMs Art. 32"],
-                  ["ai_act", "EU AI Act"],
+                  ["toms", "TOMs"],
+                  ["ai_act", "AI Act"],
+                  ["art11", "Capas Art. 11"],
                 ] as const
               ).map(([tabId, label]) => (
                 <button
@@ -269,6 +271,8 @@ export function ActivityDetailDrawer({
               onUpdated={onReviewAdded}
               onCreateCapa={onCreateCapa}
             />
+          ) : detail && drawerTab === "art11" ? (
+            <LayeredNoticeSection activityId={detail.activity.id} />
           ) : detail && drawerTab === "ai_act" ? (
             <AiActAssessmentSection
               activity={detail.activity}

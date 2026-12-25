@@ -28,6 +28,11 @@ import {
   listActivities,
   upsertActivity,
 } from "./api/ratClient";
+import {
+  emitRetentionCertificate,
+  listRetentionSchedules,
+  saveRetentionSchedule,
+} from "./api/retentionClient";
 import { listScans } from "./api/shadowClient";
 import {
   deleteVendor,
@@ -59,6 +64,7 @@ import { IncidentDetailDrawer } from "./components/IncidentDetailDrawer";
 import { IncidentFormModal } from "./components/IncidentFormModal";
 import { IncidentsPanel } from "./components/IncidentsPanel";
 import { KpiStrip } from "./components/KpiStrip";
+import { RetentionPanel } from "./components/RetentionPanel";
 import { ShadowDataPanel } from "./components/ShadowDataPanel";
 import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
 import { SidebarNav } from "./components/SidebarNav";
@@ -86,6 +92,11 @@ import type {
   TreatmentActivity,
 } from "./types/rat";
 import type { ShadowDataScanRecord } from "./types/shadow";
+import type {
+  RetentionCertificateCreate,
+  RetentionScheduleInput,
+  RetentionScheduleItem,
+} from "./types/retention";
 import type { EvaluatedVendor, VendorProcessor } from "./types/vendors";
 import type { WorkspaceInfo, WorkspaceTemplateId } from "./types/workspaces";
 import { computeRatKpis, filterActivities, type ActivityFilters } from "./utils/metrics";
@@ -111,6 +122,7 @@ export default function App() {
   const [dsarRequests, setDsarRequests] = useState<EvaluatedDSAR[]>([]);
   const [analytics, setAnalytics] = useState<PrivacyOpsExecutiveKPIs | null>(null);
   const [vendors, setVendors] = useState<EvaluatedVendor[]>([]);
+  const [retentionItems, setRetentionItems] = useState<RetentionScheduleItem[]>([]);
   const [capaActions, setCapaActions] = useState<CAPAAction[]>([]);
   const [capaSuggestions, setCapaSuggestions] = useState<CAPASuggestion[]>([]);
   const [ledgerEvents, setLedgerEvents] = useState<LedgerEvent[]>([]);
@@ -178,6 +190,7 @@ export default function App() {
         capaSugList,
         ledgerRes,
         ledgerVer,
+        retentionList,
       ] = await Promise.all([
         getHealth(),
         getControls(),
@@ -193,6 +206,7 @@ export default function App() {
         fetchSuggestedCapaActions(),
         fetchLedgerEvents({ limit: 150 }),
         verifyLedgerChain(),
+        listRetentionSchedules(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
@@ -205,6 +219,7 @@ export default function App() {
       setActiveWorkspace(workspacesRes.active_workspace);
       setWorkspaces(workspacesRes.workspaces);
       setVendors(vendorsRes.data);
+      setRetentionItems(retentionList);
       setCapaActions(capaList);
       setCapaSuggestions(capaSugList);
       setLedgerEvents(ledgerRes.events);
@@ -293,6 +308,25 @@ export default function App() {
     }
     await loadWorkspace();
     showNotice(`Encargado ${vendorId} eliminado.`);
+  };
+
+  const handleSaveRetentionSchedule = async (
+    activityId: string,
+    payload: RetentionScheduleInput,
+  ) => {
+    await saveRetentionSchedule(activityId, payload);
+    await loadWorkspace();
+    showNotice(`Calendario de retención de ${activityId} guardado.`);
+  };
+
+  const handleEmitRetentionCertificate = async (
+    activityId: string,
+    payload: RetentionCertificateCreate,
+  ): Promise<string> => {
+    const cert = await emitRetentionCertificate(activityId, payload);
+    await loadWorkspace();
+    showNotice(`Acta ${cert.cert_id} emitida y sellada en el Libro Mayor.`);
+    return cert.cert_id;
   };
 
   const handleOpenCapaPrefill = (prefill: CapaFormPrefill) => {
@@ -575,6 +609,14 @@ export default function App() {
               showNotice(`Escaneo ${record.scan_id} completado (${record.shadow_findings.length} hallazgos).`);
             }}
             onInspectScan={(scan) => setSelectedScan(scan)}
+          />
+        ) : activeView === "retention" ? (
+          <RetentionPanel
+            items={retentionItems}
+            loading={loading}
+            onSaveSchedule={handleSaveRetentionSchedule}
+            onEmitCertificate={handleEmitRetentionCertificate}
+            onCreateCapa={handleOpenCapaPrefill}
           />
         ) : activeView === "incidents" ? (
           <IncidentsPanel

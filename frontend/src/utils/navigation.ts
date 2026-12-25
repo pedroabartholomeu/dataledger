@@ -3,6 +3,7 @@ export type AppViewId =
   | "rat"
   | "lineage"
   | "shadow"
+  | "retention"
   | "vendors"
   | "dsar"
   | "incidents"
@@ -59,6 +60,12 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
         id: "shadow",
         label: "Shadow Data",
         shortLabel: "Shadow",
+        sectionLabel: "Inventario y Flujos",
+      },
+      {
+        id: "retention",
+        label: "Retención y Bloqueo",
+        shortLabel: "Retención",
         sectionLabel: "Inventario y Flujos",
       },
     ],

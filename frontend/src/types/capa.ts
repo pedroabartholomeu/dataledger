@@ -9,6 +9,7 @@ export type CAPASourceModule =
   | "nis2"
   | "incidents"
   | "dsar"
+  | "retention"
   | "manual";
 
 export type CAPASeverity = "low" | "medium" | "high" | "critical";

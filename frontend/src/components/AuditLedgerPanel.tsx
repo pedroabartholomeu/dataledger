@@ -162,6 +162,8 @@ export function AuditLedgerPanel({
             <option value="incidents">Incidentes</option>
             <option value="dsar">DSAR</option>
             <option value="capa">CAPA</option>
+            <option value="retention">Retención</option>
+            <option value="docgen">DocGen</option>
             <option value="workspace">Workspace</option>
             <option value="dossier">Dossier</option>
           </select>
