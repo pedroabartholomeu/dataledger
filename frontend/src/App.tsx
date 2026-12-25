@@ -35,6 +35,11 @@ import {
 } from "./api/retentionClient";
 import { listScans } from "./api/shadowClient";
 import {
+  createTrainingSession,
+  listTrainingSessions,
+  updateTrainingSession,
+} from "./api/trainingClient";
+import {
   deleteVendor,
   listVendors,
   upsertVendor,
@@ -69,6 +74,8 @@ import { ShadowDataPanel } from "./components/ShadowDataPanel";
 import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
 import { SidebarNav } from "./components/SidebarNav";
 import { TopBar } from "./components/TopBar";
+import { TrainingFormModal } from "./components/TrainingFormModal";
+import { TrainingPanel } from "./components/TrainingPanel";
 import { VendorDetailDrawer } from "./components/VendorDetailDrawer";
 import { VendorFormModal } from "./components/VendorFormModal";
 import { VendorsPanel } from "./components/VendorsPanel";
@@ -92,6 +99,12 @@ import type {
   TreatmentActivity,
 } from "./types/rat";
 import type { ShadowDataScanRecord } from "./types/shadow";
+import type {
+  TrainingItem,
+  TrainingSessionCreate,
+  TrainingSessionRecord,
+  TrainingSessionUpdate,
+} from "./types/training";
 import type {
   RetentionCertificateCreate,
   RetentionScheduleInput,
@@ -123,6 +136,9 @@ export default function App() {
   const [analytics, setAnalytics] = useState<PrivacyOpsExecutiveKPIs | null>(null);
   const [vendors, setVendors] = useState<EvaluatedVendor[]>([]);
   const [retentionItems, setRetentionItems] = useState<RetentionScheduleItem[]>([]);
+  const [trainingItems, setTrainingItems] = useState<TrainingItem[]>([]);
+  const [trainingModalOpen, setTrainingModalOpen] = useState(false);
+  const [editingTraining, setEditingTraining] = useState<TrainingSessionRecord | null>(null);
   const [capaActions, setCapaActions] = useState<CAPAAction[]>([]);
   const [capaSuggestions, setCapaSuggestions] = useState<CAPASuggestion[]>([]);
   const [ledgerEvents, setLedgerEvents] = useState<LedgerEvent[]>([]);
@@ -191,6 +207,7 @@ export default function App() {
         ledgerRes,
         ledgerVer,
         retentionList,
+        trainingList,
       ] = await Promise.all([
         getHealth(),
         getControls(),
@@ -207,6 +224,7 @@ export default function App() {
         fetchLedgerEvents({ limit: 150 }),
         verifyLedgerChain(),
         listRetentionSchedules(),
+        listTrainingSessions(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
@@ -220,6 +238,7 @@ export default function App() {
       setWorkspaces(workspacesRes.workspaces);
       setVendors(vendorsRes.data);
       setRetentionItems(retentionList);
+      setTrainingItems(trainingList);
       setCapaActions(capaList);
       setCapaSuggestions(capaSugList);
       setLedgerEvents(ledgerRes.events);
@@ -327,6 +346,18 @@ export default function App() {
     await loadWorkspace();
     showNotice(`Acta ${cert.cert_id} emitida y sellada en el Libro Mayor.`);
     return cert.cert_id;
+  };
+
+  const handleCreateTraining = async (payload: TrainingSessionCreate) => {
+    const item = await createTrainingSession(payload);
+    await loadWorkspace();
+    showNotice(`Sesión ${item.session.session_id} registrada y sellada en el Libro Mayor.`);
+  };
+
+  const handleUpdateTraining = async (sessionId: string, payload: TrainingSessionUpdate) => {
+    const item = await updateTrainingSession(sessionId, payload);
+    await loadWorkspace();
+    showNotice(`Sesión ${item.session.session_id} actualizada.`);
   };
 
   const handleOpenCapaPrefill = (prefill: CapaFormPrefill) => {
@@ -524,6 +555,10 @@ export default function App() {
             setCapaPrefill(null);
             setCapaModalOpen(true);
           }}
+          onCreateTraining={() => {
+            setEditingTraining(null);
+            setTrainingModalOpen(true);
+          }}
           onDownloadDossier={() => void handleDownloadDossier()}
           downloadingDossier={downloadingDossier}
           onExport={handleExport}
@@ -675,6 +710,16 @@ export default function App() {
             onQueryChange={setLedgerQuery}
             onVerify={handleVerifyLedger}
           />
+        ) : activeView === "training" ? (
+          <TrainingPanel
+            items={trainingItems}
+            loading={loading}
+            onEdit={(session) => {
+              setEditingTraining(session);
+              setTrainingModalOpen(true);
+            }}
+            onCreateCapa={handleOpenCapaPrefill}
+          />
         ) : activeView === "audit" ? (
           <AuditEvidencesView
             activeWorkspace={activeWorkspace}
@@ -810,6 +855,18 @@ export default function App() {
         }}
         onCreate={handleCreateCapa}
         onUpdate={handleUpdateCapa}
+      />
+
+      <TrainingFormModal
+        key={`${trainingModalOpen}-${editingTraining?.session_id ?? "new"}`}
+        open={trainingModalOpen}
+        editing={editingTraining}
+        onClose={() => {
+          setTrainingModalOpen(false);
+          setEditingTraining(null);
+        }}
+        onCreate={handleCreateTraining}
+        onUpdate={handleUpdateTraining}
       />
     </AppShell>
   );

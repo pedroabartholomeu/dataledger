@@ -10,6 +10,7 @@ export type CAPASourceModule =
   | "incidents"
   | "dsar"
   | "retention"
+  | "training"
   | "manual";
 
 export type CAPASeverity = "low" | "medium" | "high" | "critical";

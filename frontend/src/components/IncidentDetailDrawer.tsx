@@ -19,6 +19,8 @@ import type {
 import type { ExportFormat } from "../types/rat";
 import { formatRemainingHours } from "../utils/incidentMetrics";
 import type { CapaFormPrefill } from "./CapaFormModal";
+import { IncidentArt34Section } from "./IncidentArt34Section";
+import { IncidentNotificationBlocksSection } from "./IncidentNotificationBlocksSection";
 import { StatusBadge, type BadgeTone } from "./StatusBadge";
 
 interface IncidentDetailDrawerProps {
@@ -52,6 +54,7 @@ export function IncidentDetailDrawer({
   onCreateCapa,
 }: IncidentDetailDrawerProps) {
   const [detail, setDetail] = useState<IncidentDetail | null>(null);
+  const [drawerTab, setDrawerTab] = useState<"triage" | "art34" | "mapping">("triage");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftSummaryResponse | null>(null);
@@ -256,8 +259,35 @@ export function IncidentDetailDrawer({
           </div>
         </div>
 
+        <div className="flex gap-1 border-b border-[var(--border)] bg-[var(--bg)] px-5 py-2 text-xs">
+          {(
+            [
+              ["triage", "Triaje SOC ↔ DPO"],
+              ["art34", "Exención Art. 34.3.a"],
+              ["mapping", "Sede AEPD / INCIBE 24h"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setDrawerTab(id)}
+              className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-medium ${
+                drawerTab === id
+                  ? "bg-[var(--text-primary)] text-[var(--surface)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--surface)]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-4 text-xs">
-          {loading ? (
+          {drawerTab === "art34" ? (
+            <IncidentArt34Section incidentId={incidentId} onUpdated={onDecisionAdded} />
+          ) : drawerTab === "mapping" ? (
+            <IncidentNotificationBlocksSection incidentId={incidentId} />
+          ) : loading ? (
             <div className="space-y-3">
               {[1, 2, 3, 4].map((n) => (
                 <div key={n} className="h-16 w-full animate-pulse rounded bg-[var(--border)]/60" />

@@ -26,6 +26,7 @@ interface TopBarProps {
   onCreateDsar: () => void;
   onCreateVendor: () => void;
   onCreateCapa: () => void;
+  onCreateTraining: () => void;
   onDownloadDossier: () => void;
   downloadingDossier: boolean;
   onExport: (format: ExportFormat) => void;
@@ -57,6 +58,7 @@ export function TopBar({
   onCreateDsar,
   onCreateVendor,
   onCreateCapa,
+  onCreateTraining,
   onDownloadDossier,
   downloadingDossier,
   onExport,
@@ -191,6 +193,17 @@ export function TopBar({
           >
             <Plus size={13} weight="bold" aria-hidden="true" />
             Nueva CAPA
+          </button>
+        )}
+        {activeView === "training" && (
+          <button
+            type="button"
+            onClick={onCreateTraining}
+            disabled={!connected}
+            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[var(--surface)] hover:opacity-90 disabled:opacity-50"
+          >
+            <Plus size={13} weight="bold" aria-hidden="true" />
+            Nueva sesión
           </button>
         )}
 

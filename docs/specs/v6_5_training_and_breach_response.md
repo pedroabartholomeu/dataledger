@@ -33,9 +33,9 @@
 - **Ledger:** `incident.notification_blocks_exported` cuando `preview=false`.
 
 ## 3. Criterios de cierre
-- [ ] `training_sessions` e `incident_art34_exemptions` registrados en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
-- [ ] `07_Formacion_Art39/` incluido en Dossier AEPD `.zip` con SHA-256 verificado en `manifest.json`.
-- [ ] `tests/test_training.py` y `tests/test_incident_art34_and_mapping.py` pasando.
-- [ ] UI: `TrainingPanel`, pestañas `Exención Art. 34.3.a` y `Sede AEPD / INCIBE 24h` en `IncidentDetailDrawer`, y contador en `Pulso Ejecutivo`.
-- [ ] `pytest`, `ruff check .`, `npm test`, `npm run typecheck`, `npm run build`, `npm audit` y QA visual `1280×800` (claro/oscuro) en verde.
-- [ ] Versión `6.5.0`, docs actualizados, merge `--no-ff` a `main` y tag anotado `v6.5.0`.
+- [x] `training_sessions` e `incident_art34_exemptions` registrados en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
+- [x] `07_Formacion_Art39/` incluido en Dossier AEPD `.zip` con SHA-256 verificado en `manifest.json`.
+- [x] `tests/test_training.py` y `tests/test_incident_art34_and_mapping.py` pasando.
+- [x] UI: `TrainingPanel`, pestañas `Exención Art. 34.3.a` y `Sede AEPD / INCIBE 24h` en `IncidentDetailDrawer`, y contador en `Pulso Ejecutivo`.
+- [x] `pytest`, `ruff check .`, `npm test`, `npm run typecheck`, `npm run build`, `npm audit` y QA visual `1280×800` (claro/oscuro) en verde.
+- [x] Versión `6.5.0`, docs actualizados, merge `--no-ff` a `main` y tag anotado `v6.5.0`.
