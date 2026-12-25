@@ -2,6 +2,22 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [6.3.0] - 2026-12-25
+
+### Added
+- **EIPD Completa (`Art. 35.7` y Consulta Previa `Art. 36 RGPD`):**
+  - Nuevos módulos `backend/modules/rat_grc/dpia_full.py`, `dpia_full_rules.py` (`R-DPIA-FULL-01..04`), `risk_repository.py`, `risk_router.py` y `backend/core/pdf_risk_reports.py`.
+  - Evaluación de riesgo inherente (`1..16`, máximo sobre confidencialidad, integridad y derechos/libertades), reducción determinista por controles de mitigación, detección automática de consulta previa Art. 36, decisión DPO, PDF individual, sellado SHA-256 (`dpia_full.*`) y sugerencia `CAPA`.
+- **Test de Interés Legítimo — LIA (`Art. 6.1.f RGPD`):**
+  - Nuevos módulos `lia.py` y `lia_rules.py` (`R-LIA-01..04`), detección automática de tratamientos Art. 6.1.f, PDF individual, sellado SHA-256 (`lia.*`) y sugerencia `CAPA` cuando falta LIA o falla.
+- **Catálogo de TOMs (`Art. 32 / ENS`) y Postura de Seguridad de Proveedores (`NIS2 Art. 21.2.d`):**
+  - Checklist de 8 controles técnicos + categoría ENS por tratamiento (`toms.py`, `toms_rules.py`, `R-TOM-01..03`).
+  - Certificaciones ISO 27001 / ENS / SOC 2 Type II, caducidad, SSO/MFA y pentest 12m por encargado (`security_posture.py`, `security_rules.py`, `R-VND-SEC-01..03`).
+  - 4 nuevas tablas registradas en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`; `02_RAT_y_EIPD_AI_Act/riesgos_dpia_lia_toms.json` añadido al Dossier AEPD `.zip`.
+- **Frontend:**
+  - Nuevos paneles `DpiaFullSection.tsx` (matriz visual 4×4), `LiaAssessmentSection.tsx`, `TomsControlsSection.tsx` (6 tabs en `ActivityDetailDrawer.tsx`) y `VendorSecuritySection.tsx` (3 tabs en `VendorDetailDrawer.tsx`).
+  - Badges compactos `Art. 36` y `LIA pend.` en `ActivitiesTable.tsx` y contadores en `ExecutivePulseView.tsx`.
+
 ## [6.2.0] - 2026-12-25
 
 ### Added

@@ -12,6 +12,7 @@ import { StatusBadge } from "./StatusBadge";
 const DOSSIER_CHECKLIST = [
   "01_Resumen_Ejecutivo/resumen_ejecutivo.pdf",
   "02_RAT_y_EIPD_AI_Act/rat_oficial.pdf + rat_datos.csv",
+  "02_RAT_y_EIPD_AI_Act/riesgos_dpia_lia_toms.json",
   "03_Proveedores_y_TIA/proveedores_tia.pdf + proveedores.csv",
   "04_Planes_CAPA/planes_accion_capa.pdf + capa.csv",
   "05_Libro_Mayor_SHA256/audit_ledger.pdf + audit_ledger.json",

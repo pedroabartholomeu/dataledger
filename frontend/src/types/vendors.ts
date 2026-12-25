@@ -1,3 +1,5 @@
+import type { VendorSecurityPostureRecord, VendorSecuritySignal } from "./risk";
+
 export type DPAStatus = "signed" | "in_negotiation" | "missing" | "expired";
 
 export type VendorCriticality = "low" | "medium" | "high";
@@ -140,6 +142,8 @@ export interface EvaluatedVendor {
   signals_count: number;
   signals: VendorSignal[];
   latest_tia?: TIAAssessmentResult | null;
+  security_posture?: VendorSecurityPostureRecord | null;
+  security_signals?: VendorSecuritySignal[];
 }
 
 export interface VendorAuditDetail extends EvaluatedVendor {

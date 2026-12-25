@@ -227,6 +227,14 @@ export function ActivitiesTable({
                             <StatusBadge tone={aiMeta.tone}>{aiMeta.label}</StatusBadge>
                           ) : null;
                         })()}
+                        {entry.latest_dpia_full?.prior_consultation_art36_required && (
+                          <StatusBadge tone="critical">Art. 36</StatusBadge>
+                        )}
+                        {entry.uses_legitimate_interest &&
+                          (!entry.latest_lia ||
+                            entry.latest_lia.outcome === "lia_failed_rely_on_other_basis") && (
+                            <StatusBadge tone="warning">LIA pend.</StatusBadge>
+                          )}
                       </div>
                     </td>
                     <td className="px-4 py-3">

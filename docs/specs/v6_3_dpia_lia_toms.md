@@ -59,10 +59,10 @@
 - **CAPA:** sugerencia `VENDOR_SECURITY_NIS2_GAP` (`source_module="nis2"`).
 
 ## 5. Criterios de cierre
-- [ ] Las 4 tablas registradas en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
-- [ ] `LedgerModule` y `CAPASourceModule` ampliados con `lia`, `toms`, `nis2`.
-- [ ] Tests backend `tests/test_dpia_full.py`, `tests/test_lia.py` y `tests/test_toms_nis2.py` pasando.
-- [ ] Pestañas integradas en `ActivityDetailDrawer` (6 tabs compactos), `VendorDetailDrawer` (3 tabs), `ActivitiesTable` y `ExecutivePulseView`.
-- [ ] `02_RAT_y_EIPD_AI_Act/riesgos_dpia_lia_toms.json` incluido en Dossier AEPD `.zip` con SHA-256 verificado en `manifest.json`.
-- [ ] `pytest`, `ruff check .`, `npm test`, `npm run typecheck`, `npm run build`, `npm audit` y QA visual `1280×800` (claro/oscuro) en verde.
-- [ ] Versión `6.3.0`, docs actualizados, merge `--no-ff` a `main` y tag anotado `v6.3.0`.
+- [x] Las 4 tablas registradas en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
+- [x] `LedgerModule` y `CAPASourceModule` ampliados con `lia`, `toms`, `nis2`.
+- [x] Tests backend `tests/test_dpia_full.py`, `tests/test_lia.py` y `tests/test_toms_nis2.py` pasando.
+- [x] Pestañas integradas en `ActivityDetailDrawer` (6 tabs compactos), `VendorDetailDrawer` (3 tabs), `ActivitiesTable` y `ExecutivePulseView`.
+- [x] `02_RAT_y_EIPD_AI_Act/riesgos_dpia_lia_toms.json` incluido en Dossier AEPD `.zip` con SHA-256 verificado en `manifest.json`.
+- [x] `pytest`, `ruff check .`, `npm test`, `npm run typecheck`, `npm run build`, `npm audit` y QA visual `1280×800` (claro/oscuro) en verde.
+- [x] Versión `6.3.0`, docs actualizados, merge `--no-ff` a `main` y tag anotado `v6.3.0`.

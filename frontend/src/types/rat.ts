@@ -64,6 +64,8 @@ export interface TreatmentActivity {
   validated_at?: string | null;
 }
 
+import type { DPIAFullResult, LIAAssessmentResult, TOMSControlsRecord, TOMSSignal } from "./risk";
+
 export type FindingSeverity = "critical" | "high" | "medium";
 
 export interface ControlGapFinding {
@@ -219,6 +221,11 @@ export interface EvaluatedActivity {
   findings: ControlGapFinding[];
   latest_dpia_screening?: DPIAScreeningResult | null;
   latest_ai_act_assessment?: AIActAssessmentResult | null;
+  latest_dpia_full?: DPIAFullResult | null;
+  latest_lia?: LIAAssessmentResult | null;
+  toms_record?: TOMSControlsRecord | null;
+  toms_signals?: TOMSSignal[];
+  uses_legitimate_interest?: boolean;
 }
 
 export interface ActivityAuditDetail {

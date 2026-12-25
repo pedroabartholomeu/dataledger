@@ -33,10 +33,13 @@ interface CapaFormModalProps {
 const SOURCE_OPTIONS: { value: CAPASourceModule; label: string }[] = [
   { value: "manual", label: "Manual" },
   { value: "rat", label: "RAT Vivo" },
-  { value: "dpia", label: "EIPD (Art. 35)" },
+  { value: "dpia", label: "EIPD (Art. 35/36)" },
+  { value: "lia", label: "LIA (Art. 6.1.f)" },
+  { value: "toms", label: "TOMs (Art. 32 / ENS)" },
   { value: "ai_act", label: "EU AI Act" },
   { value: "vendors", label: "Proveedores (Art. 28)" },
   { value: "tia", label: "TIA (Schrems II)" },
+  { value: "nis2", label: "Seguridad NIS2" },
   { value: "incidents", label: "SOC ↔ DPO" },
   { value: "dsar", label: "DSAR / ARSOPOL" },
 ];
