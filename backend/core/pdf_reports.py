@@ -380,6 +380,11 @@ def build_executive_analytics_pdf(
                     f"{kpis.get('vendors_total', 0)} encargados",
                     f"{kpis.get('vendors_dpa_gaps', 0)} DPA ausente/vencido | {kpis.get('vendors_critical_signals', 0)} críticas | {kpis.get('vendors_rat_impacted', 0)} RAT imp. | {kpis.get('vendors_tia_high_risk', 0)} TIA riesgo | {kpis.get('vendors_tia_blocked', 0)} TIA bloq.",
                 ],
+                [
+                    "6. Planes de Acción (CAPA)",
+                    f"{kpis.get('capa_open_count', 0)} abiertas",
+                    f"{kpis.get('capa_overdue_count', 0)} vencidas (seguimiento de remediación)",
+                ],
             ],
             [52 * mm, 36 * mm, 94 * mm],
         ),

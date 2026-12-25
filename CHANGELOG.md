@@ -2,6 +2,24 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [6.2.0] - 2026-12-25
+
+### Added
+- **Libro Mayor Inmutable SHA-256 (`backend/core/audit_ledger.py`, `ledger_router.py`):**
+  - Tabla append-only `audit_ledger_events` aislada por workspace (registrada en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`).
+  - Encadenamiento atómico con `BEGIN IMMEDIATE`, `GENESIS` inicial, `SHA-256` canónico y verificación secuencial `GET /api/v1/ledger/verify`.
+  - Instrumentación automática en mutaciones de RAT, EIPD, EU AI Act, Proveedores, TIA, Incidentes, DSAR, CAPA, Workspaces y Dossier (sin PII real en `payload_summary`).
+  - Exportación JSON y PDF (`GET /api/v1/ledger/export?format=json|pdf`).
+- **Gestor de Planes de Acción / Remediación CAPA (`backend/modules/capa/`):**
+  - Tabla `capa_actions` (`CAPA-001`, ...) con CRUD (`GET/POST /actions`, `PATCH /actions/{id}`), sugerencias deterministas deduplicadas (`GET /suggested`) y exportación CSV/PDF.
+  - KPIs `capa_open_count` y `capa_overdue_count` integrados en `dsar_ops/analytics.py`, `ExecutivePulseView` y el informe ejecutivo PDF.
+  - Botón **Crear CAPA** en los drawers de `RAT Vivo`, `Proveedores` e `Incidentes`.
+- **Dossier de Inspección AEPD en 1 clic (`backend/core/dossier_exporter.py`, `dossier_router.py`):**
+  - `POST /api/v1/dossier/export` sella primero `dossier.exported` en el Libro Mayor y empaqueta un `.zip` en memoria con 5 carpetas (PDF + CSV/JSON) y `manifest.json` con SHA-256 individual por archivo.
+- **UI (`CapaPanel.tsx`, `CapaFormModal.tsx`, `AuditLedgerPanel.tsx`, `AuditEvidencesView.tsx`, `TopBar.tsx`):**
+  - Vistas `Planes de Acción (CAPA)` y `Libro Mayor SHA-256` integradas en el Sidebar de 5 secciones.
+  - Vista `Dossier AEPD & Backups` con checklist en vivo, estado de la cadena y botón de descarga `.zip`, más acceso rápido `Dossier .zip` en `TopBar`.
+
 ## [6.1.0] - 2026-12-25
 
 ### Added

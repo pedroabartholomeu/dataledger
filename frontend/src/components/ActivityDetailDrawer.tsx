@@ -8,6 +8,7 @@ import type {
   ReviewDecision,
   TechnicalControl,
 } from "../types/rat";
+import type { CapaFormPrefill } from "./CapaFormModal";
 import { AiActAssessmentSection } from "./AiActAssessmentSection";
 import { DpiaScreeningSection } from "./DpiaScreeningSection";
 import { StatusBadge, type BadgeTone } from "./StatusBadge";
@@ -18,6 +19,7 @@ interface ActivityDetailDrawerProps {
   rulesVersion: string;
   onClose: () => void;
   onReviewAdded: () => Promise<void>;
+  onCreateCapa?: (prefill: CapaFormPrefill) => void;
 }
 
 const SEVERITY_META: Record<string, { label: string; tone: BadgeTone }> = {
@@ -38,6 +40,7 @@ export function ActivityDetailDrawer({
   rulesVersion,
   onClose,
   onReviewAdded,
+  onCreateCapa,
 }: ActivityDetailDrawerProps) {
   const [detail, setDetail] = useState<ActivityAuditDetail | null>(null);
   const [drawerTab, setDrawerTab] = useState<"audit" | "dpia" | "ai_act">("audit");
@@ -195,14 +198,33 @@ export function ActivityDetailDrawer({
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar panel de auditoría"
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--bg)]"
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {onCreateCapa && (
+              <button
+                type="button"
+                onClick={() =>
+                  onCreateCapa({
+                    source_module: "rat",
+                    source_entity_id: activityId,
+                    title: `Plan de remediación para ${detail?.activity.name ?? activityId}`,
+                    severity: "high",
+                    owner_role: "DPO",
+                  })
+                }
+                className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--surface)]"
+              >
+                Crear CAPA
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar panel de auditoría"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--bg)]"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-4 text-xs">

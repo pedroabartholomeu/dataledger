@@ -25,6 +25,9 @@ interface TopBarProps {
   onCreateIncident: () => void;
   onCreateDsar: () => void;
   onCreateVendor: () => void;
+  onCreateCapa: () => void;
+  onDownloadDossier: () => void;
+  downloadingDossier: boolean;
   onExport: (format: ExportFormat) => void;
 }
 
@@ -53,6 +56,9 @@ export function TopBar({
   onCreateIncident,
   onCreateDsar,
   onCreateVendor,
+  onCreateCapa,
+  onDownloadDossier,
+  downloadingDossier,
   onExport,
 }: TopBarProps) {
   const [exportOpen, setExportOpen] = useState(false);
@@ -176,6 +182,28 @@ export function TopBar({
             Nuevo tercero
           </button>
         )}
+        {activeView === "capa" && (
+          <button
+            type="button"
+            onClick={onCreateCapa}
+            disabled={!connected}
+            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[var(--surface)] hover:opacity-90 disabled:opacity-50"
+          >
+            <Plus size={13} weight="bold" aria-hidden="true" />
+            Nueva CAPA
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onDownloadDossier}
+          disabled={!connected || downloadingDossier}
+          title="Descargar Dossier de Inspección AEPD (.zip)"
+          className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--surface)] disabled:opacity-50"
+        >
+          <DownloadSimple size={13} aria-hidden="true" />
+          {downloadingDossier ? "..." : "Dossier .zip"}
+        </button>
 
         <WorkspaceSwitcher
           connected={connected}

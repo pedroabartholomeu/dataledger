@@ -2,12 +2,23 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, Warning } from "@phosphor-icons/react";
 
 import {
+  createCapaAction,
+  fetchCapaActions,
+  fetchSuggestedCapaActions,
+  updateCapaAction,
+} from "./api/capaClient";
+import {
   deleteDsarRequest,
   getPrivacyOpsAnalytics,
   listDsarRequests,
   upsertDsarRequest,
 } from "./api/dsarClient";
 import { deleteIncident, listIncidents, upsertIncident } from "./api/incidentsClient";
+import {
+  downloadAepdDossierZip,
+  fetchLedgerEvents,
+  verifyLedgerChain,
+} from "./api/ledgerClient";
 import { getLineageGraph } from "./api/lineageClient";
 import {
   deleteActivity,
@@ -36,6 +47,9 @@ import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
 import { ActivityFormModal } from "./components/ActivityFormModal";
 import { AppShell } from "./components/AppShell";
 import { AuditEvidencesView } from "./components/AuditEvidencesView";
+import { AuditLedgerPanel } from "./components/AuditLedgerPanel";
+import { CapaFormModal, type CapaFormPrefill } from "./components/CapaFormModal";
+import { CapaPanel } from "./components/CapaPanel";
 import { DataLineageMap } from "./components/DataLineageMap";
 import { DsarDetailDrawer } from "./components/DsarDetailDrawer";
 import { DsarFormModal } from "./components/DsarFormModal";
@@ -53,8 +67,16 @@ import { VendorDetailDrawer } from "./components/VendorDetailDrawer";
 import { VendorFormModal } from "./components/VendorFormModal";
 import { VendorsPanel } from "./components/VendorsPanel";
 import { useTheme } from "./hooks/useTheme";
+import type {
+  CAPAAction,
+  CAPAActionCreate,
+  CAPAActionUpdate,
+  CAPAStatus,
+  CAPASuggestion,
+} from "./types/capa";
 import type { DSARRequest, EvaluatedDSAR, PrivacyOpsExecutiveKPIs } from "./types/dsar";
 import type { EvaluatedIncident, SecurityIncidentTicket } from "./types/incidents";
+import type { LedgerEvent, LedgerVerificationResult } from "./types/ledger";
 import type { LineageGraph } from "./types/lineage";
 import type {
   EvaluatedActivity,
@@ -89,6 +111,15 @@ export default function App() {
   const [dsarRequests, setDsarRequests] = useState<EvaluatedDSAR[]>([]);
   const [analytics, setAnalytics] = useState<PrivacyOpsExecutiveKPIs | null>(null);
   const [vendors, setVendors] = useState<EvaluatedVendor[]>([]);
+  const [capaActions, setCapaActions] = useState<CAPAAction[]>([]);
+  const [capaSuggestions, setCapaSuggestions] = useState<CAPASuggestion[]>([]);
+  const [ledgerEvents, setLedgerEvents] = useState<LedgerEvent[]>([]);
+  const [ledgerTotal, setLedgerTotal] = useState(0);
+  const [ledgerVerification, setLedgerVerification] = useState<LedgerVerificationResult | null>(null);
+  const [ledgerModuleFilter, setLedgerModuleFilter] = useState("");
+  const [ledgerQuery, setLedgerQuery] = useState("");
+  const [ledgerVerifying, setLedgerVerifying] = useState(false);
+  const [downloadingDossier, setDownloadingDossier] = useState(false);
   const [activeWorkspace, setActiveWorkspace] = useState("demo");
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [rulesVersion, setRulesVersion] = useState("1.0.0");
@@ -117,6 +148,9 @@ export default function App() {
   const [editingDsar, setEditingDsar] = useState<DSARRequest | null>(null);
   const [vendorModalOpen, setVendorModalOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<VendorProcessor | null>(null);
+  const [capaModalOpen, setCapaModalOpen] = useState(false);
+  const [editingCapa, setEditingCapa] = useState<CAPAAction | null>(null);
+  const [capaPrefill, setCapaPrefill] = useState<CapaFormPrefill | null>(null);
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
@@ -140,6 +174,10 @@ export default function App() {
         workspacesRes,
         vendorsRes,
         lineageRes,
+        capaList,
+        capaSugList,
+        ledgerRes,
+        ledgerVer,
       ] = await Promise.all([
         getHealth(),
         getControls(),
@@ -151,6 +189,10 @@ export default function App() {
         listWorkspaces(),
         listVendors(),
         getLineageGraph(),
+        fetchCapaActions(),
+        fetchSuggestedCapaActions(),
+        fetchLedgerEvents({ limit: 150 }),
+        verifyLedgerChain(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
@@ -163,6 +205,11 @@ export default function App() {
       setActiveWorkspace(workspacesRes.active_workspace);
       setWorkspaces(workspacesRes.workspaces);
       setVendors(vendorsRes.data);
+      setCapaActions(capaList);
+      setCapaSuggestions(capaSugList);
+      setLedgerEvents(ledgerRes.events);
+      setLedgerTotal(ledgerRes.total);
+      setLedgerVerification(ledgerVer);
       setRulesVersion(activitiesRes.rules_version);
     } catch {
       setHealth(null);
@@ -247,6 +294,78 @@ export default function App() {
     await loadWorkspace();
     showNotice(`Encargado ${vendorId} eliminado.`);
   };
+
+  const handleOpenCapaPrefill = (prefill: CapaFormPrefill) => {
+    setEditingCapa(null);
+    setCapaPrefill(prefill);
+    setCapaModalOpen(true);
+  };
+
+  const handleCreateCapa = async (payload: CAPAActionCreate) => {
+    const created = await createCapaAction(payload);
+    await loadWorkspace();
+    showNotice(`Acción ${created.capa_id} creada y sellada en el Libro Mayor.`);
+  };
+
+  const handleUpdateCapa = async (capaId: string, payload: CAPAActionUpdate) => {
+    const updated = await updateCapaAction(capaId, payload);
+    await loadWorkspace();
+    showNotice(`Acción ${updated.capa_id} actualizada.`);
+  };
+
+  const handleQuickCapaStatus = async (capaId: string, status: CAPAStatus) => {
+    await updateCapaAction(capaId, { status });
+    await loadWorkspace();
+    showNotice(`Estado de ${capaId} actualizado.`);
+  };
+
+  const handleVerifyLedger = async () => {
+    setLedgerVerifying(true);
+    try {
+      const res = await verifyLedgerChain();
+      setLedgerVerification(res);
+      showNotice(
+        res.status === "valid"
+          ? `Cadena íntegra verificada (${res.total_events} eventos).`
+          : res.status === "tampered"
+            ? `Manipulación detectada en seq #${res.first_broken_seq_id ?? "?"}.`
+            : "Libro Mayor sin eventos todavía.",
+      );
+    } finally {
+      setLedgerVerifying(false);
+    }
+  };
+
+  const handleDownloadDossier = async () => {
+    setDownloadingDossier(true);
+    try {
+      await downloadAepdDossierZip();
+      await loadWorkspace();
+      showNotice("Dossier de Inspección AEPD (.zip) generado y sellado.");
+    } catch (err) {
+      setConnectionError(
+        err instanceof Error ? err.message : "No se pudo generar el Dossier AEPD.",
+      );
+    } finally {
+      setDownloadingDossier(false);
+    }
+  };
+
+  const handleRefreshLedgerFilters = useCallback(async (mod: string, q: string) => {
+    try {
+      const res = await fetchLedgerEvents({ module: mod || undefined, q: q || undefined, limit: 150 });
+      setLedgerEvents(res.events);
+      setLedgerTotal(res.total);
+    } catch {
+      // Keep previous view on transient error
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeView === "ledger" && health !== null) {
+      void handleRefreshLedgerFilters(ledgerModuleFilter, ledgerQuery);
+    }
+  }, [activeView, health, ledgerModuleFilter, ledgerQuery, handleRefreshLedgerFilters]);
 
   const handleExport = async (format: ExportFormat) => {
     setExportingFormat(format);
@@ -366,6 +485,13 @@ export default function App() {
             setEditingVendor(null);
             setVendorModalOpen(true);
           }}
+          onCreateCapa={() => {
+            setEditingCapa(null);
+            setCapaPrefill(null);
+            setCapaModalOpen(true);
+          }}
+          onDownloadDossier={() => void handleDownloadDossier()}
+          downloadingDossier={downloadingDossier}
           onExport={handleExport}
         />
       }
@@ -481,6 +607,32 @@ export default function App() {
               setDsarModalOpen(true);
             }}
           />
+        ) : activeView === "capa" ? (
+          <CapaPanel
+            actions={capaActions}
+            suggestions={capaSuggestions}
+            loading={loading}
+            onCreateFromSuggestion={handleCreateCapa}
+            onQuickStatus={handleQuickCapaStatus}
+            onEdit={(action) => {
+              setCapaPrefill(null);
+              setEditingCapa(action);
+              setCapaModalOpen(true);
+            }}
+          />
+        ) : activeView === "ledger" ? (
+          <AuditLedgerPanel
+            events={ledgerEvents}
+            total={ledgerTotal}
+            verification={ledgerVerification}
+            loading={loading}
+            verifying={ledgerVerifying}
+            moduleFilter={ledgerModuleFilter}
+            query={ledgerQuery}
+            onModuleFilterChange={setLedgerModuleFilter}
+            onQueryChange={setLedgerQuery}
+            onVerify={handleVerifyLedger}
+          />
         ) : activeView === "audit" ? (
           <AuditEvidencesView
             activeWorkspace={activeWorkspace}
@@ -521,6 +673,7 @@ export default function App() {
           await loadWorkspace();
           showNotice("Revisión DPO registrada en el histórico append-only.");
         }}
+        onCreateCapa={handleOpenCapaPrefill}
       />
 
       <ShadowScanDrawer
@@ -541,6 +694,7 @@ export default function App() {
           await loadWorkspace();
           showNotice("Decisión SOC / DPO registrada en el histórico append-only.");
         }}
+        onCreateCapa={handleOpenCapaPrefill}
       />
 
       <ActivityFormModal
@@ -591,6 +745,7 @@ export default function App() {
           await loadWorkspace();
           showNotice("Evaluación TIA registrada en el expediente del encargado.");
         }}
+        onCreateCapa={handleOpenCapaPrefill}
       />
 
       <VendorFormModal
@@ -599,6 +754,20 @@ export default function App() {
         ratEntries={entries}
         onClose={() => setVendorModalOpen(false)}
         onSave={handleSaveVendor}
+      />
+
+      <CapaFormModal
+        key={`${capaModalOpen}-${editingCapa?.capa_id ?? "new"}-${capaPrefill?.source_entity_id ?? ""}`}
+        open={capaModalOpen}
+        editing={editingCapa}
+        prefill={capaPrefill}
+        onClose={() => {
+          setCapaModalOpen(false);
+          setEditingCapa(null);
+          setCapaPrefill(null);
+        }}
+        onCreate={handleCreateCapa}
+        onUpdate={handleUpdateCapa}
       />
     </AppShell>
   );

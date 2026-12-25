@@ -1,6 +1,8 @@
 from collections import defaultdict
 from datetime import date
 
+from backend.modules.capa.models import CAPAAction
+from backend.modules.capa.rules import count_capa_metrics
 from backend.modules.dsar_ops.models import (
     DepartmentBottleneckMetric,
     DSARRequest,
@@ -31,6 +33,7 @@ def compute_privacy_ops_kpis(
     dpia_screenings_by_activity: dict[str, DPIAScreeningResult] | None = None,
     tia_assessments_by_vendor: dict[str, TIAAssessmentResult] | None = None,
     ai_act_by_activity: dict[str, AIActAssessmentResult] | None = None,
+    capa_actions: list[CAPAAction] | None = None,
 ) -> PrivacyOpsExecutiveKPIs:
     """Agrega KPIs deterministas transversales de los 5 pilares + cuellos de botella por departamento."""
     today = reference_date or date.today()
@@ -201,6 +204,8 @@ def compute_privacy_ops_kpis(
             ):
                 vendors_tia_high_risk += 1
 
+    capa_open_count, capa_overdue_count = count_capa_metrics(capa_actions or [])
+
     return PrivacyOpsExecutiveKPIs(
         generated_on=today,
         rat_total_activities=len(rat_activities),
@@ -229,5 +234,7 @@ def compute_privacy_ops_kpis(
         vendors_rat_impacted=len(impacted_rat_ids),
         vendors_tia_high_risk=vendors_tia_high_risk,
         vendors_tia_blocked=vendors_tia_blocked,
+        capa_open_count=capa_open_count,
+        capa_overdue_count=capa_overdue_count,
         department_bottlenecks=bottlenecks,
     )

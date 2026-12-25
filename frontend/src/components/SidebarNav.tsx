@@ -3,6 +3,8 @@ import {
   Buildings,
   ChartBar,
   FileMagnifyingGlass,
+  Fingerprint,
+  ListChecks,
   ShieldCheck,
   SidebarSimple,
   Siren,
@@ -30,6 +32,8 @@ const VIEW_ICONS: Record<AppViewId, Icon> = {
   vendors: Buildings,
   dsar: UsersThree,
   incidents: Siren,
+  capa: ListChecks,
+  ledger: Fingerprint,
   audit: Archive,
 };
 

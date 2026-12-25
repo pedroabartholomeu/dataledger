@@ -1,11 +1,22 @@
-import { useRef, useState, type ChangeEvent } from "react";
-import { Archive, Database, DownloadSimple, FilePdf, UploadSimple } from "@phosphor-icons/react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Archive, CheckCircle, Database, DownloadSimple, FilePdf, ShieldCheck, UploadSimple } from "@phosphor-icons/react";
 
 import { downloadAnalyticsExport } from "../api/dsarClient";
+import { downloadAepdDossierZip, verifyLedgerChain } from "../api/ledgerClient";
 import { downloadRatExport } from "../api/ratClient";
 import { downloadVendorsExport } from "../api/vendorsClient";
+import type { LedgerVerificationResult } from "../types/ledger";
 import type { WorkspaceInfo } from "../types/workspaces";
 import { StatusBadge } from "./StatusBadge";
+
+const DOSSIER_CHECKLIST = [
+  "01_Resumen_Ejecutivo/resumen_ejecutivo.pdf",
+  "02_RAT_y_EIPD_AI_Act/rat_oficial.pdf + rat_datos.csv",
+  "03_Proveedores_y_TIA/proveedores_tia.pdf + proveedores.csv",
+  "04_Planes_CAPA/planes_accion_capa.pdf + capa.csv",
+  "05_Libro_Mayor_SHA256/audit_ledger.pdf + audit_ledger.json",
+  "manifest.json (SHA-256 individual por archivo)",
+];
 
 interface AuditEvidencesViewProps {
   activeWorkspace: string;
@@ -32,7 +43,14 @@ export function AuditEvidencesView({
 }: AuditEvidencesViewProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [chain, setChain] = useState<LedgerVerificationResult | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    void verifyLedgerChain()
+      .then(setChain)
+      .catch(() => setChain(null));
+  }, [activeWorkspace]);
 
   const runAction = async (key: string, fn: () => Promise<void>) => {
     setBusy(key);
@@ -155,18 +173,57 @@ export function AuditEvidencesView({
       </section>
 
       <section className="rounded border border-[var(--border)] bg-[var(--surface)] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
           <div className="flex items-center gap-2">
-            <Archive size={16} className="text-[var(--text-secondary)]" aria-hidden="true" />
+            <Archive size={16} className="text-[var(--text-primary)]" aria-hidden="true" />
             <h3 className="font-heading text-sm font-bold text-[var(--text-primary)]">
-              Espacio reservado — Libro Mayor SHA-256 y Dossier AEPD
+              Dossier de Inspección AEPD (.zip firmado)
             </h3>
+            {chain && (
+              <StatusBadge
+                tone={chain.status === "valid" ? "ok" : chain.status === "tampered" ? "critical" : "neutral"}
+              >
+                {chain.status === "valid"
+                  ? `Cadena íntegra (${chain.total_events})`
+                  : chain.status === "tampered"
+                    ? `Alterada en #${chain.first_broken_seq_id ?? "?"}`
+                    : "Sin eventos"}
+              </StatusBadge>
+            )}
           </div>
-          <StatusBadge tone="neutral">Próxima release v6.2.0</StatusBadge>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() =>
+              void runAction("dossier", async () => {
+                await downloadAepdDossierZip();
+                const updated = await verifyLedgerChain();
+                setChain(updated);
+              })
+            }
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-3 py-1.5 text-xs font-medium text-[var(--surface)] hover:opacity-90 disabled:opacity-50"
+          >
+            <DownloadSimple size={14} aria-hidden="true" />
+            {busy === "dossier" ? "Empaquetando..." : "Descargar Dossier AEPD (.zip)"}
+          </button>
         </div>
         <p className="mt-2 text-xs text-[var(--text-secondary)]">
-          Esta sección alojará el registro inmutable encadenado por hash SHA-256 de todas las decisiones DPO y el generador de Dossier de Inspección AEPD sin alterar la navegación actual.
+          Al exportar se sella primero el evento <span className="font-mono">dossier.exported</span> en el Libro Mayor SHA-256 y se genera un paquete ZIP con manifiesto verificable.
         </p>
+        <ul className="mt-3 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
+          {DOSSIER_CHECKLIST.map((item) => (
+            <li key={item} className="flex items-center gap-2 text-[var(--text-primary)]">
+              <CheckCircle size={14} className="shrink-0 text-[var(--ok)]" aria-hidden="true" />
+              <span className="font-mono text-[11px]">{item}</span>
+            </li>
+          ))}
+        </ul>
+        {chain && (
+          <div className="mt-3 flex items-center gap-2 rounded border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+            <ShieldCheck size={14} className="shrink-0" aria-hidden="true" />
+            <span className="truncate font-mono">head_hash: {chain.head_hash}</span>
+          </div>
+        )}
       </section>
     </div>
   );

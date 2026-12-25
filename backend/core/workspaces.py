@@ -34,6 +34,8 @@ EXPECTED_SCHEMA_TABLES = {
     "vendor_processors",
     "vendor_events",
     "vendor_tia_assessments",
+    "audit_ledger_events",
+    "capa_actions",
 }
 ACTIVE_MARKER_FILE = ".active_workspace"
 DEFAULT_WORKSPACE = "demo"
@@ -59,6 +61,8 @@ def validate_workspace_name(name: str) -> str:
 
 def init_all_module_schemas(database_url: str) -> None:
     """Inicializa los esquemas de los 4 módulos sobre la BD SQLite indicada."""
+    from backend.core.audit_ledger import SQLiteAuditLedgerRepository
+    from backend.modules.capa.repository import SQLiteCAPARepository
     from backend.modules.dsar_ops.repository import SQLiteDSARRepository
     from backend.modules.incidents.repository import SQLiteIncidentRepository
     from backend.modules.rat_grc.repository import SQLiteRATRepository
@@ -70,6 +74,8 @@ def init_all_module_schemas(database_url: str) -> None:
     SQLiteIncidentRepository(database_url=database_url).init_schema()
     SQLiteDSARRepository(database_url=database_url).init_schema()
     SQLiteVendorRepository(database_url=database_url).init_schema()
+    SQLiteAuditLedgerRepository(database_url=database_url).init_schema()
+    SQLiteCAPARepository(database_url=database_url).init_schema()
 
 
 class WorkspaceManager:

@@ -3,6 +3,11 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
+from backend.core.audit_ledger import (
+    SQLiteAuditLedgerRepository,
+    get_audit_ledger_repository,
+    record_ledger_event,
+)
 from backend.core.exporters import build_audit_json_payload, export_to_json_str
 from backend.core.logging_config import get_logger
 from backend.core.pdf_reports import build_vendors_pdf
@@ -66,9 +71,22 @@ def create_or_save_vendor(
     vendor: VendorProcessor,
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     vendor_repo.upsert(vendor)
     evaluated = _evaluate_bundle(vendor, rat_repo, vendor_repo, include_events=False)
+    record_ledger_event(
+        ledger_repo,
+        module="vendors",
+        action="vendor.saved",
+        entity_id=vendor.id,
+        actor="dpo",
+        payload_summary={
+            "dpa_status": vendor.dpa_status,
+            "criticality": vendor.criticality,
+            "signals_count": evaluated["signals_count"],
+        },
+    )
     logger.info(
         "vendor_saved id=%s dpa=%s signals=%d",
         vendor.id,
@@ -97,6 +115,7 @@ def update_vendor(
     vendor: VendorProcessor,
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if vendor.id != vendor_id:
         raise HTTPException(status_code=422, detail="El id del encargado no coincide con la ruta")
@@ -104,6 +123,18 @@ def update_vendor(
         raise HTTPException(status_code=404, detail="Encargado no encontrado")
     vendor_repo.upsert(vendor)
     evaluated = _evaluate_bundle(vendor, rat_repo, vendor_repo, include_events=False)
+    record_ledger_event(
+        ledger_repo,
+        module="vendors",
+        action="vendor.updated",
+        entity_id=vendor.id,
+        actor="dpo",
+        payload_summary={
+            "dpa_status": vendor.dpa_status,
+            "criticality": vendor.criticality,
+            "signals_count": evaluated["signals_count"],
+        },
+    )
     logger.info("vendor_updated id=%s dpa=%s signals=%d", vendor.id, vendor.dpa_status, evaluated["signals_count"])
     return {"status": "updated", **evaluated}
 
@@ -112,9 +143,18 @@ def update_vendor(
 def delete_vendor(
     vendor_id: str,
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if not vendor_repo.delete(vendor_id):
         raise HTTPException(status_code=404, detail="Encargado no encontrado")
+    record_ledger_event(
+        ledger_repo,
+        module="vendors",
+        action="vendor.deleted",
+        entity_id=vendor_id,
+        actor="dpo",
+        payload_summary={"deleted": True},
+    )
     return {"status": "deleted", "vendor_id": vendor_id}
 
 
@@ -123,12 +163,21 @@ def add_vendor_event(
     vendor_id: str,
     event: VendorAssessmentEvent,
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if vendor_repo.get_by_id(vendor_id) is None:
         raise HTTPException(status_code=404, detail="Encargado no encontrado")
     if event.vendor_id != vendor_id:
         raise HTTPException(status_code=422, detail="El vendor_id del evento no coincide con la ruta")
     vendor_repo.add_event(event)
+    record_ledger_event(
+        ledger_repo,
+        module="vendors",
+        action="vendor.event_recorded",
+        entity_id=vendor_id,
+        actor=event.actor,
+        payload_summary={"event_id": event.event_id, "event_type": event.event_type},
+    )
     return {"status": "recorded", "event": event.model_dump(mode="json")}
 
 
@@ -151,12 +200,21 @@ def run_vendor_tia(
     tia_input: TIAAssessmentInput,
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
     rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     vendor = vendor_repo.get_by_id(vendor_id)
     if vendor is None:
         raise HTTPException(status_code=404, detail="Encargado no encontrado")
     result = evaluate_vendor_tia(vendor, rat_repo.list_all(), tia_input)
     vendor_repo.add_tia_assessment(result)
+    record_ledger_event(
+        ledger_repo,
+        module="tia",
+        action="tia.assessed",
+        entity_id=vendor_id,
+        actor="dpo",
+        payload_summary={"tia_id": result.tia_id, "outcome": result.outcome},
+    )
     logger.info("vendor_tia_recorded vendor=%s outcome=%s", vendor_id, result.outcome)
     return {"status": "recorded", "tia": result.model_dump(mode="json")}
 
@@ -182,6 +240,7 @@ def decide_vendor_tia(
     tia_id: str,
     decision: TIADecisionRequest,
     vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     if vendor_repo.get_by_id(vendor_id) is None:
         raise HTTPException(status_code=404, detail="Encargado no encontrado")
@@ -197,6 +256,14 @@ def decide_vendor_tia(
         }
     )
     vendor_repo.update_tia_decision(updated)
+    record_ledger_event(
+        ledger_repo,
+        module="tia",
+        action="tia.decision_recorded",
+        entity_id=vendor_id,
+        actor=decision.decided_by.strip(),
+        payload_summary={"tia_id": tia_id, "dpo_decision": decision.dpo_decision},
+    )
     return {"status": "updated", "tia": updated.model_dump(mode="json")}
 
 

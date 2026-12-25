@@ -10,6 +10,7 @@ import {
   DPA_LABELS,
   DPA_TONES,
 } from "../utils/vendorMetrics";
+import type { CapaFormPrefill } from "./CapaFormModal";
 import { StatusBadge } from "./StatusBadge";
 import { VendorTiaSection } from "./VendorTiaSection";
 
@@ -18,6 +19,7 @@ interface VendorDetailDrawerProps {
   onClose: () => void;
   onEventAdded: () => Promise<void>;
   onTiaUpdated?: () => Promise<void>;
+  onCreateCapa?: (prefill: CapaFormPrefill) => void;
 }
 
 export function VendorDetailDrawer({
@@ -25,6 +27,7 @@ export function VendorDetailDrawer({
   onClose,
   onEventAdded,
   onTiaUpdated,
+  onCreateCapa,
 }: VendorDetailDrawerProps) {
   const [detail, setDetail] = useState<VendorAuditDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -128,14 +131,33 @@ export function VendorDetailDrawer({
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar detalle de encargado"
-            className="cursor-pointer rounded border border-[var(--border)] p-1.5 text-[var(--text-primary)] hover:bg-[var(--bg)]"
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {onCreateCapa && (
+              <button
+                type="button"
+                onClick={() =>
+                  onCreateCapa({
+                    source_module: "vendors",
+                    source_entity_id: vendorId,
+                    title: `Regularizar cumplimiento Art. 28 de ${detail?.vendor.name ?? vendorId}`,
+                    severity: "high",
+                    owner_role: "Legal",
+                  })
+                }
+                className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--surface)]"
+              >
+                Crear CAPA
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar detalle de encargado"
+              className="cursor-pointer rounded border border-[var(--border)] p-1.5 text-[var(--text-primary)] hover:bg-[var(--bg)]"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         <div className="flex gap-1 border-b border-[var(--border)] bg-[var(--bg)] px-5 py-2 text-xs">

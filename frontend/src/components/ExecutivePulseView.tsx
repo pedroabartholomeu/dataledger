@@ -92,6 +92,15 @@ export function ExecutivePulseView({
         : "Sin datos",
       target: "vendors",
     },
+    {
+      key: "capa",
+      label: "Planes CAPA",
+      value: loading || !analytics ? "—" : String(analytics.capa_open_count ?? 0),
+      detail: analytics
+        ? `${analytics.capa_overdue_count ?? 0} vencidas · remediación activa`
+        : "Sin datos",
+      target: "capa",
+    },
   ];
 
   return (

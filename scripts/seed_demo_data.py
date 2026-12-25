@@ -1,7 +1,10 @@
 import json
 from pathlib import Path
 
+from backend.core.audit_ledger import SQLiteAuditLedgerRepository, record_ledger_event
 from backend.core.workspaces import DEFAULT_WORKSPACE, WorkspaceManager
+from backend.modules.capa.models import CAPAActionCreate
+from backend.modules.capa.repository import SQLiteCAPARepository
 from backend.modules.dsar_ops.models import DSARRequest
 from backend.modules.dsar_ops.repository import SQLiteDSARRepository
 from backend.modules.dsar_ops.rules import evaluate_dsar_request
@@ -147,6 +150,85 @@ def main():
             f" - RAT-001 | {demo_aia_id} -> {aia_res.risk_tier} "
             f"(FRIA={aia_res.fria_required}, EIPD_warn={aia_res.dpia_linkage_warning})"
         )
+
+    print("Cargando acciones CAPA de ejemplo:")
+    capa_repo = SQLiteCAPARepository(database_url=demo_db_url)
+    capa_repo.init_schema()
+    demo_capas = [
+        (
+            "CAPA-001",
+            CAPAActionCreate(
+                title="Regularizar contrato Art. 28 (DPA) de proveedor cloud analítico",
+                description="Firma pendiente del anexo de tratamiento y cláusulas tipo UE.",
+                source_module="vendors",
+                source_entity_id="VND-003",
+                severity="critical",
+                owner_role="Legal",
+                due_date_utc="2026-01-15T00:00:00Z",
+                evidence_note="Borrador remitido al departamento jurídico del proveedor.",
+            ),
+        ),
+        (
+            "CAPA-002",
+            CAPAActionCreate(
+                title="Completar EIPD Art. 35 y FRIA Art. 27 en Triaje Clínico",
+                description="Evaluación de impacto de protección de datos y derechos fundamentales.",
+                source_module="dpia",
+                source_entity_id="RAT-001",
+                severity="high",
+                owner_role="DPO",
+                due_date_utc="2026-12-31T00:00:00Z",
+                evidence_note="Checklist WP248 iniciado; pendiente validación médica.",
+            ),
+        ),
+        (
+            "CAPA-003",
+            CAPAActionCreate(
+                title="Verificar controles MFA y cifrado en tránsito en nóminas",
+                description="Revisión preventiva de controles Art. 32 asociados a RAT-002.",
+                source_module="rat",
+                source_entity_id="RAT-002",
+                severity="medium",
+                owner_role="IT Ops",
+                due_date_utc="2027-01-30T00:00:00Z",
+                evidence_note="Auditoría técnica programada.",
+            ),
+        ),
+    ]
+    for cid, payload in demo_capas:
+        if capa_repo.get_by_id(cid) is None:
+            capa_repo.create(payload, capa_id=cid)
+            print(f" - {cid} | {payload.source_module}:{payload.source_entity_id} ({payload.severity})")
+
+    ledger_repo = SQLiteAuditLedgerRepository(database_url=demo_db_url)
+    ledger_repo.init_schema()
+    _existing_events, total_events = ledger_repo.list_events(limit=1)
+    if total_events == 0:
+        print("Inicializando Libro Mayor SHA-256 del workspace demo:")
+        record_ledger_event(
+            ledger_repo,
+            module="workspace",
+            action="workspace.seeded",
+            entity_id=DEFAULT_WORKSPACE,
+            actor="system",
+            payload_summary={"rat_count": len(rat_activities)},
+        )
+        for cid, payload in demo_capas:
+            record_ledger_event(
+                ledger_repo,
+                module="capa",
+                action="capa.created",
+                entity_id=cid,
+                actor=payload.owner_role,
+                payload_summary={
+                    "source_module": payload.source_module,
+                    "source_entity_id": payload.source_entity_id,
+                    "severity": payload.severity,
+                    "status": "open",
+                },
+            )
+        ver = ledger_repo.verify_chain()
+        print(f" - Cadena inicializada: {ver.total_events} eventos | status={ver.status}")
 
     print("Modo Demo precargado correctamente en SQLite.")
 
