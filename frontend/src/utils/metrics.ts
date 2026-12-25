@@ -1,5 +1,10 @@
 import type { BadgeTone } from "../components/StatusBadge";
-import type { DPIAScreeningResult, EvaluatedActivity, LegalBasisArt6 } from "../types/rat";
+import type {
+  AIActAssessmentResult,
+  DPIAScreeningResult,
+  EvaluatedActivity,
+  LegalBasisArt6,
+} from "../types/rat";
 
 export function getDpiaBadgeMeta(
   screening?: DPIAScreeningResult | null,
@@ -17,6 +22,24 @@ export function getDpiaBadgeMeta(
     return { label: "Revisar", tone: "warning" };
   }
   return { label: "No req.", tone: "ok" };
+}
+
+export function getAiActBadgeMeta(
+  assessment?: AIActAssessmentResult | null,
+): { label: string; tone: BadgeTone } | null {
+  if (!assessment || assessment.risk_tier === "not_applicable") {
+    return null;
+  }
+  if (assessment.risk_tier === "prohibited") {
+    return { label: "IA Prohibida", tone: "critical" };
+  }
+  if (assessment.risk_tier === "high_risk") {
+    return { label: "IA Alto Riesgo", tone: "critical" };
+  }
+  if (assessment.risk_tier === "limited_risk") {
+    return { label: "IA Limitado", tone: "accent" };
+  }
+  return { label: "IA Mínimo", tone: "ok" };
 }
 
 export interface RatKpis {

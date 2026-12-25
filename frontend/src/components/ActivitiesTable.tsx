@@ -2,7 +2,12 @@ import { useState } from "react";
 import { Eye, MagnifyingGlass, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
 
 import type { EvaluatedActivity } from "../types/rat";
-import { getDpiaBadgeMeta, type ActivityFilters, type ComplianceFilter } from "../utils/metrics";
+import {
+  getAiActBadgeMeta,
+  getDpiaBadgeMeta,
+  type ActivityFilters,
+  type ComplianceFilter,
+} from "../utils/metrics";
 import { StatusBadge } from "./StatusBadge";
 
 interface ActivitiesTableProps {
@@ -155,7 +160,7 @@ export function ActivitiesTable({
                 <th className="px-4 py-2.5">Art. 9</th>
                 <th className="px-4 py-2.5">Últ. Revisión</th>
                 <th className="px-4 py-2.5">Señales</th>
-                <th className="px-4 py-2.5">EIPD</th>
+                <th className="px-4 py-2.5">EIPD / IA</th>
                 <th className="px-4 py-2.5">DPO</th>
                 <th className="px-4 py-2.5 text-right">Acciones</th>
               </tr>
@@ -211,10 +216,18 @@ export function ActivitiesTable({
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      {(() => {
-                        const dpiaMeta = getDpiaBadgeMeta(entry.latest_dpia_screening);
-                        return <StatusBadge tone={dpiaMeta.tone}>{dpiaMeta.label}</StatusBadge>;
-                      })()}
+                      <div className="flex flex-wrap gap-1">
+                        {(() => {
+                          const dpiaMeta = getDpiaBadgeMeta(entry.latest_dpia_screening);
+                          return <StatusBadge tone={dpiaMeta.tone}>{dpiaMeta.label}</StatusBadge>;
+                        })()}
+                        {(() => {
+                          const aiMeta = getAiActBadgeMeta(entry.latest_ai_act_assessment);
+                          return aiMeta ? (
+                            <StatusBadge tone={aiMeta.tone}>{aiMeta.label}</StatusBadge>
+                          ) : null;
+                        })()}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       {activity.dpo_validated ? (

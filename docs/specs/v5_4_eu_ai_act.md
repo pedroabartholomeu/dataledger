@@ -31,10 +31,10 @@ Integrar en el módulo `rat_grc` (junto al Cribado EIPD Art. 35 de `v5.1.0`) un 
 - **Seed Demo:** precarga idempotente `AIA-DEMO-RAT-001` sobre `RAT-001` (`TriajeClínico IA (Ficticio)`, alto riesgo con `fria_required = True`).
 
 ## 5. Checklist de Cierre
-- [ ] Especificación `docs/specs/v5_4_eu_ai_act.md` creada y commiteada en `feat/v5.4-eu-ai-act`.
-- [ ] Modelos `backend/modules/rat_grc/ai_act.py` y motor determinista `backend/modules/rat_grc/ai_act_rules.py` implementados con TDD.
-- [ ] Persistencia `rat_ai_act_assessments`, endpoints API, analítica y PDF actualizados.
-- [ ] UI integrada en `ActivitiesTable.tsx`, `ActivityDetailDrawer.tsx` (`AiActAssessmentSection.tsx`) y `DsarPanel.tsx` sin tocar `HeaderBar.tsx`.
-- [ ] Tests backend (`pytest`, `ruff check .`) y frontend (`npm test`, `npm run typecheck`, `npm run build`, `npm audit`) en verde.
-- [ ] Revisión visual `1280×800` sobre `http://127.0.0.1:8000` completada sin errores.
-- [ ] Bump a `5.4.0`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.4.0`.
+- [x] Especificación `docs/specs/v5_4_eu_ai_act.md` creada y commiteada en `feat/v5.4-eu-ai-act`.
+- [x] Modelos `backend/modules/rat_grc/ai_act.py` y motor determinista `backend/modules/rat_grc/ai_act_rules.py` implementados con TDD.
+- [x] Persistencia `rat_ai_act_assessments`, endpoints API, analítica y PDF actualizados.
+- [x] UI integrada en `ActivitiesTable.tsx`, `ActivityDetailDrawer.tsx` (`AiActAssessmentSection.tsx`) y `DsarPanel.tsx` sin tocar `HeaderBar.tsx`.
+- [x] Tests backend (`pytest`, `ruff check .`) y frontend (`npm test`, `npm run typecheck`, `npm run build`, `npm audit`) en verde.
+- [x] Revisión visual `1280×800` sobre `http://127.0.0.1:8000` completada sin errores.
+- [x] Bump a `5.4.0`, `CHANGELOG.md`, `README.md`, `PROJECT_STATUS.md`, merge `--no-ff` a `main` y tag `v5.4.0`.

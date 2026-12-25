@@ -105,6 +105,9 @@ export interface PrivacyOpsExecutiveKPIs {
   rat_validated_pct: number;
   rat_dpia_required?: number;
   rat_dpia_pending_decisions?: number;
+  rat_ai_act_prohibited?: number;
+  rat_ai_act_high_risk?: number;
+  rat_ai_act_fria_pending?: number;
   shadow_total_scans: number;
   shadow_critical_findings: number;
   shadow_pending_dispositions: number;

@@ -8,6 +8,7 @@ import type {
   ReviewDecision,
   TechnicalControl,
 } from "../types/rat";
+import { AiActAssessmentSection } from "./AiActAssessmentSection";
 import { DpiaScreeningSection } from "./DpiaScreeningSection";
 import { StatusBadge, type BadgeTone } from "./StatusBadge";
 
@@ -39,7 +40,7 @@ export function ActivityDetailDrawer({
   onReviewAdded,
 }: ActivityDetailDrawerProps) {
   const [detail, setDetail] = useState<ActivityAuditDetail | null>(null);
-  const [drawerTab, setDrawerTab] = useState<"audit" | "dpia">("audit");
+  const [drawerTab, setDrawerTab] = useState<"audit" | "dpia" | "ai_act">("audit");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -181,6 +182,17 @@ export function ActivityDetailDrawer({
               >
                 Cribado EIPD (Art. 35)
               </button>
+              <button
+                type="button"
+                onClick={() => setDrawerTab("ai_act")}
+                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium ${
+                  drawerTab === "ai_act"
+                    ? "bg-[var(--surface)] text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                EU AI Act (IA)
+              </button>
             </div>
           </div>
           <button
@@ -208,6 +220,16 @@ export function ActivityDetailDrawer({
             <DpiaScreeningSection
               activity={detail.activity}
               screenings={detail.dpia_screenings ?? []}
+              onUpdated={async () => {
+                const refreshed = await getActivityAudit(detail.activity.id);
+                setDetail(refreshed.data);
+                await onReviewAdded();
+              }}
+            />
+          ) : detail && drawerTab === "ai_act" ? (
+            <AiActAssessmentSection
+              activity={detail.activity}
+              assessments={detail.ai_act_assessments ?? []}
               onUpdated={async () => {
                 const refreshed = await getActivityAudit(detail.activity.id);
                 setDetail(refreshed.data);

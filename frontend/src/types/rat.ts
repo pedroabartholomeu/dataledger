@@ -142,11 +142,83 @@ export interface DPIADecisionRequest {
   decided_by: string;
 }
 
+export type AIRole = "deployer" | "provider" | "importer_distributor";
+
+export type AIHighRiskDomain =
+  | "none"
+  | "biometrics"
+  | "critical_infrastructure"
+  | "education_vocational"
+  | "employment_hr_recruitment"
+  | "essential_services_credit_insurance"
+  | "law_enforcement"
+  | "migration_asylum"
+  | "justice_democracy";
+
+export type AIRiskTier =
+  | "prohibited"
+  | "high_risk"
+  | "limited_risk"
+  | "minimal_risk"
+  | "not_applicable";
+
+export type AIActRuleId = "R-AIA-01" | "R-AIA-02" | "R-AIA-03" | "R-AIA-04" | "R-AIA-05";
+export type AIActDecision = "pending" | "approved_with_controls" | "blocked_or_escalated";
+
+export interface AIActAssessmentInput {
+  uses_ai_system: boolean;
+  ai_system_name: string;
+  ai_role: AIRole;
+  is_public_authority_or_public_service: boolean;
+  subliminal_or_manipulative_harm: boolean;
+  exploits_vulnerability: boolean;
+  social_scoring: boolean;
+  biometric_categorization_sensitive: boolean;
+  emotion_recognition_workplace_education: boolean;
+  untargeted_facial_scraping: boolean;
+  high_risk_domain: AIHighRiskDomain;
+  profiling_natural_persons: boolean;
+  art6_3_exception_claimed: boolean;
+  direct_human_interaction_chatbot: boolean;
+  generates_synthetic_content_or_deepfakes: boolean;
+  human_oversight_defined: boolean;
+  fria_completed: boolean;
+  notes: string;
+}
+
+export interface AIActAssessmentResult {
+  assessment_id: string;
+  activity_id: string;
+  rules_version: string;
+  evaluated_at_utc: string;
+  input_snapshot: AIActAssessmentInput;
+  inherited_rat_signals: string[];
+  risk_tier: AIRiskTier;
+  fria_required: boolean;
+  dpia_linkage_warning: boolean;
+  art6_3_exception_overridden: boolean;
+  triggered_rules: AIActRuleId[];
+  obligations_checklist: string[];
+  explanation: string;
+  dpo_decision: AIActDecision;
+  dpo_rationale: string | null;
+  decided_by: string | null;
+  decided_at_utc: string | null;
+  requires_human_review: boolean;
+}
+
+export interface AIActDecisionRequest {
+  dpo_decision: AIActDecision;
+  dpo_rationale: string;
+  decided_by: string;
+}
+
 export interface EvaluatedActivity {
   activity: TreatmentActivity;
   findings_count: number;
   findings: ControlGapFinding[];
   latest_dpia_screening?: DPIAScreeningResult | null;
+  latest_ai_act_assessment?: AIActAssessmentResult | null;
 }
 
 export interface ActivityAuditDetail {
@@ -154,6 +226,7 @@ export interface ActivityAuditDetail {
   findings: ControlGapFinding[];
   reviews: DPOReviewRecord[];
   dpia_screenings?: DPIAScreeningResult[];
+  ai_act_assessments?: AIActAssessmentResult[];
 }
 
 export interface HealthResponse {
