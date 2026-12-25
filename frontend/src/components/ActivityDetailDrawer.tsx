@@ -148,7 +148,7 @@ export function ActivityDetailDrawer({
       onClick={onClose}
     >
       <aside
-        className="flex h-full w-full max-w-2xl flex-col border-l border-[var(--border)] bg-[var(--surface)]"
+        className="flex h-full w-full max-w-[780px] flex-col border-l border-[var(--border)] bg-[var(--surface)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
@@ -169,7 +169,7 @@ export function ActivityDetailDrawer({
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                Auditoría Art. 30/32
+                General Art. 30
               </button>
               <button
                 type="button"

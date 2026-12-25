@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowClockwise, Table, TreeStructure, Warning } from "@phosphor-icons/react";
+import { ArrowClockwise, Warning } from "@phosphor-icons/react";
 
 import {
   deleteDsarRequest,
@@ -34,17 +34,21 @@ import {
 import { ActivitiesTable } from "./components/ActivitiesTable";
 import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
 import { ActivityFormModal } from "./components/ActivityFormModal";
+import { AppShell } from "./components/AppShell";
+import { AuditEvidencesView } from "./components/AuditEvidencesView";
 import { DataLineageMap } from "./components/DataLineageMap";
 import { DsarDetailDrawer } from "./components/DsarDetailDrawer";
 import { DsarFormModal } from "./components/DsarFormModal";
 import { DsarPanel } from "./components/DsarPanel";
-import { HeaderBar, type WorkspaceTab } from "./components/HeaderBar";
+import { ExecutivePulseView } from "./components/ExecutivePulseView";
 import { IncidentDetailDrawer } from "./components/IncidentDetailDrawer";
 import { IncidentFormModal } from "./components/IncidentFormModal";
 import { IncidentsPanel } from "./components/IncidentsPanel";
 import { KpiStrip } from "./components/KpiStrip";
 import { ShadowDataPanel } from "./components/ShadowDataPanel";
 import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
+import { SidebarNav } from "./components/SidebarNav";
+import { TopBar } from "./components/TopBar";
 import { VendorDetailDrawer } from "./components/VendorDetailDrawer";
 import { VendorFormModal } from "./components/VendorFormModal";
 import { VendorsPanel } from "./components/VendorsPanel";
@@ -61,15 +65,21 @@ import type {
 } from "./types/rat";
 import type { ShadowDataScanRecord } from "./types/shadow";
 import type { EvaluatedVendor, VendorProcessor } from "./types/vendors";
-import type { WorkspaceInfo } from "./types/workspaces";
+import type { WorkspaceInfo, WorkspaceTemplateId } from "./types/workspaces";
 import { computeRatKpis, filterActivities, type ActivityFilters } from "./utils/metrics";
+import {
+  DEFAULT_VIEW,
+  readSidebarCollapsed,
+  writeSidebarCollapsed,
+  type AppViewId,
+} from "./utils/navigation";
 import { buildRatDraftFromScan } from "./utils/shadowMetrics";
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("rat");
-  const [ratViewMode, setRatViewMode] = useState<"table" | "lineage">("table");
+  const [activeView, setActiveView] = useState<AppViewId>(DEFAULT_VIEW);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readSidebarCollapsed);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [controls, setControls] = useState<Record<string, TechnicalControl>>({});
   const [entries, setEntries] = useState<EvaluatedActivity[]>([]);
@@ -281,12 +291,13 @@ export default function App() {
     showNotice(`Workspace "${name}" activado.`);
   };
 
-  const handleCreateWorkspace = async (name: string) => {
-    await createWorkspace(name);
+  const handleCreateWorkspace = async (name: string, template: WorkspaceTemplateId) => {
+    await createWorkspace(name, template);
     await activateWorkspace(name);
     resetDrawers();
     await loadWorkspace();
-    showNotice(`Workspace "${name}" creado y activado.`);
+    const tplLabel = template === "spain_sme_baseline" ? " (plantilla España 6+2)" : " (vacío)";
+    showNotice(`Workspace "${name}" creado y activado${tplLabel}.`);
   };
 
   const handleDownloadWorkspaceBackup = async (name: string) => {
@@ -302,45 +313,63 @@ export default function App() {
   };
 
   const connected = health !== null && connectionError === null;
+  const activeWorkspaceInfo = workspaces.find((ws) => ws.name === activeWorkspace) ?? null;
+
+  const handleToggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      writeSidebarCollapsed(next);
+      return next;
+    });
+  };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
-      <HeaderBar
-        health={health}
-        connected={connected}
-        theme={theme}
-        activeTab={activeTab}
-        exportingFormat={exportingFormat}
-        activeWorkspace={activeWorkspace}
-        workspaces={workspaces}
-        onSwitchWorkspace={handleSwitchWorkspace}
-        onCreateWorkspace={handleCreateWorkspace}
-        onDownloadWorkspaceBackup={handleDownloadWorkspaceBackup}
-        onRestoreWorkspaceBackup={handleRestoreWorkspaceBackup}
-        onShutdownServer={handleShutdownServer}
-        onTabChange={setActiveTab}
-        onToggleTheme={toggleTheme}
-        onCreateNew={() => {
-          setEditingActivity(null);
-          setDraftActivity(null);
-          setFormOpen(true);
-        }}
-        onCreateIncident={() => {
-          setEditingIncident(null);
-          setIncidentModalOpen(true);
-        }}
-        onCreateDsar={() => {
-          setEditingDsar(null);
-          setDsarModalOpen(true);
-        }}
-        onCreateVendor={() => {
-          setEditingVendor(null);
-          setVendorModalOpen(true);
-        }}
-        onExport={handleExport}
-      />
-
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <AppShell
+      sidebar={
+        <SidebarNav
+          activeView={activeView}
+          collapsed={sidebarCollapsed}
+          theme={theme}
+          onSelectView={setActiveView}
+          onToggleCollapse={handleToggleSidebar}
+        />
+      }
+      topbar={
+        <TopBar
+          activeView={activeView}
+          health={health}
+          connected={connected}
+          theme={theme}
+          exportingFormat={exportingFormat}
+          activeWorkspace={activeWorkspace}
+          workspaces={workspaces}
+          onSwitchWorkspace={handleSwitchWorkspace}
+          onCreateWorkspace={handleCreateWorkspace}
+          onDownloadWorkspaceBackup={handleDownloadWorkspaceBackup}
+          onRestoreWorkspaceBackup={handleRestoreWorkspaceBackup}
+          onShutdownServer={handleShutdownServer}
+          onToggleTheme={toggleTheme}
+          onCreateNew={() => {
+            setEditingActivity(null);
+            setDraftActivity(null);
+            setFormOpen(true);
+          }}
+          onCreateIncident={() => {
+            setEditingIncident(null);
+            setIncidentModalOpen(true);
+          }}
+          onCreateDsar={() => {
+            setEditingDsar(null);
+            setDsarModalOpen(true);
+          }}
+          onCreateVendor={() => {
+            setEditingVendor(null);
+            setVendorModalOpen(true);
+          }}
+          onExport={handleExport}
+        />
+      }
+    >
         {connectionError && (
           <div className="flex flex-col gap-3 rounded border border-[var(--critical)]/40 bg-[var(--critical)]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2.5 text-xs text-[var(--critical)]">
@@ -370,73 +399,45 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === "rat" ? (
+        {activeView === "pulse" ? (
+          <ExecutivePulseView
+            analytics={analytics}
+            loading={loading}
+            onNavigate={setActiveView}
+          />
+        ) : activeView === "rat" ? (
           <>
             <KpiStrip kpis={kpis} loading={loading} />
-            <div className="flex items-center justify-between gap-2">
-              <div
-                className="inline-flex rounded border border-[var(--border)] bg-[var(--surface)] p-0.5 text-xs"
-                role="group"
-                aria-label="Modo de vista RAT Vivo"
-              >
-                <button
-                  type="button"
-                  onClick={() => setRatViewMode("table")}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 font-medium transition-colors ${
-                    ratViewMode === "table"
-                      ? "bg-[var(--text-primary)] text-[var(--surface)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <Table size={14} aria-hidden="true" />
-                  Tabla
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRatViewMode("lineage")}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2.5 py-1 font-medium transition-colors ${
-                    ratViewMode === "lineage"
-                      ? "bg-[var(--text-primary)] text-[var(--surface)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <TreeStructure size={14} aria-hidden="true" />
-                  Mapa de Flujos
-                </button>
-              </div>
-            </div>
-            {ratViewMode === "table" ? (
-              <ActivitiesTable
-                entries={filteredEntries}
-                totalCount={entries.length}
-                departments={departments}
-                filters={filters}
-                loading={loading}
-                onFiltersChange={setFilters}
-                onAudit={(id) => setSelectedActivityId(id)}
-                onEdit={(entry) => {
-                  setDraftActivity(null);
-                  setEditingActivity(entry.activity);
-                  setFormOpen(true);
-                }}
-                onDelete={handleDeleteActivity}
-                onCreateNew={() => {
-                  setEditingActivity(null);
-                  setDraftActivity(null);
-                  setFormOpen(true);
-                }}
-              />
-            ) : (
-              <DataLineageMap
-                graph={lineageGraph}
-                loading={loading}
-                darkMode={theme === "dark"}
-                onInspectRat={(id) => setSelectedActivityId(id)}
-                onInspectVendor={(id) => setSelectedVendorId(id)}
-              />
-            )}
+            <ActivitiesTable
+              entries={filteredEntries}
+              totalCount={entries.length}
+              departments={departments}
+              filters={filters}
+              loading={loading}
+              onFiltersChange={setFilters}
+              onAudit={(id) => setSelectedActivityId(id)}
+              onEdit={(entry) => {
+                setDraftActivity(null);
+                setEditingActivity(entry.activity);
+                setFormOpen(true);
+              }}
+              onDelete={handleDeleteActivity}
+              onCreateNew={() => {
+                setEditingActivity(null);
+                setDraftActivity(null);
+                setFormOpen(true);
+              }}
+            />
           </>
-        ) : activeTab === "shadow" ? (
+        ) : activeView === "lineage" ? (
+          <DataLineageMap
+            graph={lineageGraph}
+            loading={loading}
+            darkMode={theme === "dark"}
+            onInspectRat={(id) => setSelectedActivityId(id)}
+            onInspectVendor={(id) => setSelectedVendorId(id)}
+          />
+        ) : activeView === "shadow" ? (
           <ShadowDataPanel
             scans={scans}
             ratEntries={entries}
@@ -449,7 +450,7 @@ export default function App() {
             }}
             onInspectScan={(scan) => setSelectedScan(scan)}
           />
-        ) : activeTab === "incidents" ? (
+        ) : activeView === "incidents" ? (
           <IncidentsPanel
             incidents={incidents}
             loading={loading}
@@ -464,7 +465,7 @@ export default function App() {
               setIncidentModalOpen(true);
             }}
           />
-        ) : activeTab === "dsar" ? (
+        ) : activeView === "dsar" ? (
           <DsarPanel
             requests={dsarRequests}
             analytics={analytics}
@@ -479,6 +480,13 @@ export default function App() {
               setEditingDsar(null);
               setDsarModalOpen(true);
             }}
+          />
+        ) : activeView === "audit" ? (
+          <AuditEvidencesView
+            activeWorkspace={activeWorkspace}
+            workspaceInfo={activeWorkspaceInfo}
+            onDownloadBackup={handleDownloadWorkspaceBackup}
+            onRestoreBackup={handleRestoreWorkspaceBackup}
           />
         ) : (
           <VendorsPanel
@@ -496,9 +504,8 @@ export default function App() {
             }}
           />
         )}
-      </main>
 
-      <footer className="mx-auto max-w-7xl px-4 py-4 text-[11px] text-[var(--text-secondary)] sm:px-6">
+      <footer className="px-1 pt-4 text-[11px] text-[var(--text-secondary)]">
         <div className="flex flex-col gap-1 border-t border-[var(--border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
           <span>Motor determinista local-first · Reglas RAT v{rulesVersion}</span>
           <span>Las señales técnicas y plazos requieren validación humana del DPO/CISO.</span>
@@ -593,6 +600,6 @@ export default function App() {
         onClose={() => setVendorModalOpen(false)}
         onSave={handleSaveVendor}
       />
-    </div>
+    </AppShell>
   );
 }

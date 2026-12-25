@@ -8,6 +8,7 @@ from typing import Any
 
 from backend.core.config import settings
 from backend.core.database import resolve_sqlite_target
+from backend.core.workspace_templates import WorkspaceTemplateId, apply_workspace_template
 
 WORKSPACE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,39}$")
 WINDOWS_RESERVED_NAMES = {
@@ -150,13 +151,20 @@ class WorkspaceManager:
         items.sort(key=lambda item: (0 if item["is_demo"] else 1, item["name"]))
         return items
 
-    def create_workspace(self, name: str) -> dict[str, Any]:
+    def create_workspace(
+        self,
+        name: str,
+        template: WorkspaceTemplateId = "empty",
+    ) -> dict[str, Any]:
         valid = validate_workspace_name(name)
         path = self._resolve_workspace_path(valid)
         if path.exists():
             raise FileExistsError(f"El workspace '{valid}' ya existe.")
-        init_all_module_schemas(f"sqlite:///{path.as_posix()}")
-        return self._workspace_metadata(valid, path, self.get_active_workspace())
+        db_url = f"sqlite:///{path.as_posix()}"
+        init_all_module_schemas(db_url)
+        seeded_counts = apply_workspace_template(db_url, template)
+        meta = self._workspace_metadata(valid, path, self.get_active_workspace())
+        return {**meta, "template": template, "seeded_counts": seeded_counts}
 
     def activate_workspace(self, name: str) -> str:
         valid = validate_workspace_name(name)

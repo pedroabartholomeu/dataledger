@@ -13,7 +13,7 @@ Plataforma modular *local-first* que une la operativa diaria de una Oficina de P
 - [x] **Fase 3 (`v3.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD) *(Completada)*
 - [x] **Fase 4 (`v4.0`):** Gestor DSAR (ARSOPOL) + Analítica de cuellos de botella y KPIs *(Completada)*
 - [x] **Fase 5 (`v5.0`–`v5.4`):** Encargados Art. 28, Cribado EIPD (Art. 35), Exportación Ejecutiva PDF, Evaluador TIA (*Schrems II*) y Clasificación EU AI Act + FRIA (Art. 27) *(Completada)*
-- [x] **Fase 6 (`v6.0`):** Mapa Visual de Flujo de Datos (*Data Lineage / Data Map*) en React + SVG puro con *blast radius* y exportación SVG *(Completada)*
+- [x] **Fase 6 (`v6.0`–`v6.1`):** Mapa Visual de Flujo de Datos (*Data Lineage*), rebranding **DataLedger**, Sidebar colapsable (5 secciones), vistas desacopladas y plantillas de onboarding España *(Completada)*
 
 ## Inicio rápido en local
 
