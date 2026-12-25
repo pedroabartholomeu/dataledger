@@ -11,6 +11,8 @@ export type CAPASourceModule =
   | "dsar"
   | "retention"
   | "training"
+  | "privacy_gate"
+  | "crosswalk"
   | "manual";
 
 export type CAPASeverity = "low" | "medium" | "high" | "critical";

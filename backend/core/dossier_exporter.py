@@ -20,10 +20,13 @@ from backend.core.pdf_reports import (
 from backend.modules.capa.exporters import export_capa_to_csv
 from backend.modules.capa.repository import SQLiteCAPARepository
 from backend.modules.capa.rules import CAPA_RULES_VERSION
+from backend.modules.crosswalk.exporters import build_crosswalk_pdf, export_crosswalk_to_csv
+from backend.modules.crosswalk.rules import evaluate_compliance_crosswalk
 from backend.modules.dsar_ops.analytics import compute_privacy_ops_kpis
 from backend.modules.dsar_ops.repository import DSARRepository
 from backend.modules.dsar_ops.rules import DSAR_RULES_VERSION
 from backend.modules.incidents.repository import IncidentRepository
+from backend.modules.privacy_gate.repository import SQLitePrivacyGateRepository
 from backend.modules.rat_grc.repository import RATRepository
 from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.rules import RULES_VERSION, evaluate_treatment_compliance
@@ -43,7 +46,7 @@ from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.rules import VENDOR_RULES_VERSION, evaluate_vendor_compliance
 from backend.modules.vendors.security_rules import evaluate_vendor_security_posture
 
-DATALEDGER_VERSION = "6.5.0"
+DATALEDGER_VERSION = "7.0.0"
 
 
 def _sha256_hex(data: bytes) -> str:
@@ -63,6 +66,7 @@ def build_aepd_dossier_zip(
     risk_repo: SQLiteRATRiskRepository | None = None,
     ret_repo: SQLiteRetentionRepository | None = None,
     trn_repo: SQLiteTrainingRepository | None = None,
+    pg_repo: SQLitePrivacyGateRepository | None = None,
 ) -> tuple[str, bytes, dict[str, Any]]:
     """Genera un Dossier de Inspeccion AEPD en memoria (.zip) con manifest SHA-256."""
     now_utc = datetime.now(UTC)
@@ -83,6 +87,7 @@ def build_aepd_dossier_zip(
     toms_map = risk_repo.list_toms_by_activity() if risk_repo else {}
     ret_map = ret_repo.list_schedules() if ret_repo else {}
     trn_list = trn_repo.list_all() if trn_repo else []
+    pg_list = pg_repo.list_all() if pg_repo else []
     vendor_sec_map = vendor_repo.list_security_postures()
 
     # Sella primero la exportacion para que conste en el propio audit_ledger.json
@@ -116,7 +121,31 @@ def build_aepd_dossier_zip(
         vendor_security_by_vendor=vendor_sec_map,
         retention_by_activity=ret_map,
         training_sessions=trn_list,
+        privacy_gate_assessments=pg_list,
     ).model_dump(mode="json")
+
+    crosswalk_matrix = evaluate_compliance_crosswalk(
+        rat_activities=rat_activities,
+        shadow_scans=shadow_scans,
+        incident_tickets=incident_tickets,
+        dsar_requests=dsar_requests,
+        vendors=vendors,
+        dpia_by_activity=dpia_map,
+        dpia_full_by_activity=dpia_full_map,
+        lia_by_activity=lia_map,
+        toms_by_activity=toms_map,
+        ai_act_by_activity=ai_act_map,
+        tia_by_vendor=tia_map,
+        vendor_security_by_vendor=vendor_sec_map,
+        retention_by_activity=ret_map,
+        training_sessions=trn_list,
+        capa_actions=capa_actions,
+        privacy_gate_assessments=pg_list,
+        ledger_verification=ledger_repo.verify_chain(),
+    )
+    kpis["framework_scores"] = [
+        s.model_dump(mode="json") for s in crosswalk_matrix.framework_scores
+    ]
 
     rat_entries = [
         {
@@ -261,6 +290,13 @@ def build_aepd_dossier_zip(
                 }
                 for s in trn_list
             ]
+        ).encode("utf-8"),
+        "08_Matriz_Multinormativa/crosswalk_multinormativo.pdf": build_crosswalk_pdf(
+            crosswalk_matrix,
+            workspace_name,
+        ),
+        "08_Matriz_Multinormativa/crosswalk.csv": export_crosswalk_to_csv(
+            crosswalk_matrix
         ).encode("utf-8"),
     }
 

@@ -16,6 +16,7 @@ from backend.core.pdf_reports import build_dsar_pdf, build_executive_analytics_p
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.capa.repository import SQLiteCAPARepository
 from backend.modules.capa.router import get_capa_repository
+from backend.modules.crosswalk.rules import evaluate_compliance_crosswalk
 from backend.modules.dsar_ops.analytics import compute_privacy_ops_kpis
 from backend.modules.dsar_ops.exporters import (
     export_analytics_to_csv,
@@ -32,6 +33,8 @@ from backend.modules.dsar_ops.rules import (
 )
 from backend.modules.incidents.repository import IncidentRepository
 from backend.modules.incidents.router import get_incident_repository
+from backend.modules.privacy_gate.repository import SQLitePrivacyGateRepository
+from backend.modules.privacy_gate.router import get_privacy_gate_repository
 from backend.modules.rat_grc.repository import RATRepository
 from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.risk_router import get_rat_risk_repository
@@ -86,23 +89,62 @@ def get_privacy_ops_analytics(
     risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
     ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
     trn_repo: Annotated[SQLiteTrainingRepository, Depends(get_training_repository)],
+    pg_repo: Annotated[SQLitePrivacyGateRepository, Depends(get_privacy_gate_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
+    rat_list = rat_repo.list_all()
+    shadow_list = shadow_repo.list_all()
+    inc_list = inc_repo.list_all()
+    dsar_list = dsar_repo.list_all()
+    vendor_list = vendor_repo.list_all()
+    dpia_map = rat_repo.list_latest_dpia_by_activity()
+    tia_map = vendor_repo.list_latest_tia_by_vendor()
+    ai_map = rat_repo.list_latest_ai_act_by_activity()
+    capa_list = capa_repo.list_actions()
+    dpia_full_map = risk_repo.list_latest_dpia_full_by_activity()
+    lia_map = risk_repo.list_latest_lia_by_activity()
+    toms_map = risk_repo.list_toms_by_activity()
+    vsec_map = vendor_repo.list_security_postures()
+    ret_map = ret_repo.list_schedules()
+    trn_list = trn_repo.list_all()
+    pg_list = pg_repo.list_all()
+    crosswalk = evaluate_compliance_crosswalk(
+        rat_activities=rat_list,
+        shadow_scans=shadow_list,
+        incident_tickets=inc_list,
+        dsar_requests=dsar_list,
+        vendors=vendor_list,
+        dpia_by_activity=dpia_map,
+        dpia_full_by_activity=dpia_full_map,
+        lia_by_activity=lia_map,
+        toms_by_activity=toms_map,
+        ai_act_by_activity=ai_map,
+        tia_by_vendor=tia_map,
+        vendor_security_by_vendor=vsec_map,
+        retention_by_activity=ret_map,
+        training_sessions=trn_list,
+        capa_actions=capa_list,
+        privacy_gate_assessments=pg_list,
+        ledger_verification=ledger_repo.verify_chain(),
+    )
     kpis = compute_privacy_ops_kpis(
-        dsar_requests=dsar_repo.list_all(),
-        rat_activities=rat_repo.list_all(),
-        shadow_scans=shadow_repo.list_all(),
-        incident_tickets=inc_repo.list_all(),
-        vendors=vendor_repo.list_all(),
-        dpia_screenings_by_activity=rat_repo.list_latest_dpia_by_activity(),
-        tia_assessments_by_vendor=vendor_repo.list_latest_tia_by_vendor(),
-        ai_act_by_activity=rat_repo.list_latest_ai_act_by_activity(),
-        capa_actions=capa_repo.list_actions(),
-        dpia_full_by_activity=risk_repo.list_latest_dpia_full_by_activity(),
-        lia_by_activity=risk_repo.list_latest_lia_by_activity(),
-        toms_by_activity=risk_repo.list_toms_by_activity(),
-        vendor_security_by_vendor=vendor_repo.list_security_postures(),
-        retention_by_activity=ret_repo.list_schedules(),
-        training_sessions=trn_repo.list_all(),
+        dsar_requests=dsar_list,
+        rat_activities=rat_list,
+        shadow_scans=shadow_list,
+        incident_tickets=inc_list,
+        vendors=vendor_list,
+        dpia_screenings_by_activity=dpia_map,
+        tia_assessments_by_vendor=tia_map,
+        ai_act_by_activity=ai_map,
+        capa_actions=capa_list,
+        dpia_full_by_activity=dpia_full_map,
+        lia_by_activity=lia_map,
+        toms_by_activity=toms_map,
+        vendor_security_by_vendor=vsec_map,
+        retention_by_activity=ret_map,
+        training_sessions=trn_list,
+        privacy_gate_assessments=pg_list,
+        framework_scores=[s.model_dump(mode="json") for s in crosswalk.framework_scores],
     )
     return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, kpis.model_dump(mode="json"))
 
@@ -118,25 +160,64 @@ def export_privacy_ops_analytics(
     risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
     ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
     trn_repo: Annotated[SQLiteTrainingRepository, Depends(get_training_repository)],
+    pg_repo: Annotated[SQLitePrivacyGateRepository, Depends(get_privacy_gate_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
     manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
     export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
 ) -> Response:
+    rat_list = rat_repo.list_all()
+    shadow_list = shadow_repo.list_all()
+    inc_list = inc_repo.list_all()
+    dsar_list = dsar_repo.list_all()
+    vendor_list = vendor_repo.list_all()
+    dpia_map = rat_repo.list_latest_dpia_by_activity()
+    tia_map = vendor_repo.list_latest_tia_by_vendor()
+    ai_map = rat_repo.list_latest_ai_act_by_activity()
+    capa_list = capa_repo.list_actions()
+    dpia_full_map = risk_repo.list_latest_dpia_full_by_activity()
+    lia_map = risk_repo.list_latest_lia_by_activity()
+    toms_map = risk_repo.list_toms_by_activity()
+    vsec_map = vendor_repo.list_security_postures()
+    ret_map = ret_repo.list_schedules()
+    trn_list = trn_repo.list_all()
+    pg_list = pg_repo.list_all()
+    crosswalk = evaluate_compliance_crosswalk(
+        rat_activities=rat_list,
+        shadow_scans=shadow_list,
+        incident_tickets=inc_list,
+        dsar_requests=dsar_list,
+        vendors=vendor_list,
+        dpia_by_activity=dpia_map,
+        dpia_full_by_activity=dpia_full_map,
+        lia_by_activity=lia_map,
+        toms_by_activity=toms_map,
+        ai_act_by_activity=ai_map,
+        tia_by_vendor=tia_map,
+        vendor_security_by_vendor=vsec_map,
+        retention_by_activity=ret_map,
+        training_sessions=trn_list,
+        capa_actions=capa_list,
+        privacy_gate_assessments=pg_list,
+        ledger_verification=ledger_repo.verify_chain(),
+    )
     kpis = compute_privacy_ops_kpis(
-        dsar_requests=dsar_repo.list_all(),
-        rat_activities=rat_repo.list_all(),
-        shadow_scans=shadow_repo.list_all(),
-        incident_tickets=inc_repo.list_all(),
-        vendors=vendor_repo.list_all(),
-        dpia_screenings_by_activity=rat_repo.list_latest_dpia_by_activity(),
-        tia_assessments_by_vendor=vendor_repo.list_latest_tia_by_vendor(),
-        ai_act_by_activity=rat_repo.list_latest_ai_act_by_activity(),
-        capa_actions=capa_repo.list_actions(),
-        dpia_full_by_activity=risk_repo.list_latest_dpia_full_by_activity(),
-        lia_by_activity=risk_repo.list_latest_lia_by_activity(),
-        toms_by_activity=risk_repo.list_toms_by_activity(),
-        vendor_security_by_vendor=vendor_repo.list_security_postures(),
-        retention_by_activity=ret_repo.list_schedules(),
-        training_sessions=trn_repo.list_all(),
+        dsar_requests=dsar_list,
+        rat_activities=rat_list,
+        shadow_scans=shadow_list,
+        incident_tickets=inc_list,
+        vendors=vendor_list,
+        dpia_screenings_by_activity=dpia_map,
+        tia_assessments_by_vendor=tia_map,
+        ai_act_by_activity=ai_map,
+        capa_actions=capa_list,
+        dpia_full_by_activity=dpia_full_map,
+        lia_by_activity=lia_map,
+        toms_by_activity=toms_map,
+        vendor_security_by_vendor=vsec_map,
+        retention_by_activity=ret_map,
+        training_sessions=trn_list,
+        privacy_gate_assessments=pg_list,
+        framework_scores=[s.model_dump(mode="json") for s in crosswalk.framework_scores],
     ).model_dump(mode="json")
 
     if export_format == "pdf":

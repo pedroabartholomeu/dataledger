@@ -135,5 +135,17 @@ export interface PrivacyOpsExecutiveKPIs {
   retention_overdue_count?: number;
   training_expired_count?: number;
   training_avg_completion_pct?: number;
+  privacy_gate_total?: number;
+  privacy_gate_pending?: number;
+  privacy_gate_hold?: number;
+  framework_scores?: {
+    framework: string;
+    label: string;
+    coverage_pct: number;
+    covered_count: number;
+    partial_count: number;
+    gap_count: number;
+    applicable_total: number;
+  }[];
   department_bottlenecks: DepartmentBottleneckMetric[];
 }

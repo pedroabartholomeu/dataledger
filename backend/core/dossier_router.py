@@ -15,6 +15,8 @@ from backend.modules.dsar_ops.repository import DSARRepository
 from backend.modules.dsar_ops.router import get_dsar_repository
 from backend.modules.incidents.repository import IncidentRepository
 from backend.modules.incidents.router import get_incident_repository
+from backend.modules.privacy_gate.repository import SQLitePrivacyGateRepository
+from backend.modules.privacy_gate.router import get_privacy_gate_repository
 from backend.modules.rat_grc.repository import RATRepository
 from backend.modules.rat_grc.risk_repository import SQLiteRATRiskRepository
 from backend.modules.rat_grc.risk_router import get_rat_risk_repository
@@ -45,6 +47,7 @@ def export_aepd_dossier(
     risk_repo: Annotated[SQLiteRATRiskRepository, Depends(get_rat_risk_repository)],
     ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
     trn_repo: Annotated[SQLiteTrainingRepository, Depends(get_training_repository)],
+    pg_repo: Annotated[SQLitePrivacyGateRepository, Depends(get_privacy_gate_repository)],
 ) -> Response:
     workspace_name = manager.get_active_workspace()
     filename, zip_bytes, manifest = build_aepd_dossier_zip(
@@ -59,6 +62,7 @@ def export_aepd_dossier(
         risk_repo=risk_repo,
         ret_repo=ret_repo,
         trn_repo=trn_repo,
+        pg_repo=pg_repo,
     )
     logger.info(
         "dossier_exported workspace=%s bytes=%d files=%d",

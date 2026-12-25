@@ -2,6 +2,24 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [7.0.0] - 2026-12-25
+
+### Added
+- **Privacy Gate (`Art. 25 RGPD` — `backend/modules/privacy_gate/`):**
+  - Tabla `privacy_gate_assessments` registrada en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
+  - Motor determinista de 10 señales (`R-PG-01..07`, reutilizando `EEA_COUNTRY_CODES`), veredictos `fast_track_low_risk`, `conditional_approval_controls_required` y `hold_mandatory_assessments_before_launch`.
+  - Provisión idempotente en 1 clic (`POST /api/v1/privacy-gate/assessments/{gate_id}/provision`) que genera borradores vinculados (`RAT-PG-*`, `VND-PG-*`, `RetentionSchedule` y `CAPA-*`), decisión DPO, exportación PDF y sellado SHA-256 (`privacy_gate.*`).
+- **Estimador Determinista de Exposición Sancionadora (`CEPD 04/2022` — `backend/modules/fine_estimator/`):**
+  - Tabla `fine_estimations` registrada en `EXPECTED_SCHEMA_TABLES` e `init_all_module_schemas()`.
+  - Algoritmo oficial de 5 pasos (`R-FINE-01..05`): techos Art. 83.4 (10 M€ / 2 %) y Art. 83.5 (20 M€ / 4 %), 7 tramos de facturación oficiales, agravantes y atenuantes Art. 83.2 (suelo `0.25x`), pre-relleno contextual desde `INC-*` / `RAT-*`, PDF ejecutivo para Dirección/CFO y sellado SHA-256 (`fine_estimator.recorded`).
+- **Matriz de Cobertura Multinormativa (`Compliance Crosswalk` — `backend/modules/crosswalk/`):**
+  - Evaluador puro de solo lectura sobre 16 controles vivos (`CW-01`..`CW-16`) mapeados a `RGPD`, `LOPDGDD`, `NIS2`, `ENS` y `EU AI Act`.
+  - Exportación `CSV` (BOM UTF-8 + sanitización de fórmulas) y `PDF`, integración de `framework_scores` y `privacy_gate_*` en `/api/v1/dsar/analytics` y carpeta `08_Matriz_Multinormativa/` (`crosswalk_multinormativo.pdf` + `crosswalk.csv`) en el Dossier AEPD `.zip`.
+- **Frontend:**
+  - Nuevas vistas bajo `Gobierno y Dirección`: `PrivacyGatePanel.tsx`, `FineEstimatorPanel.tsx` y `CrosswalkPanel.tsx`.
+  - Botón compacto `Privacy Gate` en `TopBar.tsx` (1 sola fila `52px` a `1280×800`) y franja de madurez de los 5 marcos + contador de Privacy Gate pendientes en `ExecutivePulseView.tsx`.
+  - Precarga demo en `scripts/seed_demo_data.py` (`PG-001` y `FINE-001`).
+
 ## [6.5.0] - 2026-12-25
 
 ### Added

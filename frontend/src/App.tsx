@@ -60,15 +60,18 @@ import { AuditEvidencesView } from "./components/AuditEvidencesView";
 import { AuditLedgerPanel } from "./components/AuditLedgerPanel";
 import { CapaFormModal, type CapaFormPrefill } from "./components/CapaFormModal";
 import { CapaPanel } from "./components/CapaPanel";
+import { CrosswalkPanel } from "./components/CrosswalkPanel";
 import { DataLineageMap } from "./components/DataLineageMap";
 import { DsarDetailDrawer } from "./components/DsarDetailDrawer";
 import { DsarFormModal } from "./components/DsarFormModal";
 import { DsarPanel } from "./components/DsarPanel";
 import { ExecutivePulseView } from "./components/ExecutivePulseView";
+import { FineEstimatorPanel } from "./components/FineEstimatorPanel";
 import { IncidentDetailDrawer } from "./components/IncidentDetailDrawer";
 import { IncidentFormModal } from "./components/IncidentFormModal";
 import { IncidentsPanel } from "./components/IncidentsPanel";
 import { KpiStrip } from "./components/KpiStrip";
+import { PrivacyGatePanel } from "./components/PrivacyGatePanel";
 import { RetentionPanel } from "./components/RetentionPanel";
 import { ShadowDataPanel } from "./components/ShadowDataPanel";
 import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
@@ -559,6 +562,7 @@ export default function App() {
             setEditingTraining(null);
             setTrainingModalOpen(true);
           }}
+          onOpenPrivacyGate={() => setActiveView("privacy_gate")}
           onDownloadDossier={() => void handleDownloadDossier()}
           downloadingDossier={downloadingDossier}
           onExport={handleExport}
@@ -599,6 +603,28 @@ export default function App() {
             analytics={analytics}
             loading={loading}
             onNavigate={setActiveView}
+          />
+        ) : activeView === "privacy_gate" ? (
+          <PrivacyGatePanel
+            connected={connected}
+            onDataChanged={() => void loadWorkspace()}
+            onNavigate={setActiveView}
+          />
+        ) : activeView === "fine_estimator" ? (
+          <FineEstimatorPanel
+            connected={connected}
+            incidentIds={incidents.map((i) => i.ticket.incident_id)}
+            ratIds={entries.map((e) => e.activity.id)}
+          />
+        ) : activeView === "crosswalk" ? (
+          <CrosswalkPanel
+            connected={connected}
+            onNavigate={setActiveView}
+            onCreateCapaFromCrosswalk={(prefill) => {
+              setEditingCapa(null);
+              setCapaPrefill(prefill);
+              setCapaModalOpen(true);
+            }}
           />
         ) : activeView === "rat" ? (
           <>

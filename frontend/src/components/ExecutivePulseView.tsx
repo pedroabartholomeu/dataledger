@@ -158,6 +158,62 @@ export function ExecutivePulseView({
         </div>
       </section>
 
+      <section className="rounded border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+          <div>
+            <h3 className="font-heading text-sm font-bold text-[var(--text-primary)]">
+              Cobertura Multinormativa (5 marcos)
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Madurez viva sobre RGPD, LOPDGDD, NIS2, ENS y EU AI Act · Privacy Gate:{" "}
+              <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+                {analytics?.privacy_gate_pending ?? 0}
+              </span>{" "}
+              pendientes de {analytics?.privacy_gate_total ?? 0}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate("privacy_gate")}
+              className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+            >
+              Privacy Gate
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("crosswalk")}
+              className="cursor-pointer rounded bg-[var(--text-primary)] px-2.5 py-1 text-xs font-medium text-[var(--surface)]"
+            >
+              Ver matriz
+            </button>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {(analytics?.framework_scores ?? []).map((fw) => (
+            <button
+              key={fw.framework}
+              type="button"
+              onClick={() => onNavigate("crosswalk")}
+              className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] p-2.5 text-left hover:border-[var(--text-primary)]/40"
+            >
+              <p className="truncate text-[10px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+                {fw.label}
+              </p>
+              <p className="mt-0.5 font-heading text-lg font-bold tabular-nums text-[var(--text-primary)]">
+                {fw.coverage_pct.toFixed(1)}%
+              </p>
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded bg-[var(--border)]">
+                <div
+                  className="h-full bg-[var(--text-primary)]"
+                  style={{ width: `${Math.min(100, fw.coverage_pct)}%` }}
+                />
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="rounded border border-[var(--border)] bg-[var(--surface)]">
         <div className="border-b border-[var(--border)] px-4 py-3">
           <h3 className="font-heading text-sm font-bold text-[var(--text-primary)]">

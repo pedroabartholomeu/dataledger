@@ -29,6 +29,8 @@ LedgerModule = Literal[
     "retention",
     "docgen",
     "training",
+    "privacy_gate",
+    "fine_estimator",
     "workspace",
     "dossier",
 ]
