@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFil
 from pydantic import BaseModel, Field
 
 from backend.core.logging_config import get_logger
+from backend.core.workspace_templates import WorkspaceTemplateId
 from backend.core.workspaces import (
     BackupValidationError,
     WorkspaceManager,
@@ -17,6 +18,7 @@ router = APIRouter(prefix="/api/v1/workspaces", tags=["Workspaces & Backups SQLi
 
 class CreateWorkspaceRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=40)
+    template: WorkspaceTemplateId = "empty"
 
 
 @router.get("")
@@ -35,12 +37,12 @@ def create_workspace(
     manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
 ):
     try:
-        created = manager.create_workspace(body.name)
+        created = manager.create_workspace(body.name, template=body.template)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except FileExistsError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    logger.info("workspace_created name=%s", created["name"])
+    logger.info("workspace_created name=%s template=%s", created["name"], body.template)
     return created
 
 
