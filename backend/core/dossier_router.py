@@ -8,6 +8,7 @@ from backend.core.audit_ledger import (
 )
 from backend.core.dossier_exporter import build_aepd_dossier_zip
 from backend.core.logging_config import get_logger
+from backend.core.pre_inspection import evaluate_pre_inspection
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.capa.repository import SQLiteCAPARepository
 from backend.modules.capa.router import get_capa_repository
@@ -32,6 +33,25 @@ from backend.modules.vendors.router import get_vendor_repository
 
 logger = get_logger(__name__)
 router = APIRouter(prefix="/api/v1/dossier", tags=["Dossier de Inspeccion AEPD"])
+
+
+@router.get("/pre-inspection")
+def get_pre_inspection_status(
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    inc_repo: Annotated[IncidentRepository, Depends(get_incident_repository)],
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    vendor_repo: Annotated[VendorRepository, Depends(get_vendor_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
+):
+    result = evaluate_pre_inspection(
+        ledger_verification=ledger_repo.verify_chain(),
+        dsar_requests=dsar_repo.list_all(),
+        rat_activities=rat_repo.list_all(),
+        incident_tickets=inc_repo.list_all(),
+        inc_repo=inc_repo,
+        vendors=vendor_repo.list_all(),
+    )
+    return {"data": result}
 
 
 @router.post("/export")

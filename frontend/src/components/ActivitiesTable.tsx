@@ -8,6 +8,7 @@ import {
   type ActivityFilters,
   type ComplianceFilter,
 } from "../utils/metrics";
+import { AlertGuidePopover } from "./AlertGuidePopover";
 import { LegalArticleTag } from "./LegalArticleTag";
 import { StatusBadge } from "./StatusBadge";
 import { Tooltip } from "./Tooltip";
@@ -23,6 +24,9 @@ interface ActivitiesTableProps {
   onEdit: (entry: EvaluatedActivity) => void;
   onDelete: (activityId: string) => Promise<void>;
   onCreateNew: () => void;
+  onOpenTemplates?: () => void;
+  onOpenCsvImport?: () => void;
+  onOpenStarterKit?: () => void;
 }
 
 const STATUS_TABS: { value: ComplianceFilter; label: string }[] = [
@@ -42,6 +46,9 @@ export function ActivitiesTable({
   onEdit,
   onDelete,
   onCreateNew,
+  onOpenTemplates,
+  onOpenCsvImport,
+  onOpenStarterKit,
 }: ActivitiesTableProps) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -141,14 +148,43 @@ export function ActivitiesTable({
             )}
           </p>
           {totalCount === 0 && (
-            <button
-              type="button"
-              onClick={onCreateNew}
-              className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-3 py-1.5 text-xs font-medium text-[var(--surface)] hover:opacity-90"
-            >
-              <Plus size={14} weight="bold" aria-hidden="true" />
-              Crear primer tratamiento
-            </button>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={onCreateNew}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-3 py-1.5 text-xs font-medium text-[var(--surface)] hover:opacity-90"
+              >
+                <Plus size={14} weight="bold" aria-hidden="true" />
+                Crear primer tratamiento
+              </button>
+              {onOpenStarterKit && (
+                <button
+                  type="button"
+                  onClick={onOpenStarterKit}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)]"
+                >
+                  Starter Kit (1 clic)
+                </button>
+              )}
+              {onOpenTemplates && (
+                <button
+                  type="button"
+                  onClick={onOpenTemplates}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)]"
+                >
+                  Desde plantilla
+                </button>
+              )}
+              {onOpenCsvImport && (
+                <button
+                  type="button"
+                  onClick={onOpenCsvImport}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)]"
+                >
+                  Importar CSV
+                </button>
+              )}
+            </div>
           )}
         </div>
       ) : (
@@ -234,17 +270,23 @@ export function ActivitiesTable({
                           ) : null;
                         })()}
                         {entry.latest_dpia_full?.prior_consultation_art36_required && (
-                          <LegalArticleTag
-                            framework="RGPD"
-                            reference="Art. 36"
-                            label="Art. 36"
-                            className="rounded border border-red-600/40 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:border-red-400/45 dark:text-red-300"
-                          />
+                          <span className="inline-flex items-center gap-1">
+                            <LegalArticleTag
+                              framework="RGPD"
+                              reference="Art. 36"
+                              label="Art. 36"
+                              className="rounded border border-red-600/40 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:border-red-400/45 dark:text-red-300"
+                            />
+                            <AlertGuidePopover guideId="art36" />
+                          </span>
                         )}
                         {entry.uses_legitimate_interest &&
                           (!entry.latest_lia ||
                             entry.latest_lia.outcome === "lia_failed_rely_on_other_basis") && (
-                            <StatusBadge tone="warning">LIA pend.</StatusBadge>
+                            <span className="inline-flex items-center gap-1">
+                              <StatusBadge tone="warning">LIA pend.</StatusBadge>
+                              <AlertGuidePopover guideId="lia_pending" />
+                            </span>
                           )}
                       </div>
                     </td>

@@ -1,25 +1,24 @@
 # PROJECT_STATUS.md — DataLedger
 
 ## Fase actual
-- **Estado:** **Release `v7.1.0` completada en `main`** (Fase 1: Pulido Visual, Micro-interacciones, Tooltips Legales, `Ctrl+K` y Bloqueo Local).
-- **Versión:** `7.1.0` (`pyproject.toml`, `backend/main.py`, `backend/core/dossier_exporter.py`, `frontend/package.json`).
+- **Estado:** **Release `v7.2.0` completada en `main`** (Fase 2: Productividad Operativa y Asistencia Determinista).
+- **Versión:** `7.2.0` (`pyproject.toml`, `backend/main.py`, `backend/core/dossier_exporter.py`, `frontend/package.json`).
 
 ## Último checkpoint válido
-- `2026-12-26` — Cierre Release `v7.1.0`:
-  - Iconos `.png` y `.ico` regenerados con fondo 100 % transparente (`alpha == 0`).
-  - Badge `Parcial` ámbar/amarillo en `CrosswalkPanel` y `Condicional` en `PrivacyGatePanel`.
-  - Borde concéntrico exacto (`rx=6`/`rx=5`) + hover suave en `DataLineageMap`.
-  - Bloqueo local `PBKDF2-HMAC-SHA256` (`local_auth.py`, `auth_router.py`, middleware en `main.py`, `AuthLockScreen.tsx`, `authClient.ts`).
-  - `Skeleton.tsx`, `AnimatedNumber.tsx`, `Tooltip.tsx`, `legalArticles.ts` + `LegalArticleTag.tsx`, `CommandPalette.tsx` (`Ctrl+K`), contadores en `SidebarNav.tsx`, `ToastContainer.tsx`, `EmptyState.tsx`, cabeceras `sticky` y pill `ENTORNO DEMO`.
+- `2026-12-26` — Cierre Release `v7.2.0`:
+  - `backend/modules/productivity/`: Starter Kits (4 perfiles + 6 preguntas), biblioteca 1 clic (5 RAT + 5 proveedores), Radar de Vencimientos 30 días + `.ics` RFC 5545 e importador CSV en lote.
+  - `backend/modules/dsar_ops/response_templates.py`: 4 plantillas jurídicas DSAR (`ack`, `grant`, `extension_2m`, `partial_denial_block_art32`) en JSON/MD/PDF.
+  - `backend/core/pre_inspection.py`: Semáforo Pre-Inspección (5 checks) situado encima de `Descargar Dossier AEPD (.zip)`.
+  - Frontend: `StarterKitModal`, `TemplateLibraryModal`, `DsarResponseModal`, `DeadlineRadarCard`, `CsvImportModal`, `alertGuides.ts` + `AlertGuidePopover.tsx` y `followupEmails.ts`.
 
-## Tests y resultados (`v7.1.0`)
-- Backend: `pytest` **149 passed, 1 warning** (incluye `tests/test_local_auth.py`); `ruff check .` **All checks passed!**.
-- Frontend: `vitest` **14 test files, 66 passed**; `typecheck` **0 errores**; `build` **OK** (`dist/assets/index-BuxyrFH_.js`); `npm audit` **0 vulnerabilities**.
-- Auditoría visual `1280×800` (`http://127.0.0.1:8001`): **10/10 PASS**, 0 errores de consola, `TopBar` `52px` sin overflow, flujo completo setup/lock/unlock, `Ctrl+K`, tooltips 1-palabra, tooltips legales, badge `Parcial` ámbar, borde concéntrico en Mapa de Flujos, `AnimatedNumber` y modo oscuro verificados.
+## Tests y resultados (`v7.2.0`)
+- Backend: `pytest` **152 passed**; `ruff check .` **All checks passed!**.
+- Frontend: `vitest` **15 test files, 69 passed**; `build` **OK**; `npm audit` **0 vulnerabilities**.
+- Auditoría visual `1280×800` (`http://127.0.0.1:8001`): 0 errores de consola, 0 HTTP 4xx/5xx (47 peticiones), Libro Mayor SHA-256 íntegro (`290 eventos`), modo claro y oscuro verificados; corregidos tras la auditoría el modal centrado/`Escape` de `AlertGuidePopover` y la posición superior + contraste oscuro de `Ir` en `Semáforo Pre-Inspección`.
 
 ## Tareas completadas
-- [x] **Fases 1–7 (`v1.0.0`–`v7.0.1`):** cerradas y etiquetadas en `main`.
-- [x] **Release `v7.1.0`:** Fase 1 de pulido visual, micro-interacciones, tooltips legales y bloqueo local.
+- [x] **Fases 1–7 (`v1.0.0`–`v7.1.0`):** cerradas y etiquetadas en `main`.
+- [x] **Release `v7.2.0`:** Productividad Operativa y Asistencia Determinista.
 
 ## Próxima acción exacta
-Reiniciar el servidor de **DataLedger** (si había una instancia antigua `v7.0.1` corriendo en el puerto `8000`) para cargar `v7.1.0` y configurar tu contraseña o llave maestra en el primer arranque.
+Reiniciar el servidor de **DataLedger** en el puerto `8000` para cargar `v7.2.0` (con pantalla limpia de configuración inicial de contraseña/llave maestra).

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   Buildings,
   DownloadSimple,
+  EnvelopeSimple,
   Eye,
   Globe,
   PencilSimple,
@@ -23,6 +24,8 @@ import {
   getTiaBadgeMeta,
   sortVendorsByRisk,
 } from "../utils/vendorMetrics";
+import { buildVendorDpaFollowupEmail } from "../utils/followupEmails";
+import { AlertGuidePopover } from "./AlertGuidePopover";
 import { EmptyState } from "./EmptyState";
 import { LegalArticleTag } from "./LegalArticleTag";
 import { StatusBadge } from "./StatusBadge";
@@ -34,6 +37,9 @@ interface VendorsPanelProps {
   onEdit: (item: EvaluatedVendor) => void;
   onDelete: (vendorId: string) => Promise<void>;
   onCreateNew: () => void;
+  onOpenTemplates?: () => void;
+  onOpenCsvImport?: () => void;
+  onNotify?: (message: string) => void;
 }
 
 const EXPORT_FORMATS: { format: ExportFormat; label: string }[] = [
@@ -50,6 +56,9 @@ export function VendorsPanel({
   onEdit,
   onDelete,
   onCreateNew,
+  onOpenTemplates,
+  onOpenCsvImport,
+  onNotify,
 }: VendorsPanelProps) {
   const [dpaFilter, setDpaFilter] = useState<DPAStatus | "ALL">("ALL");
   const [critFilter, setCritFilter] = useState<VendorCriticality | "ALL">("ALL");
@@ -198,6 +207,24 @@ export function VendorsPanel({
                 </button>
               ))}
             </div>
+            {onOpenTemplates && (
+              <button
+                type="button"
+                onClick={onOpenTemplates}
+                className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)]"
+              >
+                Desde plantilla
+              </button>
+            )}
+            {onOpenCsvImport && (
+              <button
+                type="button"
+                onClick={onOpenCsvImport}
+                className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)]"
+              >
+                Importar CSV
+              </button>
+            )}
             <button
               type="button"
               onClick={onCreateNew}
@@ -288,9 +315,33 @@ export function VendorsPanel({
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <StatusBadge tone={DPA_TONES[vendor.dpa_status]}>
-                          {DPA_LABELS[vendor.dpa_status]}
-                        </StatusBadge>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <StatusBadge tone={DPA_TONES[vendor.dpa_status]}>
+                            {DPA_LABELS[vendor.dpa_status]}
+                          </StatusBadge>
+                          {(vendor.dpa_status === "missing" || vendor.dpa_status === "expired") && (
+                            <>
+                              <AlertGuidePopover guideId="dpa_missing" />
+                              <button
+                                type="button"
+                                title="Copiar correo de seguimiento DPA"
+                                onClick={() => {
+                                  const mail = buildVendorDpaFollowupEmail({
+                                    vendorId: vendor.id,
+                                    vendorName: vendor.name,
+                                    dpaStatus: DPA_LABELS[vendor.dpa_status],
+                                  });
+                                  void navigator.clipboard?.writeText(mail);
+                                  onNotify?.(`Correo de seguimiento DPA copiado (${vendor.id}).`);
+                                }}
+                                className="inline-flex cursor-pointer items-center gap-0.5 rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface)]"
+                              >
+                                <EnvelopeSimple size={11} aria-hidden="true" />
+                                Copiar correo
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <StatusBadge tone={CRITICALITY_TONES[vendor.criticality]}>

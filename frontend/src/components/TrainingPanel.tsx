@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
-import { DownloadSimple } from "@phosphor-icons/react";
+import { DownloadSimple, EnvelopeSimple } from "@phosphor-icons/react";
 
 import { downloadTrainingExport } from "../api/trainingClient";
 import type { TrainingItem, TrainingScope, TrainingSessionRecord } from "../types/training";
+import { buildTrainingFollowupEmail } from "../utils/followupEmails";
+import { AlertGuidePopover } from "./AlertGuidePopover";
 import type { CapaFormPrefill } from "./CapaFormModal";
 import { StatusBadge } from "./StatusBadge";
 
@@ -11,6 +13,7 @@ interface TrainingPanelProps {
   loading: boolean;
   onEdit: (session: TrainingSessionRecord) => void;
   onCreateCapa?: (prefill: CapaFormPrefill) => void;
+  onNotify?: (message: string) => void;
 }
 
 const SCOPE_LABEL: Record<TrainingScope, string> = {
@@ -27,7 +30,7 @@ const STATUS_META = {
   expired: { label: "Caducada", tone: "critical" },
 } as const;
 
-export function TrainingPanel({ items, loading, onEdit, onCreateCapa }: TrainingPanelProps) {
+export function TrainingPanel({ items, loading, onEdit, onCreateCapa, onNotify }: TrainingPanelProps) {
   const [scopeFilter, setScopeFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
@@ -185,10 +188,34 @@ export function TrainingPanel({ items, loading, onEdit, onCreateCapa }: Training
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2">
-                        <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                        <div className="inline-flex items-center gap-1">
+                          <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                          {(evaluation.status === "expired" || evaluation.low_completion_warning) && (
+                            <AlertGuidePopover guideId="training_expired" />
+                          )}
+                        </div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-right">
                         <div className="inline-flex items-center gap-1">
+                          {evaluation.status !== "valid" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const mail = buildTrainingFollowupEmail({
+                                  sessionId: session.session_id,
+                                  title: session.title,
+                                  targetGroup: session.target_group,
+                                  nextRenewalUtc: session.next_renewal_utc ?? "pendiente",
+                                });
+                                void navigator.clipboard?.writeText(mail);
+                                onNotify?.(`Correo de seguimiento copiado (${session.session_id}).`);
+                              }}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[11px]"
+                            >
+                              <EnvelopeSimple size={11} aria-hidden="true" />
+                              Copiar correo
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => onEdit(session)}

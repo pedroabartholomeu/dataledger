@@ -1,17 +1,21 @@
 import { useState } from "react";
-import { DownloadSimple, Warning } from "@phosphor-icons/react";
+import { DownloadSimple, EnvelopeSimple, Warning } from "@phosphor-icons/react";
 
 import { downloadAnalyticsExport } from "../api/dsarClient";
 import type { PrivacyOpsExecutiveKPIs } from "../types/dsar";
 import type { ExportFormat } from "../types/rat";
+import { buildBottleneckFollowupEmail } from "../utils/followupEmails";
 import type { AppViewId } from "../utils/navigation";
+import { AlertGuidePopover } from "./AlertGuidePopover";
 import { AnimatedNumber } from "./AnimatedNumber";
+import { DeadlineRadarCard } from "./DeadlineRadarCard";
 import { StatusBadge } from "./StatusBadge";
 
 interface ExecutivePulseViewProps {
   analytics: PrivacyOpsExecutiveKPIs | null;
   loading: boolean;
   onNavigate: (view: AppViewId) => void;
+  onNotify?: (message: string) => void;
 }
 
 const EXPORT_FORMATS: { format: ExportFormat; label: string }[] = [
@@ -25,6 +29,7 @@ export function ExecutivePulseView({
   analytics,
   loading,
   onNavigate,
+  onNotify,
 }: ExecutivePulseViewProps) {
   const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -215,6 +220,8 @@ export function ExecutivePulseView({
         </div>
       </section>
 
+      <DeadlineRadarCard onNavigate={onNavigate} />
+
       <section className="rounded border border-[var(--border)] bg-[var(--surface)]">
         <div className="border-b border-[var(--border)] px-4 py-3">
           <h3 className="font-heading text-sm font-bold text-[var(--text-primary)]">
@@ -263,10 +270,29 @@ export function ExecutivePulseView({
                     </td>
                     <td className="px-4 py-2.5">
                       {row.is_bottleneck ? (
-                        <StatusBadge tone="critical">
-                          <Warning size={12} aria-hidden="true" />
-                          Cuello de botella
-                        </StatusBadge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge tone="critical">
+                            <Warning size={12} aria-hidden="true" />
+                            Cuello de botella
+                          </StatusBadge>
+                          <AlertGuidePopover guideId="bottleneck" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const mail = buildBottleneckFollowupEmail({
+                                department: row.department,
+                                overdueCount: row.overdue_count,
+                                openCount: row.open_requests,
+                              });
+                              void navigator.clipboard?.writeText(mail);
+                              onNotify?.(`Correo de seguimiento copiado (${row.department}).`);
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface)]"
+                          >
+                            <EnvelopeSimple size={11} aria-hidden="true" />
+                            Copiar correo
+                          </button>
+                        </div>
                       ) : (
                         <StatusBadge tone="ok">En rango</StatusBadge>
                       )}

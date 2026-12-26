@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Eye, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
+import { EnvelopeSimple, Eye, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
 
 import type {
   DSARRightType,
@@ -17,6 +17,7 @@ import {
   STATUS_LABELS,
   type DsarFilters,
 } from "../utils/dsarMetrics";
+import { DsarResponseModal } from "./DsarResponseModal";
 import { StatusBadge } from "./StatusBadge";
 
 interface DsarPanelProps {
@@ -27,6 +28,7 @@ interface DsarPanelProps {
   onEdit: (item: EvaluatedDSAR) => void;
   onDelete: (requestId: string) => Promise<void>;
   onCreateNew: () => void;
+  onNotify?: (message: string) => void;
 }
 
 export function DsarPanel({
@@ -37,10 +39,12 @@ export function DsarPanel({
   onEdit,
   onDelete,
   onCreateNew,
+  onNotify,
 }: DsarPanelProps) {
   const [filters, setFilters] = useState<DsarFilters>({ right: "ALL", sla: "ALL" });
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [responseRequestId, setResponseRequestId] = useState<string | null>(null);
 
   const visibleRequests = useMemo(() => {
     return sortDsarByUrgency(filterDsarRequests(requests, filters));
@@ -221,6 +225,15 @@ export function DsarPanel({
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
+                            onClick={() => setResponseRequestId(request.request_id)}
+                            title="Generar respuesta determinista"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--surface)]"
+                          >
+                            <EnvelopeSimple size={13} aria-hidden="true" />
+                            Generar respuesta
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => onInspect(request.request_id)}
                             title="Ver detalle y borrador"
                             className="inline-flex cursor-pointer items-center rounded border border-[var(--border)] p-1.5 text-[var(--text-primary)] hover:bg-[var(--bg)]"
@@ -264,6 +277,12 @@ export function DsarPanel({
           </table>
         </div>
       </section>
+
+      <DsarResponseModal
+        requestId={responseRequestId}
+        onClose={() => setResponseRequestId(null)}
+        onCopied={(msg) => onNotify?.(msg)}
+      />
     </div>
   );
 }

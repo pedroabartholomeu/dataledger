@@ -40,6 +40,7 @@ import {
   saveRetentionSchedule,
 } from "./api/retentionClient";
 import { listScans } from "./api/shadowClient";
+import { downloadRadarIcs } from "./api/productivityClient";
 import {
   createTrainingSession,
   listTrainingSessions,
@@ -73,6 +74,7 @@ import {
   type PaletteRecordItem,
 } from "./components/CommandPalette";
 import { CrosswalkPanel } from "./components/CrosswalkPanel";
+import { CsvImportModal } from "./components/CsvImportModal";
 import { DataLineageMap } from "./components/DataLineageMap";
 import { DsarDetailDrawer } from "./components/DsarDetailDrawer";
 import { DsarFormModal } from "./components/DsarFormModal";
@@ -89,6 +91,8 @@ import { ShadowDataPanel } from "./components/ShadowDataPanel";
 import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
 import { SidebarNav } from "./components/SidebarNav";
 import { ViewSkeleton } from "./components/Skeleton";
+import { StarterKitModal } from "./components/StarterKitModal";
+import { TemplateLibraryModal } from "./components/TemplateLibraryModal";
 import { ToastContainer, type ToastItem } from "./components/ToastContainer";
 import { TopBar } from "./components/TopBar";
 import { TrainingFormModal } from "./components/TrainingFormModal";
@@ -198,6 +202,9 @@ export default function App() {
   const [capaPrefill, setCapaPrefill] = useState<CapaFormPrefill | null>(null);
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [starterKitOpen, setStarterKitOpen] = useState(false);
+  const [templateMode, setTemplateMode] = useState<"rat" | "vendor" | null>(null);
+  const [csvImportMode, setCsvImportMode] = useState<"rat" | "vendor" | null>(null);
   const [viewSwitching, setViewSwitching] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -654,6 +661,19 @@ export default function App() {
         onRun: () => handleSelectView("privacy_gate"),
       },
       {
+        id: "open-starter-kit",
+        label: "Abrir asistente Starter Kit",
+        onRun: () => setStarterKitOpen(true),
+      },
+      {
+        id: "export-ics",
+        label: "Exportar calendario de vencimientos (.ics)",
+        onRun: () => {
+          void downloadRadarIcs(30);
+          showNotice("Calendario .ics de vencimientos descargado.");
+        },
+      },
+      {
         id: "download-dossier",
         label: "Descargar Dossier AEPD (.zip)",
         onRun: () => void handleDownloadDossier(),
@@ -798,6 +818,7 @@ export default function App() {
             analytics={analytics}
             loading={loading}
             onNavigate={handleSelectView}
+            onNotify={showNotice}
           />
         ) : activeView === "privacy_gate" ? (
           <PrivacyGatePanel
@@ -843,6 +864,9 @@ export default function App() {
                 setDraftActivity(null);
                 setFormOpen(true);
               }}
+              onOpenTemplates={() => setTemplateMode("rat")}
+              onOpenCsvImport={() => setCsvImportMode("rat")}
+              onOpenStarterKit={() => setStarterKitOpen(true)}
             />
           </>
         ) : activeView === "lineage" ? (
@@ -904,6 +928,7 @@ export default function App() {
               setEditingDsar(null);
               setDsarModalOpen(true);
             }}
+            onNotify={showNotice}
           />
         ) : activeView === "capa" ? (
           <CapaPanel
@@ -940,6 +965,7 @@ export default function App() {
               setTrainingModalOpen(true);
             }}
             onCreateCapa={handleOpenCapaPrefill}
+            onNotify={showNotice}
           />
         ) : activeView === "audit" ? (
           <AuditEvidencesView
@@ -947,6 +973,7 @@ export default function App() {
             workspaceInfo={activeWorkspaceInfo}
             onDownloadBackup={handleDownloadWorkspaceBackup}
             onRestoreBackup={handleRestoreWorkspaceBackup}
+            onNavigate={handleSelectView}
           />
         ) : (
           <VendorsPanel
@@ -962,6 +989,9 @@ export default function App() {
               setEditingVendor(null);
               setVendorModalOpen(true);
             }}
+            onOpenTemplates={() => setTemplateMode("vendor")}
+            onOpenCsvImport={() => setCsvImportMode("vendor")}
+            onNotify={showNotice}
           />
         )}
 
@@ -1099,6 +1129,35 @@ export default function App() {
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
+      <StarterKitModal
+        open={starterKitOpen}
+        onClose={() => setStarterKitOpen(false)}
+        onApplied={(msg) => {
+          showNotice(msg);
+          void loadWorkspace();
+        }}
+      />
+
+      <TemplateLibraryModal
+        open={templateMode !== null}
+        mode={templateMode ?? "rat"}
+        onClose={() => setTemplateMode(null)}
+        onCloned={(msg) => {
+          showNotice(msg);
+          void loadWorkspace();
+        }}
+      />
+
+      <CsvImportModal
+        open={csvImportMode !== null}
+        mode={csvImportMode ?? "rat"}
+        onClose={() => setCsvImportMode(null)}
+        onImported={(msg) => {
+          showNotice(msg);
+          void loadWorkspace();
+        }}
+      />
     </AppShell>
   );
 }
