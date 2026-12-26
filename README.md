@@ -14,7 +14,8 @@ Plataforma modular *local-first* que une la operativa diaria de una Oficina de P
 - [x] **Fase 4 (`v4.0`):** Gestor DSAR (ARSOPOL) + Analítica de cuellos de botella y KPIs *(Completada)*
 - [x] **Fase 5 (`v5.0`–`v5.4`):** Encargados Art. 28, Cribado EIPD (Art. 35), Exportación Ejecutiva PDF, Evaluador TIA (*Schrems II*) y Clasificación EU AI Act + FRIA (Art. 27) *(Completada)*
 - [x] **Fase 6 (`v6.0`–`v6.5`):** Mapa Visual de Flujo de Datos (*Data Lineage*), rebranding **DataLedger**, Sidebar colapsable (5 secciones), Libro Mayor SHA-256, CAPA, Dossier AEPD `.zip`, EIPD completa, LIA, TOMs, NIS2, Retención Art. 32 LOPDGDD, DocGen determinista, Formación Art. 39.1.b, Exención Art. 34.3.a y Mapeo AEPD/INCIBE *(Completada)*
-- [x] **Fase 7 (`v7.0`):** Capa Estratégica de Dirección — Privacy Gate (Art. 25 RGPD), Estimador Determinista de Exposición Sancionadora (CEPD 04/2022) y Matriz de Cobertura Multinormativa (RGPD, LOPDGDD, NIS2, ENS y EU AI Act) *(Completada)*
+- [x] **Fase 7 (`v7.0`–`v7.2`):** Capa Estratégica de Dirección (Privacy Gate Art. 25, Simulador CEPD 04/2022, Matriz Multinormativa), bloqueo local PBKDF2, `Ctrl + K`, tooltips legales y Productividad Operativa (Starter Kits, plantillas, respuestas DSAR, Radar `.ics`, Semáforo Pre-Inspección) *(Completada)*
+- [x] **Fase 8 (`v8.0`):** Gobernanza Senior, Bóveda de Evidencias SHA-256 y Modo Consultoría — Dictámenes DPO (Art. 39.1.a), Bóveda local verificable en disco (`09_Boveda_Evidencias/`), Memoria Anual del DPO (Art. 38.3) + Comparador *Diff* de snapshots y Panel Multi-Workspace para DPO externo *(Completada)*
 
 ## Inicio rápido en local
 

@@ -10,6 +10,7 @@ import type { LedgerVerificationResult } from "../types/ledger";
 import type { PreInspectionStatus } from "../types/productivity";
 import type { WorkspaceInfo } from "../types/workspaces";
 import type { AppViewId } from "../utils/navigation";
+import { AnnualReportAndDiffSection } from "./AnnualReportAndDiffSection";
 import { StatusBadge } from "./StatusBadge";
 
 const DOSSIER_CHECKLIST = [
@@ -22,6 +23,8 @@ const DOSSIER_CHECKLIST = [
   "06_Retencion_y_Bloqueo/calendario_retencion.pdf + retencion.csv",
   "07_Formacion_Art39/formacion_concienciacion.pdf + formacion.csv",
   "08_Matriz_Multinormativa/crosswalk_multinormativo.pdf + crosswalk.csv",
+  "08_Dictamenes_DPO/dictamenes_dpo.pdf + dictamenes_dpo.csv + DIC-*.pdf",
+  "09_Boveda_Evidencias/inventario_evidencias.json + adjuntos SHA-256",
   "manifest.json (SHA-256 individual por archivo)",
 ];
 
@@ -31,6 +34,7 @@ interface AuditEvidencesViewProps {
   onDownloadBackup: (name: string) => Promise<void>;
   onRestoreBackup: (name: string, file: File) => Promise<void>;
   onNavigate?: (view: AppViewId) => void;
+  onNotify?: (message: string) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -49,6 +53,7 @@ export function AuditEvidencesView({
   onDownloadBackup,
   onRestoreBackup,
   onNavigate,
+  onNotify,
 }: AuditEvidencesViewProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -140,6 +145,10 @@ export function AuditEvidencesView({
               onChange={(e) => void handleRestore(e)}
             />
           </div>
+          <p className="mt-3 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-[11px] text-[var(--text-secondary)]">
+            El backup <span className="font-mono">.db</span> incluye todos los registros y huellas SHA-256. Los archivos adjuntos de la <strong>Bóveda de Evidencias</strong> residen en{" "}
+            <span className="font-mono">data/workspaces/{activeWorkspace}/evidences/</span> y se empaquetan íntegros al exportar el <strong>Dossier AEPD (.zip)</strong>.
+          </p>
           {error && <p className="mt-2 text-xs text-[var(--critical)]">{error}</p>}
         </div>
 
@@ -274,6 +283,11 @@ export function AuditEvidencesView({
           </div>
         )}
       </section>
+
+      <AnnualReportAndDiffSection
+        activeWorkspace={activeWorkspace}
+        onNotify={onNotify}
+      />
     </div>
   );
 }

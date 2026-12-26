@@ -46,6 +46,9 @@ EXPECTED_SCHEMA_TABLES = {
     "incident_art34_exemptions",
     "privacy_gate_assessments",
     "fine_estimations",
+    "dpo_opinions",
+    "evidence_vault_items",
+    "audit_snapshots",
 }
 ACTIVE_MARKER_FILE = ".active_workspace"
 DEFAULT_WORKSPACE = "demo"
@@ -72,8 +75,11 @@ def validate_workspace_name(name: str) -> str:
 def init_all_module_schemas(database_url: str) -> None:
     """Inicializa los esquemas de los 4 módulos sobre la BD SQLite indicada."""
     from backend.core.audit_ledger import SQLiteAuditLedgerRepository
+    from backend.modules.annual_report.snapshots import SQLiteAuditSnapshotRepository
     from backend.modules.capa.repository import SQLiteCAPARepository
+    from backend.modules.dpo_opinions.repository import SQLiteDPOOpinionRepository
     from backend.modules.dsar_ops.repository import SQLiteDSARRepository
+    from backend.modules.evidence_vault.repository import SQLiteEvidenceVaultRepository
     from backend.modules.fine_estimator.repository import SQLiteFineEstimatorRepository
     from backend.modules.incidents.repository import SQLiteIncidentRepository
     from backend.modules.privacy_gate.repository import SQLitePrivacyGateRepository
@@ -96,6 +102,9 @@ def init_all_module_schemas(database_url: str) -> None:
     SQLiteTrainingRepository(database_url=database_url).init_schema()
     SQLitePrivacyGateRepository(database_url=database_url).init_schema()
     SQLiteFineEstimatorRepository(database_url=database_url).init_schema()
+    SQLiteDPOOpinionRepository(database_url=database_url).init_schema()
+    SQLiteEvidenceVaultRepository(database_url=database_url).init_schema()
+    SQLiteAuditSnapshotRepository(database_url=database_url).init_schema()
 
 
 class WorkspaceManager:
@@ -131,6 +140,14 @@ class WorkspaceManager:
     def get_workspace_database_url(self, name: str) -> str:
         path = self._resolve_workspace_path(name)
         return f"sqlite:///{path.as_posix()}"
+
+    def get_workspace_evidences_dir(self, name: str) -> Path:
+        valid = validate_workspace_name(name)
+        candidate = (self.base_dir / valid / "evidences").resolve()
+        if not candidate.is_relative_to(self.base_dir):
+            raise ValueError("Ruta de evidencias no permitida.")
+        candidate.mkdir(parents=True, exist_ok=True)
+        return candidate
 
     def _ensure_demo_workspace(self) -> None:
         demo_path = self._resolve_workspace_path(DEFAULT_WORKSPACE)

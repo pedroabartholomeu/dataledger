@@ -21,6 +21,7 @@ describe("Strategic Governance v7.0 navigation, API clients & SSR views", () => 
     expect(gov).toBeDefined();
     expect(gov?.items.map((i) => i.id)).toEqual([
       "pulse",
+      "opinions",
       "privacy_gate",
       "fine_estimator",
       "crosswalk",

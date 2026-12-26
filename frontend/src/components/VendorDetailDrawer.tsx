@@ -11,6 +11,7 @@ import {
   DPA_TONES,
 } from "../utils/vendorMetrics";
 import type { CapaFormPrefill } from "./CapaFormModal";
+import { EvidenceVaultSection } from "./EvidenceVaultSection";
 import { StatusBadge } from "./StatusBadge";
 import { VendorDpaDraftSection } from "./VendorDpaDraftSection";
 import { VendorSecuritySection } from "./VendorSecuritySection";
@@ -434,6 +435,8 @@ export function VendorDetailDrawer({
                   </button>
                 </form>
               </section>
+
+              <EvidenceVaultSection entityType="vendors" entityId={detail.vendor.id} />
             </>
           )}
         </div>

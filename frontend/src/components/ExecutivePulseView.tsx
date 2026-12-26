@@ -121,24 +121,49 @@ export function ExecutivePulseView({
               Resumen determinista transversal · RAT Vivo, Shadow Data, SOC ↔ DPO, DSAR y Proveedores Art. 28
             </p>
           </div>
-          <div className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5">
-            <span className="inline-flex items-center gap-1 px-2 text-xs text-[var(--text-secondary)]">
-              <DownloadSimple size={14} aria-hidden="true" />
-              Exportar KPIs
-            </span>
-            {EXPORT_FORMATS.map(({ format, label }) => (
-              <button
-                key={format}
-                type="button"
-                disabled={exportingFormat !== null}
-                onClick={() => void handleExportAnalytics(format)}
-                className="cursor-pointer rounded px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)] disabled:opacity-50"
-              >
-                {exportingFormat === format ? "..." : label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate("audit")}
+              className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)]"
+            >
+              Memoria Anual
+            </button>
+            <div className="inline-flex items-center rounded border border-[var(--border)] bg-[var(--bg)] p-0.5">
+              <span className="inline-flex items-center gap-1 px-2 text-xs text-[var(--text-secondary)]">
+                <DownloadSimple size={14} aria-hidden="true" />
+                Exportar KPIs
+              </span>
+              {EXPORT_FORMATS.map(({ format, label }) => (
+                <button
+                  key={format}
+                  type="button"
+                  disabled={exportingFormat !== null}
+                  onClick={() => void handleExportAnalytics(format)}
+                  className="cursor-pointer rounded px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)] disabled:opacity-50"
+                >
+                  {exportingFormat === format ? "..." : label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
+
+        {(analytics?.opinions_risk_assumed_count ?? 0) > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-500/45 bg-amber-500/12 px-3 py-2 text-xs text-amber-900 dark:border-amber-400/45 dark:text-amber-200">
+            <span className="flex items-center gap-1.5">
+              <Warning size={15} className="shrink-0" aria-hidden="true" />
+              <strong>{analytics?.opinions_risk_assumed_count}</strong> dictamen(es) DPO de riesgo Alto/Crítico han sido rechazados (riesgo asumido por Dirección).
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate("opinions")}
+              className="cursor-pointer rounded border border-amber-600/40 px-2 py-0.5 text-[11px] font-semibold hover:bg-amber-500/20"
+            >
+              Revisar dictámenes
+            </button>
+          </div>
+        )}
 
         {exportError && <p className="mt-2 text-xs text-[var(--critical)]">{exportError}</p>}
 

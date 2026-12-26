@@ -17,6 +17,8 @@ from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.modules.capa.repository import SQLiteCAPARepository
 from backend.modules.capa.router import get_capa_repository
 from backend.modules.crosswalk.rules import evaluate_compliance_crosswalk
+from backend.modules.dpo_opinions.repository import SQLiteDPOOpinionRepository
+from backend.modules.dpo_opinions.router import get_dpo_opinion_repository
 from backend.modules.dsar_ops.analytics import compute_privacy_ops_kpis
 from backend.modules.dsar_ops.exporters import (
     export_analytics_to_csv,
@@ -95,6 +97,7 @@ def get_privacy_ops_analytics(
     ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
     trn_repo: Annotated[SQLiteTrainingRepository, Depends(get_training_repository)],
     pg_repo: Annotated[SQLitePrivacyGateRepository, Depends(get_privacy_gate_repository)],
+    opinion_repo: Annotated[SQLiteDPOOpinionRepository, Depends(get_dpo_opinion_repository)],
     ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
 ):
     rat_list = rat_repo.list_all()
@@ -149,6 +152,7 @@ def get_privacy_ops_analytics(
         retention_by_activity=ret_map,
         training_sessions=trn_list,
         privacy_gate_assessments=pg_list,
+        dpo_opinions=opinion_repo.list_all(),
         framework_scores=[s.model_dump(mode="json") for s in crosswalk.framework_scores],
     )
     return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, kpis.model_dump(mode="json"))
@@ -166,6 +170,7 @@ def export_privacy_ops_analytics(
     ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
     trn_repo: Annotated[SQLiteTrainingRepository, Depends(get_training_repository)],
     pg_repo: Annotated[SQLitePrivacyGateRepository, Depends(get_privacy_gate_repository)],
+    opinion_repo: Annotated[SQLiteDPOOpinionRepository, Depends(get_dpo_opinion_repository)],
     ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
     manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
     export_format: Annotated[Literal["csv", "markdown", "json", "pdf"], Query(alias="format")] = "markdown",
@@ -222,6 +227,7 @@ def export_privacy_ops_analytics(
         retention_by_activity=ret_map,
         training_sessions=trn_list,
         privacy_gate_assessments=pg_list,
+        dpo_opinions=opinion_repo.list_all(),
         framework_scores=[s.model_dump(mode="json") for s in crosswalk.framework_scores],
     ).model_dump(mode="json")
 

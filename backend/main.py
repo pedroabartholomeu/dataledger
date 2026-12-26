@@ -16,10 +16,13 @@ from backend.core.ledger_router import router as ledger_router
 from backend.core.local_auth import extract_session_token, get_local_auth_manager
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.core.workspaces_router import router as workspaces_router
+from backend.modules.annual_report.router import router as annual_report_router
 from backend.modules.capa.router import router as capa_router
 from backend.modules.crosswalk.router import router as crosswalk_router
 from backend.modules.docgen.router import router as docgen_router
+from backend.modules.dpo_opinions.router import router as dpo_opinions_router
 from backend.modules.dsar_ops.router import router as dsar_router
+from backend.modules.evidence_vault.router import router as evidence_vault_router
 from backend.modules.fine_estimator.router import router as fine_estimator_router
 from backend.modules.incidents.response_router import router as incidents_response_router
 from backend.modules.incidents.router import router as incidents_router
@@ -42,7 +45,7 @@ is_production = settings.app_env.lower() == "production"
 
 app = FastAPI(
     title=settings.app_name,
-    version="7.2.0",
+    version="8.0.0",
     description="DataLedger — Local-First Privacy & GRC Suite",
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",
@@ -82,6 +85,9 @@ app.include_router(privacy_gate_router)
 app.include_router(fine_estimator_router)
 app.include_router(crosswalk_router)
 app.include_router(productivity_router)
+app.include_router(dpo_opinions_router)
+app.include_router(evidence_vault_router)
+app.include_router(annual_report_router)
 
 
 def trigger_process_shutdown() -> None:

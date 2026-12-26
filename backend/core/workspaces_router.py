@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFil
 from pydantic import BaseModel, Field
 
 from backend.core.audit_ledger import SQLiteAuditLedgerRepository, record_ledger_event
+from backend.core.consultancy import build_multi_workspace_overview
 from backend.core.logging_config import get_logger
 from backend.core.workspace_templates import WorkspaceTemplateId
 from backend.core.workspaces import (
@@ -30,6 +31,13 @@ def list_workspaces(
         "active_workspace": manager.get_active_workspace(),
         "workspaces": manager.list_workspaces(),
     }
+
+
+@router.get("/overview")
+def get_workspaces_overview(
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+):
+    return build_multi_workspace_overview(manager)
 
 
 @router.post("", status_code=201)
