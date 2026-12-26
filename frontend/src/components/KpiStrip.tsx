@@ -1,6 +1,7 @@
 import { CheckCircle, ClipboardText, ShieldWarning, UserCheck } from "@phosphor-icons/react";
 
 import type { RatKpis } from "../utils/metrics";
+import { AnimatedNumber } from "./AnimatedNumber";
 
 interface KpiStripProps {
   kpis: RatKpis;
@@ -46,7 +47,7 @@ export function KpiStrip({ kpis, loading }: KpiStripProps) {
         return (
           <div
             key={card.label}
-            className="rounded border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5"
+            className="card-interactive rounded border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[var(--text-secondary)]">{card.label}</span>
@@ -60,7 +61,11 @@ export function KpiStrip({ kpis, loading }: KpiStripProps) {
             ) : (
               <>
                 <p className={`mt-1.5 font-heading text-2xl font-bold tracking-tight tabular-nums ${card.toneClass}`}>
-                  {card.value}
+                  {/^\d+$/.test(card.value) ? (
+                    <AnimatedNumber value={Number(card.value)} />
+                  ) : (
+                    card.value
+                  )}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--text-secondary)] tabular-nums">{card.detail}</p>
               </>

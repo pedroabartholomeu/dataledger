@@ -170,9 +170,9 @@ export function AuditLedgerPanel({
           </select>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="max-h-[65vh] overflow-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[var(--border)] bg-[var(--bg)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+            <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
               <tr>
                 <th className="px-3 py-2 font-semibold">Seq</th>
                 <th className="px-3 py-2 font-semibold">Fecha UTC</th>

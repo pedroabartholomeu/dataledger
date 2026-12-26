@@ -21,6 +21,9 @@ import type {
   PrivacyGateInput,
 } from "../types/privacyGate";
 import type { AppViewId } from "../utils/navigation";
+import { AnimatedNumber } from "./AnimatedNumber";
+import { EmptyState } from "./EmptyState";
+import { LegalArticleTag } from "./LegalArticleTag";
 import { PrivacyGateCreateModal, PrivacyGateDecisionModal } from "./PrivacyGateModals";
 
 interface PrivacyGatePanelProps {
@@ -54,7 +57,7 @@ const VERDICT_META: Record<GateVerdict, { label: string; cls: string }> = {
   },
   conditional_approval_controls_required: {
     label: "Condicional",
-    cls: "border-[var(--warn)] text-[var(--warn)]",
+    cls: "border-amber-500/50 bg-amber-500/15 text-amber-800 dark:border-amber-400/50 dark:bg-amber-400/15 dark:text-amber-300",
   },
   hold_mandatory_assessments_before_launch: {
     label: "Hold Art. 25",
@@ -211,10 +214,10 @@ export function PrivacyGatePanel({
           { label: "En espera (Hold)", value: holdCount },
           { label: "Provisionadas", value: provisionedCount },
         ].map((kpi) => (
-          <div key={kpi.label} className="rounded border border-[var(--border)] bg-[var(--surface)] p-3">
+          <div key={kpi.label} className="card-interactive rounded border border-[var(--border)] bg-[var(--surface)] p-3">
             <p className="text-[11px] text-[var(--text-secondary)]">{kpi.label}</p>
             <p className="mt-1 font-heading text-xl font-bold tabular-nums text-[var(--text-primary)]">
-              {kpi.value}
+              <AnimatedNumber value={kpi.value} />
             </p>
           </div>
         ))}
@@ -239,9 +242,15 @@ export function PrivacyGatePanel({
           Cargando evaluaciones Privacy Gate...
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--text-secondary)]">
-          No hay evaluaciones registradas en este workspace. Crea la primera para evaluar un nuevo proyecto.
-        </div>
+        <EmptyState
+          title="Sin evaluaciones Privacy Gate"
+          description="Evalúa nuevas iniciativas o proveedores antes del lanzamiento para detectar obligaciones Art. 25 RGPD de forma determinista."
+          actionLabel="Nueva evaluación"
+          onAction={() => {
+            setForm(DEFAULT_FORM);
+            setModalOpen(true);
+          }}
+        />
       ) : (
         <div className="space-y-3">
           {items.map((item) => {
@@ -373,7 +382,13 @@ export function PrivacyGatePanel({
                               {ob.title}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{ob.legal_ref}</p>
+                          <div className="mt-0.5">
+                            <LegalArticleTag
+                              label={ob.legal_ref}
+                              reference={ob.legal_ref}
+                              className="text-[11px] text-[var(--text-secondary)]"
+                            />
+                          </div>
                         </div>
                       </div>
                     ))}

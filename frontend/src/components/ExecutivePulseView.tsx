@@ -5,6 +5,7 @@ import { downloadAnalyticsExport } from "../api/dsarClient";
 import type { PrivacyOpsExecutiveKPIs } from "../types/dsar";
 import type { ExportFormat } from "../types/rat";
 import type { AppViewId } from "../utils/navigation";
+import { AnimatedNumber } from "./AnimatedNumber";
 import { StatusBadge } from "./StatusBadge";
 
 interface ExecutivePulseViewProps {
@@ -142,7 +143,7 @@ export function ExecutivePulseView({
               key={pillar.key}
               type="button"
               onClick={() => onNavigate(pillar.target)}
-              className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] p-3 text-left transition-colors hover:border-[var(--text-primary)]/40"
+              className="card-interactive cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] p-3 text-left hover:border-[var(--text-primary)]/40"
             >
               <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
                 {pillar.label}
@@ -195,13 +196,13 @@ export function ExecutivePulseView({
               key={fw.framework}
               type="button"
               onClick={() => onNavigate("crosswalk")}
-              className="cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] p-2.5 text-left hover:border-[var(--text-primary)]/40"
+              className="card-interactive cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] p-2.5 text-left hover:border-[var(--text-primary)]/40"
             >
               <p className="truncate text-[10px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
                 {fw.label}
               </p>
               <p className="mt-0.5 font-heading text-lg font-bold tabular-nums text-[var(--text-primary)]">
-                {fw.coverage_pct.toFixed(1)}%
+                <AnimatedNumber value={fw.coverage_pct} format={(v) => `${v.toFixed(1)}%`} />
               </p>
               <div className="mt-1 h-1.5 w-full overflow-hidden rounded bg-[var(--border)]">
                 <div

@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     telemetry_enabled: bool = False
     log_level: str = "INFO"
 
+    auth_enabled: bool = True
+    auth_session_timeout_minutes: int = 30
+
     ollama_enabled: bool = False
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3.5:4b"

@@ -23,6 +23,8 @@ import {
   getTiaBadgeMeta,
   sortVendorsByRisk,
 } from "../utils/vendorMetrics";
+import { EmptyState } from "./EmptyState";
+import { LegalArticleTag } from "./LegalArticleTag";
 import { StatusBadge } from "./StatusBadge";
 
 interface VendorsPanelProps {
@@ -209,14 +211,28 @@ export function VendorsPanel({
 
         {exportError && <p className="px-4 pt-2 text-xs text-[var(--critical)]">{exportError}</p>}
 
-        <div className="overflow-x-auto">
+        <div className="max-h-[65vh] overflow-auto">
           <table className="w-full min-w-[820px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--bg)] text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+              <tr className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg)] text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
                 <th className="px-4 py-2.5">ID</th>
                 <th className="px-4 py-2.5">Proveedor / Servicio</th>
-                <th className="px-4 py-2.5">País / Transf.</th>
-                <th className="px-4 py-2.5">DPA</th>
+                <th className="px-4 py-2.5">
+                  <LegalArticleTag
+                    framework="RGPD"
+                    reference="Arts. 44-49"
+                    label="País / Transf."
+                    className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]"
+                  />
+                </th>
+                <th className="px-4 py-2.5">
+                  <LegalArticleTag
+                    framework="RGPD"
+                    reference="Art. 28"
+                    label="DPA"
+                    className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]"
+                  />
+                </th>
                 <th className="px-4 py-2.5">Criticidad</th>
                 <th className="px-4 py-2.5">RAT vinculados</th>
                 <th className="px-4 py-2.5 text-right">Señales</th>
@@ -226,8 +242,13 @@ export function VendorsPanel({
             <tbody className="divide-y divide-[var(--border)]">
               {visible.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-[var(--text-secondary)]">
-                    No hay encargados que coincidan con los filtros actuales.
+                  <td colSpan={8} className="p-4">
+                    <EmptyState
+                      title="Sin encargados del tratamiento"
+                      description="Registra tus proveedores Art. 28 RGPD para controlar el estado de sus contratos DPA, transferencias TIA y seguridad NIS2."
+                      actionLabel="Nuevo tercero"
+                      onAction={onCreateNew}
+                    />
                   </td>
                 </tr>
               ) : (

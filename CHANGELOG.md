@@ -2,6 +2,27 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [7.1.0] - 2026-12-26
+
+### Added
+- **Acceso protegido local (`backend/core/local_auth.py`, `backend/core/auth_router.py`, `AuthLockScreen.tsx`, `authClient.ts`):**
+  - Configuración inicial de **contraseña maestra** o **llave local generada (`DL-XXXX-XXXX-XXXX-XXXX`)** almacenando únicamente hash `PBKDF2-HMAC-SHA256` (`310.000` iteraciones + sal aleatoria de 16 bytes en `.local_auth.db`).
+  - Sesiones locales en memoria con expiración deslizante por inactividad (30 min por defecto), cookie `HttpOnly` + `Authorization: Bearer`, middleware global sobre `/api/v1/*` y bloqueo manual desde el `TopBar` y `Ctrl + K`.
+- **Micro-interacciones y componentes reutilizables:**
+  - `Skeleton.tsx` (`KpiSkeletonGrid`, `TableSkeleton`, `ViewSkeleton`) con transición suave `160 ms` al cambiar de módulo.
+  - `AnimatedNumber.tsx` (`ease-out`, respetando `prefers-reduced-motion`) aplicado a `FineEstimatorPanel`, `ExecutivePulseView`, `KpiStrip` y `CrosswalkPanel`.
+  - `Tooltip.tsx` personalizado (tooltips 1 palabra `Ver` / `Editar` / `Eliminar` en `RAT Vivo`).
+  - Diccionario legal local `frontend/src/data/legalArticles.ts` y `<LegalArticleTag />` (RGPD, LOPDGDD, NIS2, ENS y EU AI Act) en Matriz Multinormativa, Privacy Gate, RAT Vivo y Proveedores.
+- **UX adicional:**
+  - Paleta de comandos rápida `CommandPalette.tsx` (`Ctrl + K` / `Cmd + K`) con navegación, búsqueda viva de registros (`RAT-*`, `VND-*`, `INC-*`, `DSAR-*`, `CAPA-*`) y acciones rápidas.
+  - Contadores discretos en `SidebarNav.tsx` para alertas urgentes (`privacy_gate`, `dsar`, `incidents`, `capa`, `retention`).
+  - Notificaciones `ToastContainer.tsx` abajo a la derecha, cabeceras fijas (`sticky top-0`) en tablas largas, estados vacíos guiados `EmptyState.tsx` y pill `ENTORNO DEMO` en `TopBar.tsx`.
+
+### Fixed & Changed
+- **Iconos `.png` y `.ico` transparentes:** eliminado el fondo sólido blanco/negro y borde exterior en `assets/dataledger-icon-{light,dark}.png`, `frontend/public/dataledger-icon-{light,dark}.png`, `assets/dataledger.ico` y `frontend/public/favicon.ico` (`alpha == 0` en esquinas y fondo).
+- **Badge `Parcial` amarillo/ámbar** (corregida variable CSS `--warn` inexistente) en `CrosswalkPanel.tsx` y `Condicional` en `PrivacyGatePanel.tsx`, con alto contraste en claro y oscuro.
+- **Borde de selección exacto en Mapa de Flujos (`DataLineageMap.tsx`):** anillo concéntrico `rx=6`/`rx=5` sin outline nativo ni recortes, más hover suave `.lineage-node`.
+
 ## [7.0.1] - 2026-12-25
 
 ### Changed

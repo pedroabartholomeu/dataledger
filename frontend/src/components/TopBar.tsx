@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { CaretDown, DownloadSimple, Moon, Plus, Power, ShieldPlus, Sun } from "@phosphor-icons/react";
+import {
+  CaretDown,
+  DownloadSimple,
+  LockSimple,
+  MagnifyingGlass,
+  Moon,
+  Plus,
+  Power,
+  ShieldPlus,
+  Sun,
+} from "@phosphor-icons/react";
 
 import type { ThemeMode } from "../hooks/useTheme";
 import type { ExportFormat, HealthResponse } from "../types/rat";
 import type { WorkspaceInfo, WorkspaceTemplateId } from "../types/workspaces";
 import { getViewMeta, type AppViewId } from "../utils/navigation";
+import { Tooltip } from "./Tooltip";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 interface TopBarProps {
@@ -28,6 +39,8 @@ interface TopBarProps {
   onCreateCapa: () => void;
   onCreateTraining: () => void;
   onOpenPrivacyGate: () => void;
+  onOpenCommandPalette?: () => void;
+  onLockSession?: () => void;
   onDownloadDossier: () => void;
   downloadingDossier: boolean;
   onExport: (format: ExportFormat) => void;
@@ -61,6 +74,8 @@ export function TopBar({
   onCreateCapa,
   onCreateTraining,
   onOpenPrivacyGate,
+  onOpenCommandPalette,
+  onLockSession,
   onDownloadDossier,
   downloadingDossier,
   onExport,
@@ -102,9 +117,27 @@ export function TopBar({
         <h1 className="truncate font-heading text-sm font-bold whitespace-nowrap text-[var(--text-primary)]">
           {meta.label}
         </h1>
+        {activeWorkspace === "demo" && (
+          <span className="hidden rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap text-amber-800 md:inline-flex dark:border-amber-400/45 dark:text-amber-300">
+            ENTORNO DEMO
+          </span>
+        )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5">
+        {onOpenCommandPalette && (
+          <Tooltip label="Buscar (Ctrl+K)">
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              aria-label="Abrir paleta de comandos"
+              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 text-[11px] font-medium whitespace-nowrap text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"
+            >
+              <MagnifyingGlass size={13} aria-hidden="true" />
+              <span className="hidden font-mono text-[10px] xl:inline">Ctrl+K</span>
+            </button>
+          </Tooltip>
+        )}
         {activeView === "rat" && (
           <div className="relative" ref={exportRef}>
             <button
@@ -244,6 +277,19 @@ export function TopBar({
           onRestoreBackup={onRestoreWorkspaceBackup}
           onShutdown={onShutdownServer}
         />
+
+        {onLockSession && (
+          <Tooltip label="Bloquear sesión">
+            <button
+              type="button"
+              onClick={onLockSession}
+              aria-label="Bloquear sesión"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:bg-[var(--surface)] dark:border-white/25 dark:bg-[var(--surface)] dark:text-[#F7F6F2]"
+            >
+              <LockSimple size={14} weight="bold" aria-hidden="true" />
+            </button>
+          </Tooltip>
+        )}
 
         <button
           type="button"

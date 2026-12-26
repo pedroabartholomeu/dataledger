@@ -52,3 +52,38 @@ h4,
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+.card-interactive {
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.card-interactive:hover {
+  transform: scale(1.015);
+  box-shadow: 0 4px 12px rgba(18, 19, 22, 0.08);
+}
+
+.dark .card-interactive:hover {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.lineage-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.lineage-node:hover {
+  transform: scale(1.015);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-interactive,
+  .lineage-node {
+    transition: opacity 150ms ease, border-color 150ms ease;
+  }
+
+  .card-interactive:hover,
+  .lineage-node:hover {
+    transform: none;
+  }
+}
