@@ -12,6 +12,7 @@ import type { CapaFormPrefill } from "./CapaFormModal";
 import { AiActAssessmentSection } from "./AiActAssessmentSection";
 import { DpiaFullSection } from "./DpiaFullSection";
 import { DpiaScreeningSection } from "./DpiaScreeningSection";
+import { EvidenceVaultSection } from "./EvidenceVaultSection";
 import { LayeredNoticeSection } from "./LayeredNoticeSection";
 import { LiaAssessmentSection } from "./LiaAssessmentSection";
 import { StatusBadge, type BadgeTone } from "./StatusBadge";
@@ -491,6 +492,8 @@ export function ActivityDetailDrawer({
                   </button>
                 </form>
               </section>
+
+              <EvidenceVaultSection entityType="rat" entityId={detail.activity.id} />
             </>
           ) : null}
         </div>

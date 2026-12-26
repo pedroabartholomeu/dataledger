@@ -1,5 +1,6 @@
 export type AppViewId =
   | "pulse"
+  | "opinions"
   | "privacy_gate"
   | "fine_estimator"
   | "crosswalk"
@@ -12,8 +13,10 @@ export type AppViewId =
   | "incidents"
   | "capa"
   | "ledger"
+  | "vault"
   | "training"
-  | "audit";
+  | "audit"
+  | "consultancy";
 
 export const DEFAULT_VIEW: AppViewId = "pulse";
 export const SIDEBAR_STORAGE_KEY = "dataledger-sidebar-collapsed";
@@ -40,6 +43,12 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
         id: "pulse",
         label: "Pulso Ejecutivo",
         shortLabel: "Pulso",
+        sectionLabel: "Gobierno y Dirección",
+      },
+      {
+        id: "opinions",
+        label: "Dictámenes DPO (Art. 39)",
+        shortLabel: "Dictámenes",
         sectionLabel: "Gobierno y Dirección",
       },
       {
@@ -139,6 +148,12 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
         sectionLabel: "Auditoría y Evidencias",
       },
       {
+        id: "vault",
+        label: "Bóveda de Evidencias",
+        shortLabel: "Bóveda",
+        sectionLabel: "Auditoría y Evidencias",
+      },
+      {
         id: "training",
         label: "Formación Art. 39",
         shortLabel: "Formación",
@@ -155,6 +170,14 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
 ];
 
 export function getViewMeta(viewId: AppViewId): NavItemConfig {
+  if (viewId === "consultancy") {
+    return {
+      id: "consultancy",
+      label: "Vista Multi-Empresa",
+      shortLabel: "Multi-Empresa",
+      sectionLabel: "Modo Consultoría",
+    };
+  }
   for (const section of NAV_SECTIONS) {
     for (const item of section.items) {
       if (item.id === viewId) {

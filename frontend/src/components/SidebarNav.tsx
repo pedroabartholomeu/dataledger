@@ -5,10 +5,13 @@ import {
   ClockCounterClockwise,
   FileMagnifyingGlass,
   Fingerprint,
+  FolderLock,
+  Globe,
   GraduationCap,
   GridFour,
   ListChecks,
   Scales,
+  SealCheck,
   ShieldCheck,
   ShieldPlus,
   SidebarSimple,
@@ -32,6 +35,7 @@ interface SidebarNavProps {
 
 const VIEW_ICONS: Record<AppViewId, Icon> = {
   pulse: ChartBar,
+  opinions: SealCheck,
   privacy_gate: ShieldPlus,
   fine_estimator: Scales,
   crosswalk: GridFour,
@@ -44,8 +48,10 @@ const VIEW_ICONS: Record<AppViewId, Icon> = {
   incidents: Siren,
   capa: ListChecks,
   ledger: Fingerprint,
+  vault: FolderLock,
   training: GraduationCap,
   audit: Archive,
+  consultancy: Globe,
 };
 
 export function SidebarNav({

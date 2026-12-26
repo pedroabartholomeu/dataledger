@@ -53,6 +53,7 @@ def compute_privacy_ops_kpis(
     retention_by_activity: dict[str, RetentionScheduleRecord] | None = None,
     training_sessions: list[TrainingSessionRecord] | None = None,
     privacy_gate_assessments: list[Any] | None = None,
+    dpo_opinions: list[Any] | None = None,
     framework_scores: list[dict[str, Any]] | None = None,
 ) -> PrivacyOpsExecutiveKPIs:
     """Agrega KPIs deterministas transversales de los 5 pilares + cuellos de botella por departamento."""
@@ -271,6 +272,11 @@ def compute_privacy_ops_kpis(
         for p in pg_list
         if getattr(p, "gate_verdict", None) == "hold_mandatory_assessments_before_launch"
     )
+    opinions_list = dpo_opinions or []
+    opinions_total = len(opinions_list)
+    opinions_risk_assumed_count = sum(
+        1 for o in opinions_list if bool(getattr(o, "is_high_risk_assumed", False))
+    )
 
     return PrivacyOpsExecutiveKPIs(
         generated_on=today,
@@ -312,6 +318,8 @@ def compute_privacy_ops_kpis(
         privacy_gate_total=privacy_gate_total,
         privacy_gate_pending=privacy_gate_pending,
         privacy_gate_hold=privacy_gate_hold,
+        opinions_total=opinions_total,
+        opinions_risk_assumed_count=opinions_risk_assumed_count,
         framework_scores=framework_scores or [],
         department_bottlenecks=bottlenecks,
     )

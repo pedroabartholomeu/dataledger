@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   CaretDown,
   DownloadSimple,
+  Globe,
   LockSimple,
   MagnifyingGlass,
   Moon,
@@ -38,7 +39,9 @@ interface TopBarProps {
   onCreateVendor: () => void;
   onCreateCapa: () => void;
   onCreateTraining: () => void;
+  onCreateOpinion?: () => void;
   onOpenPrivacyGate: () => void;
+  onOpenConsultancy?: () => void;
   onOpenCommandPalette?: () => void;
   onLockSession?: () => void;
   onDownloadDossier: () => void;
@@ -73,7 +76,9 @@ export function TopBar({
   onCreateVendor,
   onCreateCapa,
   onCreateTraining,
+  onCreateOpinion,
   onOpenPrivacyGate,
+  onOpenConsultancy,
   onOpenCommandPalette,
   onLockSession,
   onDownloadDossier,
@@ -241,6 +246,17 @@ export function TopBar({
             Nueva sesión
           </button>
         )}
+        {activeView === "opinions" && onCreateOpinion && (
+          <button
+            type="button"
+            onClick={onCreateOpinion}
+            disabled={!connected}
+            className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--text-primary)] bg-[var(--text-primary)] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[var(--surface)] hover:opacity-90 disabled:opacity-50"
+          >
+            <Plus size={13} weight="bold" aria-hidden="true" />
+            Nuevo dictamen
+          </button>
+        )}
 
         {activeView !== "privacy_gate" && (
           <button
@@ -277,6 +293,23 @@ export function TopBar({
           onRestoreBackup={onRestoreWorkspaceBackup}
           onShutdown={onShutdownServer}
         />
+
+        {onOpenConsultancy && (
+          <Tooltip label="Vista Multi-Empresa">
+            <button
+              type="button"
+              onClick={onOpenConsultancy}
+              aria-label="Abrir Vista Multi-Empresa"
+              className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border transition-colors ${
+                activeView === "consultancy"
+                  ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--surface)]"
+                  : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:bg-[var(--surface)] dark:border-white/25 dark:bg-[var(--surface)] dark:text-[#F7F6F2]"
+              }`}
+            >
+              <Globe size={14} weight="bold" aria-hidden="true" />
+            </button>
+          </Tooltip>
+        )}
 
         {onLockSession && (
           <Tooltip label="Bloquear sesión">

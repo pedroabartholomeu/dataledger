@@ -10,10 +10,16 @@ from backend.core.dossier_exporter import build_aepd_dossier_zip
 from backend.core.logging_config import get_logger
 from backend.core.pre_inspection import evaluate_pre_inspection
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
+from backend.modules.annual_report.router import get_audit_snapshot_repository
+from backend.modules.annual_report.snapshots import SQLiteAuditSnapshotRepository
 from backend.modules.capa.repository import SQLiteCAPARepository
 from backend.modules.capa.router import get_capa_repository
+from backend.modules.dpo_opinions.repository import SQLiteDPOOpinionRepository
+from backend.modules.dpo_opinions.router import get_dpo_opinion_repository
 from backend.modules.dsar_ops.repository import DSARRepository
 from backend.modules.dsar_ops.router import get_dsar_repository
+from backend.modules.evidence_vault.repository import SQLiteEvidenceVaultRepository
+from backend.modules.evidence_vault.router import get_evidence_vault_repository
 from backend.modules.incidents.repository import IncidentRepository
 from backend.modules.incidents.router import get_incident_repository
 from backend.modules.privacy_gate.repository import SQLitePrivacyGateRepository
@@ -68,6 +74,13 @@ def export_aepd_dossier(
     ret_repo: Annotated[SQLiteRetentionRepository, Depends(get_retention_repository)],
     trn_repo: Annotated[SQLiteTrainingRepository, Depends(get_training_repository)],
     pg_repo: Annotated[SQLitePrivacyGateRepository, Depends(get_privacy_gate_repository)],
+    opinion_repo: Annotated[SQLiteDPOOpinionRepository, Depends(get_dpo_opinion_repository)],
+    evidence_repo: Annotated[
+        SQLiteEvidenceVaultRepository, Depends(get_evidence_vault_repository)
+    ],
+    snapshot_repo: Annotated[
+        SQLiteAuditSnapshotRepository, Depends(get_audit_snapshot_repository)
+    ],
 ) -> Response:
     workspace_name = manager.get_active_workspace()
     filename, zip_bytes, manifest = build_aepd_dossier_zip(
@@ -83,6 +96,11 @@ def export_aepd_dossier(
         ret_repo=ret_repo,
         trn_repo=trn_repo,
         pg_repo=pg_repo,
+        opinion_repo=opinion_repo,
+        evidence_repo=evidence_repo,
+        evidences_dir=manager.get_workspace_evidences_dir(workspace_name),
+        snapshot_repo=snapshot_repo,
+        database_url=manager.get_active_database_url(),
     )
     logger.info(
         "dossier_exported workspace=%s bytes=%d files=%d",

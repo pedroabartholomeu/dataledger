@@ -1,4 +1,5 @@
 import type {
+  MultiWorkspaceOverviewResponse,
   RestoreWorkspaceResponse,
   WorkspaceInfo,
   WorkspaceListResponse,
@@ -23,6 +24,14 @@ export async function listWorkspaces(): Promise<WorkspaceListResponse> {
     throw await parseError(response);
   }
   return (await response.json()) as WorkspaceListResponse;
+}
+
+export async function fetchWorkspacesOverview(): Promise<MultiWorkspaceOverviewResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/workspaces/overview`);
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as MultiWorkspaceOverviewResponse;
 }
 
 export async function createWorkspace(

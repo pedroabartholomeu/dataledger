@@ -144,5 +144,7 @@ class PrivacyOpsExecutiveKPIs(BaseModel):
     privacy_gate_total: int = 0
     privacy_gate_pending: int = 0
     privacy_gate_hold: int = 0
+    opinions_total: int = 0
+    opinions_risk_assumed_count: int = 0
     framework_scores: list[dict[str, Any]] = Field(default_factory=list)
     department_bottlenecks: list[DepartmentBottleneckMetric] = Field(default_factory=list)

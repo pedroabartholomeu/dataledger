@@ -138,6 +138,8 @@ export interface PrivacyOpsExecutiveKPIs {
   privacy_gate_total?: number;
   privacy_gate_pending?: number;
   privacy_gate_hold?: number;
+  opinions_total?: number;
+  opinions_risk_assumed_count?: number;
   framework_scores?: {
     framework: string;
     label: string;

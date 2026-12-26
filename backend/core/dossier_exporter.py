@@ -3,6 +3,7 @@ import io
 import json
 import zipfile
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from backend.core.audit_ledger import (
@@ -17,14 +18,26 @@ from backend.core.pdf_reports import (
     build_rat_pdf,
     build_vendors_pdf,
 )
+from backend.modules.annual_report.snapshots import (
+    SQLiteAuditSnapshotRepository,
+    capture_workspace_metrics,
+)
 from backend.modules.capa.exporters import export_capa_to_csv
 from backend.modules.capa.repository import SQLiteCAPARepository
 from backend.modules.capa.rules import CAPA_RULES_VERSION
 from backend.modules.crosswalk.exporters import build_crosswalk_pdf, export_crosswalk_to_csv
 from backend.modules.crosswalk.rules import evaluate_compliance_crosswalk
+from backend.modules.dpo_opinions.exporters import (
+    build_opinion_pdf,
+    build_opinions_summary_pdf,
+    export_opinions_to_csv,
+)
+from backend.modules.dpo_opinions.repository import SQLiteDPOOpinionRepository
 from backend.modules.dsar_ops.analytics import compute_privacy_ops_kpis
 from backend.modules.dsar_ops.repository import DSARRepository
 from backend.modules.dsar_ops.rules import DSAR_RULES_VERSION
+from backend.modules.evidence_vault.repository import SQLiteEvidenceVaultRepository
+from backend.modules.evidence_vault.storage import read_evidence_file, verify_evidence_on_disk
 from backend.modules.incidents.repository import IncidentRepository
 from backend.modules.privacy_gate.repository import SQLitePrivacyGateRepository
 from backend.modules.rat_grc.repository import RATRepository
@@ -46,7 +59,7 @@ from backend.modules.vendors.repository import VendorRepository
 from backend.modules.vendors.rules import VENDOR_RULES_VERSION, evaluate_vendor_compliance
 from backend.modules.vendors.security_rules import evaluate_vendor_security_posture
 
-DATALEDGER_VERSION = "7.2.0"
+DATALEDGER_VERSION = "8.0.0"
 
 
 def _sha256_hex(data: bytes) -> str:
@@ -67,6 +80,11 @@ def build_aepd_dossier_zip(
     ret_repo: SQLiteRetentionRepository | None = None,
     trn_repo: SQLiteTrainingRepository | None = None,
     pg_repo: SQLitePrivacyGateRepository | None = None,
+    opinion_repo: SQLiteDPOOpinionRepository | None = None,
+    evidence_repo: SQLiteEvidenceVaultRepository | None = None,
+    evidences_dir: Path | None = None,
+    snapshot_repo: SQLiteAuditSnapshotRepository | None = None,
+    database_url: str | None = None,
 ) -> tuple[str, bytes, dict[str, Any]]:
     """Genera un Dossier de Inspeccion AEPD en memoria (.zip) con manifest SHA-256."""
     now_utc = datetime.now(UTC)
@@ -88,6 +106,8 @@ def build_aepd_dossier_zip(
     ret_map = ret_repo.list_schedules() if ret_repo else {}
     trn_list = trn_repo.list_all() if trn_repo else []
     pg_list = pg_repo.list_all() if pg_repo else []
+    opinions_list = opinion_repo.list_all() if opinion_repo else []
+    evidence_items = evidence_repo.list_items() if evidence_repo else []
     vendor_sec_map = vendor_repo.list_security_postures()
 
     # Sella primero la exportacion para que conste en el propio audit_ledger.json
@@ -122,6 +142,7 @@ def build_aepd_dossier_zip(
         retention_by_activity=ret_map,
         training_sessions=trn_list,
         privacy_gate_assessments=pg_list,
+        dpo_opinions=opinions_list,
     ).model_dump(mode="json")
 
     crosswalk_matrix = evaluate_compliance_crosswalk(
@@ -298,7 +319,63 @@ def build_aepd_dossier_zip(
         "08_Matriz_Multinormativa/crosswalk.csv": export_crosswalk_to_csv(
             crosswalk_matrix
         ).encode("utf-8"),
+        "08_Dictamenes_DPO/dictamenes_dpo.pdf": build_opinions_summary_pdf(
+            opinions_list,
+            workspace_name,
+        ),
+        "08_Dictamenes_DPO/dictamenes_dpo.csv": export_opinions_to_csv(
+            opinions_list
+        ).encode("utf-8"),
     }
+
+    for opinion in opinions_list:
+        files[f"08_Dictamenes_DPO/{opinion.opinion_id}.pdf"] = build_opinion_pdf(
+            opinion, workspace_name
+        )
+
+    evidence_inventory: list[dict[str, Any]] = []
+    for ev in evidence_items:
+        ver_status = "unverified"
+        if evidences_dir is not None:
+            ver = verify_evidence_on_disk(evidences_dir, ev)
+            ver_status = ver.status
+            if ver.status in {"verified", "tampered"}:
+                try:
+                    raw_ev = read_evidence_file(evidences_dir, ev.stored_filename)
+                    files[f"09_Boveda_Evidencias/{ev.stored_filename}"] = raw_ev
+                except FileNotFoundError:
+                    ver_status = "missing"
+        evidence_inventory.append(
+            {
+                "evidence_id": ev.evidence_id,
+                "entity_type": ev.entity_type,
+                "entity_id": ev.entity_id,
+                "original_filename": ev.original_filename,
+                "stored_filename": ev.stored_filename,
+                "size_bytes": ev.size_bytes,
+                "sha256_hash": ev.sha256_hash,
+                "uploaded_at_utc": ev.uploaded_at_utc,
+                "integrity_status": ver_status,
+            }
+        )
+    files["09_Boveda_Evidencias/inventario_evidencias.json"] = json.dumps(
+        {
+            "workspace": workspace_name,
+            "count": len(evidence_inventory),
+            "items": evidence_inventory,
+        },
+        indent=2,
+        ensure_ascii=False,
+        sort_keys=True,
+    ).encode("utf-8")
+
+    if snapshot_repo is not None and database_url:
+        snap_metrics, snap_head = capture_workspace_metrics(database_url)
+        snapshot_repo.save_snapshot(
+            source_type="dossier_zip",
+            ledger_head_hash=snap_head,
+            metrics=snap_metrics,
+        )
 
     manifest: dict[str, Any] = {
         "product": "DataLedger",

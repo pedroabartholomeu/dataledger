@@ -19,6 +19,7 @@ import type {
 import type { ExportFormat } from "../types/rat";
 import { formatRemainingHours } from "../utils/incidentMetrics";
 import type { CapaFormPrefill } from "./CapaFormModal";
+import { EvidenceVaultSection } from "./EvidenceVaultSection";
 import { IncidentArt34Section } from "./IncidentArt34Section";
 import { IncidentNotificationBlocksSection } from "./IncidentNotificationBlocksSection";
 import { StatusBadge, type BadgeTone } from "./StatusBadge";
@@ -503,6 +504,8 @@ export function IncidentDetailDrawer({
                   </button>
                 </form>
               </section>
+
+              <EvidenceVaultSection entityType="incidents" entityId={detail.ticket.incident_id} />
             </>
           ) : null}
         </div>

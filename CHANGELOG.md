@@ -2,6 +2,23 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [8.0.0] - 2026-12-26
+
+### Added
+- **Registro de Asesoramiento y Dictámenes del DPO — Art. 39.1.a RGPD (`backend/modules/dpo_opinions/`, `DpoOpinionsPanel.tsx`, `DpoOpinionModals.tsx`):**
+  - Alta de dictámenes formales (`DIC-XXX`), registro de resolución de Dirección (`pending`, `accepted`, `partially_accepted`, `rejected_risk_assumed`), regla determinista de riesgo Alto/Crítico asumido por Dirección (`is_high_risk_assumed`) destacada en la tabla, el Pulso Ejecutivo y la Memoria Anual.
+  - Exportación individual en PDF A4 firmado con huella SHA-256, exportación CSV e inclusión automática en el Dossier AEPD (`.zip`) bajo `08_Dictamenes_DPO/`.
+  - Sellado en Libro Mayor SHA-256 (`opinion.created`, `opinion.decision_updated`) y referencias legales interactivas (`Art. 39.1.a RGPD`, `Art. 38.3 RGPD`).
+- **Bóveda Local de Evidencias SHA-256 (`backend/modules/evidence_vault/`, `EvidenceVaultSection.tsx`, `EvidenceVaultPanel.tsx`):**
+  - Custodia aislada por workspace en `data/workspaces/<workspace_id>/evidences/` (extensiones permitidas `.pdf`, `.png`, `.jpg`, `.jpeg`, `.docx`, `.txt`, `.json`; máximo 10 MB; saneo de nombre y bloqueo de *path traversal*).
+  - Cálculo forense automático de SHA-256 en subida, sellado en Libro Mayor (`evidence.uploaded`, `evidence.deleted`), verificación individual y masiva contra disco (`verified` / `tampered` / `missing`).
+  - Bloque reutilizable de evidencias adjuntas en los drawers de `RAT Vivo`, `Proveedores Art. 28`, `Incidentes SOC ↔ DPO` y `Dictámenes DPO`, más vista global en **Auditoría y Evidencias** e inclusión en Dossier AEPD (`.zip`) bajo `09_Boveda_Evidencias/` con hashes en `manifest.json`.
+- **Memoria Anual del DPO — Art. 38.3 RGPD + Comparador de Auditorías Diff (`backend/modules/annual_report/`, `AnnualReportAndDiffSection.tsx`):**
+  - Generador determinista en PDF A4 y Markdown con selector de rango de fechas (Últimos 12 meses / Año en curso / personalizado) cruzando los 5 pilares, Matriz Multinormativa, DSAR, incidentes SOC↔DPO, terceros/TIA, CAPA, formación Art. 39, dictámenes con riesgo asumido, bóveda de evidencias e integridad de la cadena SHA-256.
+  - Snapshots ligeros sin PII (`audit_snapshots`) vinculados a `ledger_head_hash` al exportar Dossier `.zip` o Memoria Anual, con comparador visual **Diff** frente al estado en vivo.
+- **Panel Multi-Workspace — Modo DPO Externo / Consultoría (`backend/core/consultancy.py`, `GET /api/v1/workspaces/overview`, `MultiWorkspacePanel.tsx`):**
+  - Vista global consolidada accesible desde el botón globo en `TopBar` y `Ctrl + K`: cumplimiento global `%`, alertas críticas con desglose, estado de la cadena SHA-256, última exportación de Dossier AEPD y cambio de workspace en 1 clic hacia Pulso Ejecutivo.
+
 ## [7.2.0] - 2026-12-26
 
 ### Added

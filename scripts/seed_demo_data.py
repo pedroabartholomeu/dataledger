@@ -1,14 +1,26 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from backend.core.audit_ledger import SQLiteAuditLedgerRepository, record_ledger_event
 from backend.core.workspaces import DEFAULT_WORKSPACE, WorkspaceManager
+from backend.modules.annual_report.snapshots import (
+    SQLiteAuditSnapshotRepository,
+    capture_workspace_metrics,
+)
 from backend.modules.capa.models import CAPAActionCreate
 from backend.modules.capa.repository import SQLiteCAPARepository
+from backend.modules.dpo_opinions.models import (
+    DPOOpinionCreate,
+    DPOOpinionDecisionUpdate,
+)
+from backend.modules.dpo_opinions.repository import SQLiteDPOOpinionRepository
 from backend.modules.dsar_ops.models import DSARRequest
 from backend.modules.dsar_ops.repository import SQLiteDSARRepository
 from backend.modules.dsar_ops.rules import evaluate_dsar_request
+from backend.modules.evidence_vault.models import EvidenceVaultItem
+from backend.modules.evidence_vault.repository import SQLiteEvidenceVaultRepository
+from backend.modules.evidence_vault.storage import save_evidence_file
 from backend.modules.fine_estimator.models import (
     AggravatingFactors,
     FineSimulationInput,
@@ -555,6 +567,115 @@ def main():
         )
         fine_repo.save(fine_res)
         print(f" - FINE-001 | mid={fine_res.estimated_mid_eur:,.2f} EUR")
+
+    print("Cargando demo v8.0 (Dictámenes DPO Art. 39, Bóveda SHA-256 y Snapshot Diff):")
+    opinion_repo = SQLiteDPOOpinionRepository(database_url=demo_db_url)
+    opinion_repo.init_schema()
+    if opinion_repo.get("DIC-001") is None:
+        op1 = opinion_repo.create(
+            DPOOpinionCreate(
+                opinion_date=date(2026, 10, 12),
+                requesting_department="Dirección Médica",
+                subject="Implantación de cifrado en reposo y MFA en historia clínica electrónica",
+                linked_rat_ids=["RAT-001"],
+                linked_vendor_ids=["VND-001"],
+                risk_level="high",
+                dpo_recommendation=(
+                    "Habilitar cifrado AES-256 en reposo y MFA obligatorio para todo el personal "
+                    "clínico antes del próximo ciclo de auditoría ENS/RGPD."
+                ),
+                legal_reference="Art. 32 RGPD",
+            ),
+            opinion_id="DIC-001",
+        )
+        opinion_repo.update_decision(
+            op1.opinion_id,
+            DPOOpinionDecisionUpdate(
+                management_decision="accepted",
+                management_decision_date=date(2026, 10, 20),
+                management_rationale="Aprobado en Comité de Dirección con presupuesto Q4.",
+            ),
+        )
+        print(" - DIC-001 | Aceptado por Dirección")
+
+    if opinion_repo.get("DIC-002") is None:
+        op2 = opinion_repo.create(
+            DPOOpinionCreate(
+                opinion_date=date(2026, 11, 4),
+                requesting_department="Marketing y Crecimiento",
+                subject="Activación de sincronización CRM en EE. UU. sin medidas suplementarias TIA",
+                linked_rat_ids=["RAT-003"],
+                linked_vendor_ids=["VND-003"],
+                risk_level="high",
+                dpo_recommendation=(
+                    "Suspender temporalmente la transferencia internacional a EE. UU. hasta "
+                    "acreditar certificación EU-US DPF o aplicar seudonimización previa a la transferencia."
+                ),
+                legal_reference="Arts. 44-49 RGPD",
+            ),
+            opinion_id="DIC-002",
+        )
+        opinion_repo.update_decision(
+            op2.opinion_id,
+            DPOOpinionDecisionUpdate(
+                management_decision="rejected_risk_assumed",
+                management_decision_date=date(2026, 11, 10),
+                management_rationale=(
+                    "Dirección comercial decide mantener la campaña activa asumiendo el riesgo "
+                    "residual durante 60 días mientras se renegocia el contrato DPA."
+                ),
+            ),
+        )
+        print(" - DIC-002 | Rechazado / Riesgo asumido por Dirección (Alerta ejecutiva)")
+
+    ev_repo = SQLiteEvidenceVaultRepository(database_url=demo_db_url)
+    ev_repo.init_schema()
+    if ev_repo.get("EVD-001") is None:
+        ev_dir = manager.get_workspace_evidences_dir(DEFAULT_WORKSPACE)
+        sample_content = (
+            b"ACTA FICTICIA DE VERIFICACION DE CONTROLES ART. 32 RGPD\n"
+            b"Entidad: RAT-001 (Historia Clinica)\n"
+            b"Estado: Evidencia sintetica sin PII para demostracion de Boveda SHA-256.\n"
+        )
+        stored_name, sha_hex = save_evidence_file(
+            ev_dir, "EVD-001", "acta_controles_art32_demo.txt", sample_content
+        )
+        ev_repo.create(
+            EvidenceVaultItem(
+                evidence_id="EVD-001",
+                entity_type="rat",
+                entity_id="RAT-001",
+                original_filename="acta_controles_art32_demo.txt",
+                stored_filename=stored_name,
+                content_type="text/plain",
+                size_bytes=len(sample_content),
+                sha256_hash=sha_hex,
+                notes="Evidencia sintética demo de controles Art. 32 (sin PII).",
+            )
+        )
+        print(f" - EVD-001 | Bóveda SHA-256 ({sha_hex[:12]}...)")
+
+    snap_repo = SQLiteAuditSnapshotRepository(database_url=demo_db_url)
+    snap_repo.init_schema()
+    if snap_repo.get("SNAP-001") is None:
+        live_metrics, head_hash = capture_workspace_metrics(demo_db_url)
+        baseline_metrics = dict(live_metrics)
+        baseline_metrics["rat_count"] = max(0, int(live_metrics["rat_count"]) - 1)
+        baseline_metrics["rat_ids"] = list(live_metrics.get("rat_ids", []))[:-1]
+        baseline_metrics["capa_closed_count"] = max(0, int(live_metrics["capa_closed_count"]) - 1)
+        baseline_metrics["crosswalk_overall_pct"] = max(
+            0.0, round(float(live_metrics["crosswalk_overall_pct"]) - 6.5, 1)
+        )
+        baseline_metrics["crosswalk_gap_count"] = int(live_metrics["crosswalk_gap_count"]) + 1
+        baseline_metrics["evidences_count"] = 0
+        snap_repo.save_snapshot(
+            source_type="dossier_zip",
+            ledger_head_hash=head_hash,
+            metrics=baseline_metrics,
+            snapshot_id="SNAP-001",
+            created_at_utc="2026-09-01T09:00:00+00:00",
+        )
+        print(" - SNAP-001 | Instantánea histórica base para Comparador Diff")
 
     print("Modo Demo precargado correctamente en SQLite.")
 

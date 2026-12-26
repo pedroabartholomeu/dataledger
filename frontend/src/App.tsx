@@ -26,6 +26,7 @@ import {
   verifyLedgerChain,
 } from "./api/ledgerClient";
 import { getLineageGraph } from "./api/lineageClient";
+import { listDpoOpinions } from "./api/opinionsClient";
 import {
   deleteActivity,
   downloadRatExport,
@@ -76,15 +77,18 @@ import {
 import { CrosswalkPanel } from "./components/CrosswalkPanel";
 import { CsvImportModal } from "./components/CsvImportModal";
 import { DataLineageMap } from "./components/DataLineageMap";
+import { DpoOpinionsPanel } from "./components/DpoOpinionsPanel";
 import { DsarDetailDrawer } from "./components/DsarDetailDrawer";
 import { DsarFormModal } from "./components/DsarFormModal";
 import { DsarPanel } from "./components/DsarPanel";
+import { EvidenceVaultPanel } from "./components/EvidenceVaultPanel";
 import { ExecutivePulseView } from "./components/ExecutivePulseView";
 import { FineEstimatorPanel } from "./components/FineEstimatorPanel";
 import { IncidentDetailDrawer } from "./components/IncidentDetailDrawer";
 import { IncidentFormModal } from "./components/IncidentFormModal";
 import { IncidentsPanel } from "./components/IncidentsPanel";
 import { KpiStrip } from "./components/KpiStrip";
+import { MultiWorkspacePanel } from "./components/MultiWorkspacePanel";
 import { PrivacyGatePanel } from "./components/PrivacyGatePanel";
 import { RetentionPanel } from "./components/RetentionPanel";
 import { ShadowDataPanel } from "./components/ShadowDataPanel";
@@ -112,6 +116,7 @@ import type { DSARRequest, EvaluatedDSAR, PrivacyOpsExecutiveKPIs } from "./type
 import type { EvaluatedIncident, SecurityIncidentTicket } from "./types/incidents";
 import type { LedgerEvent, LedgerVerificationResult } from "./types/ledger";
 import type { LineageGraph } from "./types/lineage";
+import type { DPOOpinion } from "./types/opinions";
 import type {
   EvaluatedActivity,
   ExportFormat,
@@ -158,6 +163,8 @@ export default function App() {
   const [vendors, setVendors] = useState<EvaluatedVendor[]>([]);
   const [retentionItems, setRetentionItems] = useState<RetentionScheduleItem[]>([]);
   const [trainingItems, setTrainingItems] = useState<TrainingItem[]>([]);
+  const [opinions, setOpinions] = useState<DPOOpinion[]>([]);
+  const [opinionModalOpen, setOpinionModalOpen] = useState(false);
   const [trainingModalOpen, setTrainingModalOpen] = useState(false);
   const [editingTraining, setEditingTraining] = useState<TrainingSessionRecord | null>(null);
   const [capaActions, setCapaActions] = useState<CAPAAction[]>([]);
@@ -289,6 +296,7 @@ export default function App() {
         ledgerVer,
         retentionList,
         trainingList,
+        opinionsRes,
       ] = await Promise.all([
         getHealth(),
         getControls(),
@@ -306,6 +314,7 @@ export default function App() {
         verifyLedgerChain(),
         listRetentionSchedules(),
         listTrainingSessions(),
+        listDpoOpinions(),
       ]);
       setHealth(healthRes);
       setControls(controlsRes);
@@ -320,6 +329,7 @@ export default function App() {
       setVendors(vendorsRes.data);
       setRetentionItems(retentionList);
       setTrainingItems(trainingList);
+      setOpinions(opinionsRes.items);
       setCapaActions(capaList);
       setCapaSuggestions(capaSugList);
       setLedgerEvents(ledgerRes.events);
@@ -598,6 +608,7 @@ export default function App() {
 
   const sidebarBadges: Partial<Record<AppViewId, number>> = useMemo(
     () => ({
+      opinions: analytics?.opinions_risk_assumed_count ?? 0,
       privacy_gate: analytics?.privacy_gate_pending ?? 0,
       dsar: analytics?.dsar_overdue_count ?? 0,
       incidents: analytics?.incidents_urgent_clocks ?? 0,
@@ -639,8 +650,14 @@ export default function App() {
         meta: "CAPA",
         view: "capa" as AppViewId,
       })),
+      ...opinions.map((o) => ({
+        id: o.opinion_id,
+        label: o.subject,
+        meta: "Dictamen DPO",
+        view: "opinions" as AppViewId,
+      })),
     ],
-    [entries, vendors, incidents, dsarRequests, capaActions]
+    [entries, vendors, incidents, dsarRequests, capaActions, opinions]
   );
 
   const paletteActions: PaletteActionItem[] = useMemo(
@@ -659,6 +676,26 @@ export default function App() {
         id: "open-pg",
         label: "Abrir Privacy Gate (Art. 25)",
         onRun: () => handleSelectView("privacy_gate"),
+      },
+      {
+        id: "open-opinions",
+        label: "Abrir Dictámenes DPO (Art. 39)",
+        onRun: () => handleSelectView("opinions"),
+      },
+      {
+        id: "open-vault",
+        label: "Abrir Bóveda de Evidencias SHA-256",
+        onRun: () => handleSelectView("vault"),
+      },
+      {
+        id: "open-annual-report",
+        label: "Abrir Memoria Anual del DPO y Diff",
+        onRun: () => handleSelectView("audit"),
+      },
+      {
+        id: "open-consultancy",
+        label: "Abrir Vista Multi-Empresa (Modo Consultoría)",
+        onRun: () => handleSelectView("consultancy"),
       },
       {
         id: "open-starter-kit",
@@ -773,7 +810,9 @@ export default function App() {
             setEditingTraining(null);
             setTrainingModalOpen(true);
           }}
+          onCreateOpinion={() => setOpinionModalOpen(true)}
           onOpenPrivacyGate={() => handleSelectView("privacy_gate")}
+          onOpenConsultancy={() => handleSelectView("consultancy")}
           onOpenCommandPalette={() => setPaletteOpen(true)}
           onLockSession={authStatus.auth_enabled ? () => void handleLockSession() : undefined}
           onDownloadDossier={() => void handleDownloadDossier()}
@@ -967,6 +1006,29 @@ export default function App() {
             onCreateCapa={handleOpenCapaPrefill}
             onNotify={showNotice}
           />
+        ) : activeView === "opinions" ? (
+          <DpoOpinionsPanel
+            opinions={opinions}
+            loading={loading}
+            onRefresh={loadWorkspace}
+            onNotify={showNotice}
+            createOpen={opinionModalOpen}
+            onCloseCreate={() => setOpinionModalOpen(false)}
+            onOpenCreate={() => setOpinionModalOpen(true)}
+          />
+        ) : activeView === "vault" ? (
+          <EvidenceVaultPanel
+            activeWorkspace={activeWorkspace}
+            onNotify={showNotice}
+          />
+        ) : activeView === "consultancy" ? (
+          <MultiWorkspacePanel
+            activeWorkspace={activeWorkspace}
+            onSelectWorkspace={async (wsName) => {
+              await handleSwitchWorkspace(wsName);
+              handleSelectView("pulse");
+            }}
+          />
         ) : activeView === "audit" ? (
           <AuditEvidencesView
             activeWorkspace={activeWorkspace}
@@ -974,6 +1036,7 @@ export default function App() {
             onDownloadBackup={handleDownloadWorkspaceBackup}
             onRestoreBackup={handleRestoreWorkspaceBackup}
             onNavigate={handleSelectView}
+            onNotify={showNotice}
           />
         ) : (
           <VendorsPanel
