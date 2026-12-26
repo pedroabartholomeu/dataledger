@@ -26,6 +26,11 @@ from backend.modules.dsar_ops.exporters import (
 )
 from backend.modules.dsar_ops.models import DSAREventRecord, DSARRequest
 from backend.modules.dsar_ops.repository import DSARRepository, SQLiteDSARRepository
+from backend.modules.dsar_ops.response_templates import (
+    DSARResponseTemplateType,
+    build_dsar_response_document,
+    build_dsar_response_pdf,
+)
 from backend.modules.dsar_ops.rules import (
     DSAR_RULES_VERSION,
     build_deterministic_dsar_draft,
@@ -390,6 +395,52 @@ def export_dsar_request(
         media_type="text/markdown; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="dsar_{request_id}.md"'},
     )
+
+
+@router.get("/requests/{request_id}/response-template")
+def get_dsar_response_template(
+    request_id: str,
+    dsar_repo: Annotated[DSARRepository, Depends(get_dsar_repository)],
+    rat_repo: Annotated[RATRepository, Depends(get_rat_repository)],
+    ledger_repo: Annotated[SQLiteAuditLedgerRepository, Depends(get_audit_ledger_repository)],
+    manager: Annotated[WorkspaceManager, Depends(get_workspace_manager)],
+    template: Annotated[DSARResponseTemplateType, Query()] = "ack",
+    export_format: Annotated[Literal["json", "markdown", "pdf"], Query(alias="format")] = "json",
+    seal: bool = False,
+):
+    request = dsar_repo.get_by_id(request_id)
+    if request is None:
+        raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
+
+    doc = build_dsar_response_document(request, template, rat_repo.list_all())
+    if seal or export_format in {"markdown", "pdf"}:
+        record_ledger_event(
+            ledger_repo,
+            module="dsar",
+            action="dsar.response_generated",
+            entity_id=request_id,
+            actor="dpo",
+            payload_summary={"template": template, "format": export_format},
+        )
+
+    if export_format == "pdf":
+        pdf_bytes = build_dsar_response_pdf(doc, manager.get_active_workspace())
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="respuesta_dsar_{request_id}_{template}.pdf"'
+            },
+        )
+    if export_format == "markdown":
+        return Response(
+            content=str(doc["markdown"]).encode("utf-8"),
+            media_type="text/markdown; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="respuesta_dsar_{request_id}_{template}.md"'
+            },
+        )
+    return build_audit_json_payload("dsar_ops", DSAR_RULES_VERSION, doc)
 
 
 @router.post("/requests/{request_id}/draft-response")

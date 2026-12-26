@@ -25,6 +25,7 @@ from backend.modules.incidents.response_router import router as incidents_respon
 from backend.modules.incidents.router import router as incidents_router
 from backend.modules.lineage.router import router as lineage_router
 from backend.modules.privacy_gate.router import router as privacy_gate_router
+from backend.modules.productivity.router import router as productivity_router
 from backend.modules.rat_grc.risk_router import router as rat_risk_router
 from backend.modules.rat_grc.router import router as rat_router
 from backend.modules.retention.router import router as retention_router
@@ -41,7 +42,7 @@ is_production = settings.app_env.lower() == "production"
 
 app = FastAPI(
     title=settings.app_name,
-    version="7.1.0",
+    version="7.2.0",
     description="DataLedger — Local-First Privacy & GRC Suite",
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",
@@ -80,6 +81,7 @@ app.include_router(training_router)
 app.include_router(privacy_gate_router)
 app.include_router(fine_estimator_router)
 app.include_router(crosswalk_router)
+app.include_router(productivity_router)
 
 
 def trigger_process_shutdown() -> None:

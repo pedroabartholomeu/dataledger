@@ -2,6 +2,22 @@
 
 Todos los cambios relevantes de este proyecto se documentan siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [7.2.0] - 2026-12-26
+
+### Added
+- **Productividad Operativa (`backend/modules/productivity/`):**
+  - Asistente *Starter Kit* (`StarterKitModal.tsx`, 4 perfiles + 6 preguntas binarias → RAT Vivo + Retención Art. 32 + Proveedor no-EEE + CAPA, sellado `starter_kit.applied`).
+  - Biblioteca local de plantillas 1 clic (`TemplateLibraryModal.tsx`): 5 RATs frecuentes y 5 proveedores frecuentes (Microsoft 365, Google Workspace, AWS, Mailchimp, Holded), sellado `template.cloned`.
+  - Radar de Vencimientos a 30 días (`DeadlineRadarCard.tsx`) agregando DSAR, incidentes SOC↔DPO, retención Art. 32, formación Art. 39, revisiones Art. 28 y CAPA + exportación iCalendar RFC 5545 (`.ics`).
+  - Importador CSV guiado (`CsvImportModal.tsx`, `csv_importer.py`) con autodetección de cabeceras, mapeo, validación parcial por fila y sellado SHA-256 (`csv_import.rat` / `csv_import.vendors`).
+- **Generador determinista de respuestas DSAR (`backend/modules/dsar_ops/response_templates.py`, `DsarResponseModal.tsx`):**
+  - 4 plantillas jurídicas deterministas (`ack`, `grant`, `extension_2m`, `partial_denial_block_art32`) con copia al portapapeles, descarga Markdown y PDF, y sellado `dsar.response_generated`.
+- **Semáforo Pre-Inspección (`backend/core/pre_inspection.py`, `AuditEvidencesView.tsx`):**
+  - 5 controles críticos en vivo sobre el Dossier AEPD (`.zip`) con enlaces directos a cada módulo.
+- **Guías contextuales y correos Follow-up:**
+  - Diccionario `frontend/src/data/alertGuides.ts` (9 alertas × 3 pasos) y `AlertGuidePopover.tsx` (modal centrado con cierre por `Escape` y clic exterior).
+  - Generadores de emails de seguimiento en español sin PII (`frontend/src/utils/followupEmails.ts`) en Cuellos de botella, Proveedores Art. 28 y Formación Art. 39.
+
 ## [7.1.0] - 2026-12-26
 
 ### Added

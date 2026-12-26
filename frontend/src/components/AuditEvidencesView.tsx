@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Archive, CheckCircle, Database, DownloadSimple, FilePdf, ShieldCheck, UploadSimple } from "@phosphor-icons/react";
+import { Archive, CheckCircle, Database, DownloadSimple, FilePdf, ShieldCheck, UploadSimple, Warning } from "@phosphor-icons/react";
 
 import { downloadAnalyticsExport } from "../api/dsarClient";
 import { downloadAepdDossierZip, verifyLedgerChain } from "../api/ledgerClient";
+import { fetchPreInspection } from "../api/productivityClient";
 import { downloadRatExport } from "../api/ratClient";
 import { downloadVendorsExport } from "../api/vendorsClient";
 import type { LedgerVerificationResult } from "../types/ledger";
+import type { PreInspectionStatus } from "../types/productivity";
 import type { WorkspaceInfo } from "../types/workspaces";
+import type { AppViewId } from "../utils/navigation";
 import { StatusBadge } from "./StatusBadge";
 
 const DOSSIER_CHECKLIST = [
@@ -18,6 +21,7 @@ const DOSSIER_CHECKLIST = [
   "05_Libro_Mayor_SHA256/audit_ledger.pdf + audit_ledger.json",
   "06_Retencion_y_Bloqueo/calendario_retencion.pdf + retencion.csv",
   "07_Formacion_Art39/formacion_concienciacion.pdf + formacion.csv",
+  "08_Matriz_Multinormativa/crosswalk_multinormativo.pdf + crosswalk.csv",
   "manifest.json (SHA-256 individual por archivo)",
 ];
 
@@ -26,6 +30,7 @@ interface AuditEvidencesViewProps {
   workspaceInfo: WorkspaceInfo | null;
   onDownloadBackup: (name: string) => Promise<void>;
   onRestoreBackup: (name: string, file: File) => Promise<void>;
+  onNavigate?: (view: AppViewId) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -43,16 +48,21 @@ export function AuditEvidencesView({
   workspaceInfo,
   onDownloadBackup,
   onRestoreBackup,
+  onNavigate,
 }: AuditEvidencesViewProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [chain, setChain] = useState<LedgerVerificationResult | null>(null);
+  const [preInspection, setPreInspection] = useState<PreInspectionStatus | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     void verifyLedgerChain()
       .then(setChain)
       .catch(() => setChain(null));
+    void fetchPreInspection()
+      .then(setPreInspection)
+      .catch(() => setPreInspection(null));
   }, [activeWorkspace]);
 
   const runAction = async (key: string, fn: () => Promise<void>) => {
@@ -176,6 +186,42 @@ export function AuditEvidencesView({
       </section>
 
       <section className="rounded border border-[var(--border)] bg-[var(--surface)] p-4">
+        {preInspection && (
+          <div className="mb-4 rounded border border-[var(--border)] bg-[var(--bg)] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-heading text-xs font-bold text-[var(--text-primary)]">
+                Semáforo Pre-Inspección ({preInspection.passed_count}/{preInspection.total_checks})
+              </span>
+              <StatusBadge tone={preInspection.all_passed ? "ok" : "warning"}>
+                {preInspection.all_passed ? "Listo para inspección" : "Revisar avisos"}
+              </StatusBadge>
+            </div>
+            <ul className="mt-2 space-y-1.5 text-xs">
+              {preInspection.checks.map((chk) => (
+                <li key={chk.id} className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[var(--text-primary)]">
+                    {chk.passed ? (
+                      <CheckCircle size={14} className="shrink-0 text-[var(--ok)]" aria-hidden="true" />
+                    ) : (
+                      <Warning size={14} className="shrink-0 text-[var(--critical)]" aria-hidden="true" />
+                    )}
+                    <span className={chk.passed ? "" : "font-medium"}>{chk.label}</span>
+                  </span>
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(chk.target_route as AppViewId)}
+                      className="cursor-pointer text-[11px] font-semibold text-blue-700 hover:underline dark:text-blue-400"
+                    >
+                      Ir
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
           <div className="flex items-center gap-2">
             <Archive size={16} className="text-[var(--text-primary)]" aria-hidden="true" />

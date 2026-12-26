@@ -31,6 +31,7 @@ LedgerModule = Literal[
     "training",
     "privacy_gate",
     "fine_estimator",
+    "productivity",
     "workspace",
     "dossier",
 ]
