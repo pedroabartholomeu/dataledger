@@ -2,6 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, Warning } from "@phosphor-icons/react";
 
 import {
+  AUTH_LOCKED_EVENT,
+  getAuthStatus,
+  lockLocalAuth,
+  type AuthStatus,
+} from "./api/authClient";
+import {
   createCapaAction,
   fetchCapaActions,
   fetchSuggestedCapaActions,
@@ -58,8 +64,14 @@ import { ActivityFormModal } from "./components/ActivityFormModal";
 import { AppShell } from "./components/AppShell";
 import { AuditEvidencesView } from "./components/AuditEvidencesView";
 import { AuditLedgerPanel } from "./components/AuditLedgerPanel";
+import { AuthLockScreen } from "./components/AuthLockScreen";
 import { CapaFormModal, type CapaFormPrefill } from "./components/CapaFormModal";
 import { CapaPanel } from "./components/CapaPanel";
+import {
+  CommandPalette,
+  type PaletteActionItem,
+  type PaletteRecordItem,
+} from "./components/CommandPalette";
 import { CrosswalkPanel } from "./components/CrosswalkPanel";
 import { DataLineageMap } from "./components/DataLineageMap";
 import { DsarDetailDrawer } from "./components/DsarDetailDrawer";
@@ -76,6 +88,8 @@ import { RetentionPanel } from "./components/RetentionPanel";
 import { ShadowDataPanel } from "./components/ShadowDataPanel";
 import { ShadowScanDrawer } from "./components/ShadowScanDrawer";
 import { SidebarNav } from "./components/SidebarNav";
+import { ViewSkeleton } from "./components/Skeleton";
+import { ToastContainer, type ToastItem } from "./components/ToastContainer";
 import { TopBar } from "./components/TopBar";
 import { TrainingFormModal } from "./components/TrainingFormModal";
 import { TrainingPanel } from "./components/TrainingPanel";
@@ -182,12 +196,69 @@ export default function App() {
   const [capaModalOpen, setCapaModalOpen] = useState(false);
   const [editingCapa, setEditingCapa] = useState<CAPAAction | null>(null);
   const [capaPrefill, setCapaPrefill] = useState<CapaFormPrefill | null>(null);
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [viewSwitching, setViewSwitching] = useState(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, message, tone: "ok" }]);
     window.setTimeout(() => {
       setNotice((current) => (current === message ? null : current));
+      setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3500);
+  }, []);
+
+  const handleSelectView = useCallback((nextView: AppViewId) => {
+    setActiveView((prev) => {
+      if (prev === nextView) return prev;
+      setViewSwitching(true);
+      return nextView;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!viewSwitching) return;
+    const t = window.setTimeout(() => setViewSwitching(false), 160);
+    return () => window.clearTimeout(t);
+  }, [viewSwitching, activeView]);
+
+  useEffect(() => {
+    const check = () => {
+      getAuthStatus()
+        .then(setAuthStatus)
+        .catch(() =>
+          setAuthStatus({
+            auth_enabled: false,
+            configured: false,
+            unlocked: true,
+            session_timeout_minutes: 30,
+          })
+        );
+    };
+    check();
+    const onLocked = () => {
+      setAuthStatus((prev) => (prev ? { ...prev, unlocked: false } : prev));
+    };
+    window.addEventListener(AUTH_LOCKED_EVENT, onLocked);
+    return () => window.removeEventListener(AUTH_LOCKED_EVENT, onLocked);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   const loadWorkspace = useCallback(async () => {
@@ -259,8 +330,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void loadWorkspace();
-  }, [loadWorkspace]);
+    if (authStatus?.unlocked) {
+      void loadWorkspace();
+    }
+  }, [authStatus?.unlocked, loadWorkspace]);
 
   const departments = useMemo(() => {
     return [...new Set(entries.map((e) => e.activity.department))].sort((a, b) =>
@@ -510,6 +583,123 @@ export default function App() {
     });
   };
 
+  const handleLockSession = useCallback(async () => {
+    await lockLocalAuth();
+    setPaletteOpen(false);
+    setAuthStatus((prev) => (prev ? { ...prev, unlocked: false } : prev));
+  }, []);
+
+  const sidebarBadges: Partial<Record<AppViewId, number>> = useMemo(
+    () => ({
+      privacy_gate: analytics?.privacy_gate_pending ?? 0,
+      dsar: analytics?.dsar_overdue_count ?? 0,
+      incidents: analytics?.incidents_urgent_clocks ?? 0,
+      capa: analytics?.capa_overdue_count ?? 0,
+      retention: analytics?.retention_overdue_count ?? 0,
+    }),
+    [analytics]
+  );
+
+  const paletteRecords: PaletteRecordItem[] = useMemo(
+    () => [
+      ...entries.map((e) => ({
+        id: e.activity.id,
+        label: e.activity.name,
+        meta: "RAT Vivo",
+        view: "rat" as AppViewId,
+      })),
+      ...vendors.map((v) => ({
+        id: v.vendor.id,
+        label: v.vendor.name,
+        meta: "Proveedor Art. 28",
+        view: "vendors" as AppViewId,
+      })),
+      ...incidents.map((i) => ({
+        id: i.ticket.incident_id,
+        label: i.ticket.title,
+        meta: "SOC ↔ DPO",
+        view: "incidents" as AppViewId,
+      })),
+      ...dsarRequests.map((d) => ({
+        id: d.request.request_id,
+        label: d.request.requester_ref,
+        meta: "DSAR ARSOPOL",
+        view: "dsar" as AppViewId,
+      })),
+      ...capaActions.map((c) => ({
+        id: c.capa_id,
+        label: c.title,
+        meta: "CAPA",
+        view: "capa" as AppViewId,
+      })),
+    ],
+    [entries, vendors, incidents, dsarRequests, capaActions]
+  );
+
+  const paletteActions: PaletteActionItem[] = useMemo(
+    () => [
+      {
+        id: "new-rat",
+        label: "Nuevo RAT",
+        onRun: () => {
+          handleSelectView("rat");
+          setEditingActivity(null);
+          setDraftActivity(null);
+          setFormOpen(true);
+        },
+      },
+      {
+        id: "open-pg",
+        label: "Abrir Privacy Gate (Art. 25)",
+        onRun: () => handleSelectView("privacy_gate"),
+      },
+      {
+        id: "download-dossier",
+        label: "Descargar Dossier AEPD (.zip)",
+        onRun: () => void handleDownloadDossier(),
+      },
+      {
+        id: "toggle-theme",
+        label: theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+        onRun: toggleTheme,
+      },
+      ...(authStatus?.auth_enabled
+        ? [
+            {
+              id: "lock-session",
+              label: "Bloquear sesión local",
+              onRun: () => void handleLockSession(),
+            },
+          ]
+        : []),
+    ],
+    [authStatus?.auth_enabled, handleDownloadDossier, handleLockSession, handleSelectView, theme, toggleTheme]
+  );
+
+  if (authStatus === null) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-xs text-[var(--text-secondary)]">
+        Iniciando DataLedger...
+      </div>
+    );
+  }
+
+  if (authStatus.auth_enabled && !authStatus.unlocked) {
+    return (
+      <AuthLockScreen
+        configured={authStatus.configured}
+        theme={theme}
+        timeoutMinutes={authStatus.session_timeout_minutes}
+        onToggleTheme={toggleTheme}
+        onUnlocked={() =>
+          setAuthStatus((prev) =>
+            prev ? { ...prev, configured: true, unlocked: true } : prev
+          )
+        }
+      />
+    );
+  }
+
   return (
     <AppShell
       sidebar={
@@ -517,7 +707,8 @@ export default function App() {
           activeView={activeView}
           collapsed={sidebarCollapsed}
           theme={theme}
-          onSelectView={setActiveView}
+          badges={sidebarBadges}
+          onSelectView={handleSelectView}
           onToggleCollapse={handleToggleSidebar}
         />
       }
@@ -562,7 +753,9 @@ export default function App() {
             setEditingTraining(null);
             setTrainingModalOpen(true);
           }}
-          onOpenPrivacyGate={() => setActiveView("privacy_gate")}
+          onOpenPrivacyGate={() => handleSelectView("privacy_gate")}
+          onOpenCommandPalette={() => setPaletteOpen(true)}
+          onLockSession={authStatus.auth_enabled ? () => void handleLockSession() : undefined}
           onDownloadDossier={() => void handleDownloadDossier()}
           downloadingDossier={downloadingDossier}
           onExport={handleExport}
@@ -598,11 +791,13 @@ export default function App() {
           </div>
         )}
 
-        {activeView === "pulse" ? (
+        {viewSwitching ? (
+          <ViewSkeleton />
+        ) : activeView === "pulse" ? (
           <ExecutivePulseView
             analytics={analytics}
             loading={loading}
-            onNavigate={setActiveView}
+            onNavigate={handleSelectView}
           />
         ) : activeView === "privacy_gate" ? (
           <PrivacyGatePanel
@@ -894,6 +1089,16 @@ export default function App() {
         onCreate={handleCreateTraining}
         onUpdate={handleUpdateTraining}
       />
+
+      <CommandPalette
+        open={paletteOpen}
+        records={paletteRecords}
+        actions={paletteActions}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={handleSelectView}
+      />
+
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </AppShell>
   );
 }

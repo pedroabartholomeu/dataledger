@@ -6,12 +6,14 @@ from typing import Annotated
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.core.auth_router import router as auth_router
 from backend.core.config import settings
 from backend.core.dossier_router import router as dossier_router
 from backend.core.ledger_router import router as ledger_router
+from backend.core.local_auth import extract_session_token, get_local_auth_manager
 from backend.core.workspaces import WorkspaceManager, get_workspace_manager
 from backend.core.workspaces_router import router as workspaces_router
 from backend.modules.capa.router import router as capa_router
@@ -39,7 +41,7 @@ is_production = settings.app_env.lower() == "production"
 
 app = FastAPI(
     title=settings.app_name,
-    version="7.0.1",
+    version="7.1.0",
     description="DataLedger — Local-First Privacy & GRC Suite",
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",
@@ -59,6 +61,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
 app.include_router(workspaces_router)
 app.include_router(rat_router)
 app.include_router(rat_risk_router)
@@ -89,6 +92,27 @@ def trigger_process_shutdown() -> None:
     timer = threading.Timer(0.25, lambda: os.kill(os.getpid(), signal.SIGTERM))
     timer.daemon = True
     timer.start()
+
+
+@app.middleware("http")
+async def require_local_auth_middleware(request: Request, call_next):
+    path = request.url.path
+    if (
+        settings.auth_enabled
+        and request.method != "OPTIONS"
+        and path.startswith("/api/v1/")
+        and not path.startswith("/api/v1/auth/")
+    ):
+        override = request.app.dependency_overrides.get(get_workspace_manager)
+        ws_manager = override() if callable(override) else get_workspace_manager()
+        auth_manager = get_local_auth_manager(ws_manager)
+        token = extract_session_token(request)
+        if not auth_manager.validate_session(token):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Sesión bloqueada o expirada. Desbloquea DataLedger para continuar."},
+            )
+    return await call_next(request)
 
 
 @app.post("/api/v1/system/shutdown")

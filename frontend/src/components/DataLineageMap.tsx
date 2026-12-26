@@ -240,7 +240,7 @@ export function DataLineageMap({
                     tabIndex={0}
                     aria-label={`${node.id} ${node.label}`}
                     opacity={isConnected ? 1 : 0.2}
-                    className="cursor-pointer transition-opacity duration-150"
+                    className="lineage-node cursor-pointer outline-none focus:outline-none"
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedNodeId((prev) => (prev === node.id ? null : node.id));
@@ -258,10 +258,26 @@ export function DataLineageMap({
                       width={w}
                       height={h}
                       rx={6}
+                      ry={6}
                       fill="var(--surface)"
                       stroke={borderColor}
-                      strokeWidth={isSelected ? 2.4 : 1.2}
+                      strokeWidth={isSelected ? 1.6 : 1.2}
                     />
+                    {isSelected && (
+                      <rect
+                        x={x + 1}
+                        y={y + 1}
+                        width={w - 2}
+                        height={h - 2}
+                        rx={5}
+                        ry={5}
+                        fill="none"
+                        stroke={borderColor}
+                        strokeWidth={1.6}
+                        strokeLinejoin="round"
+                        pointerEvents="none"
+                      />
+                    )}
                     <text
                       x={x + 10}
                       y={y + 23}

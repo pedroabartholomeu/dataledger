@@ -25,6 +25,7 @@ interface SidebarNavProps {
   activeView: AppViewId;
   collapsed: boolean;
   theme: ThemeMode;
+  badges?: Partial<Record<AppViewId, number>>;
   onSelectView: (view: AppViewId) => void;
   onToggleCollapse: () => void;
 }
@@ -51,6 +52,7 @@ export function SidebarNav({
   activeView,
   collapsed,
   theme,
+  badges,
   onSelectView,
   onToggleCollapse,
 }: SidebarNavProps) {
@@ -104,15 +106,16 @@ export function SidebarNav({
               {section.items.map((item) => {
                 const IconComponent = VIEW_ICONS[item.id];
                 const active = activeView === item.id;
+                const badgeCount = badges?.[item.id] ?? 0;
                 return (
                   <li key={item.id}>
                     <button
                       type="button"
                       onClick={() => onSelectView(item.id)}
-                      title={item.label}
+                      title={badgeCount > 0 ? `${item.label} (${badgeCount})` : item.label}
                       aria-label={item.label}
                       aria-current={active ? "page" : undefined}
-                      className={`flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-xs font-medium transition-colors ${
+                      className={`relative flex w-full cursor-pointer items-center rounded px-2 py-1.5 text-xs font-medium transition-colors ${
                         collapsed ? "justify-center" : "gap-2"
                       } ${
                         active
@@ -126,7 +129,21 @@ export function SidebarNav({
                         className="shrink-0"
                         aria-hidden="true"
                       />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {!collapsed && <span className="flex-1 truncate text-left">{item.label}</span>}
+                      {!collapsed && badgeCount > 0 && (
+                        <span
+                          className={`ml-auto rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none tabular-nums ${
+                            active
+                              ? "bg-[var(--surface)]/20 text-[var(--surface)]"
+                              : "border border-amber-500/40 bg-amber-500/15 text-amber-800 dark:border-amber-400/40 dark:text-amber-300"
+                          }`}
+                        >
+                          {badgeCount}
+                        </span>
+                      )}
+                      {collapsed && badgeCount > 0 && (
+                        <span className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-amber-500" />
+                      )}
                     </button>
                   </li>
                 );

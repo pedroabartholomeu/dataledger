@@ -8,7 +8,9 @@ import {
   type ActivityFilters,
   type ComplianceFilter,
 } from "../utils/metrics";
+import { LegalArticleTag } from "./LegalArticleTag";
 import { StatusBadge } from "./StatusBadge";
+import { Tooltip } from "./Tooltip";
 
 interface ActivitiesTableProps {
   entries: EvaluatedActivity[];
@@ -153,7 +155,7 @@ export function ActivitiesTable({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--bg)]/60 text-[11px] font-medium tracking-wide text-[var(--text-secondary)] uppercase">
+              <tr className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg)] text-[11px] font-medium tracking-wide text-[var(--text-secondary)] uppercase">
                 <th className="px-4 py-2.5">ID</th>
                 <th className="px-4 py-2.5">Tratamiento / Departamento</th>
                 <th className="px-4 py-2.5">Base Legal</th>
@@ -191,8 +193,12 @@ export function ActivitiesTable({
                         {activity.department}
                       </div>
                     </td>
-                    <td className="max-w-[200px] truncate px-4 py-3 text-[var(--text-secondary)]" title={activity.legal_basis}>
-                      {activity.legal_basis}
+                    <td className="max-w-[200px] px-4 py-3 text-[var(--text-secondary)]">
+                      <LegalArticleTag
+                        label={activity.legal_basis}
+                        reference={activity.legal_basis}
+                        className="max-w-[180px] truncate text-xs text-[var(--text-secondary)]"
+                      />
                     </td>
                     <td className="px-4 py-3">
                       {activity.has_special_categories ? (
@@ -228,7 +234,12 @@ export function ActivitiesTable({
                           ) : null;
                         })()}
                         {entry.latest_dpia_full?.prior_consultation_art36_required && (
-                          <StatusBadge tone="critical">Art. 36</StatusBadge>
+                          <LegalArticleTag
+                            framework="RGPD"
+                            reference="Art. 36"
+                            label="Art. 36"
+                            className="rounded border border-red-600/40 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:border-red-400/45 dark:text-red-300"
+                          />
                         )}
                         {entry.uses_legitimate_interest &&
                           (!entry.latest_lia ||
@@ -266,33 +277,36 @@ export function ActivitiesTable({
                           </>
                         ) : (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => onAudit(activity.id)}
-                              title="Auditar controles y señales"
-                              aria-label={`Auditar ${activity.id}`}
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--bg)]"
-                            >
-                              <Eye size={14} aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onEdit(entry)}
-                              title="Editar tratamiento"
-                              aria-label={`Editar ${activity.id}`}
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--bg)]"
-                            >
-                              <PencilSimple size={14} aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(activity.id)}
-                              title="Eliminar tratamiento"
-                              aria-label={`Eliminar ${activity.id}`}
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--critical)] hover:text-[var(--critical)]"
-                            >
-                              <Trash size={14} aria-hidden="true" />
-                            </button>
+                            <Tooltip label="Ver">
+                              <button
+                                type="button"
+                                onClick={() => onAudit(activity.id)}
+                                aria-label={`Auditar ${activity.id}`}
+                                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--bg)]"
+                              >
+                                <Eye size={14} aria-hidden="true" />
+                              </button>
+                            </Tooltip>
+                            <Tooltip label="Editar">
+                              <button
+                                type="button"
+                                onClick={() => onEdit(entry)}
+                                aria-label={`Editar ${activity.id}`}
+                                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--bg)]"
+                              >
+                                <PencilSimple size={14} aria-hidden="true" />
+                              </button>
+                            </Tooltip>
+                            <Tooltip label="Eliminar" align="right">
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(activity.id)}
+                                aria-label={`Eliminar ${activity.id}`}
+                                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--critical)] hover:text-[var(--critical)]"
+                              >
+                                <Trash size={14} aria-hidden="true" />
+                              </button>
+                            </Tooltip>
                           </>
                         )}
                       </div>

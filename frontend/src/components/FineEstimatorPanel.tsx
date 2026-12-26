@@ -16,6 +16,7 @@ import type {
   MitigatingFactors,
   SeriousnessLevel,
 } from "../types/fineEstimator";
+import { AnimatedNumber } from "./AnimatedNumber";
 
 interface FineEstimatorPanelProps {
   connected: boolean;
@@ -334,22 +335,22 @@ export function FineEstimatorPanel({
           {result && (
             <div className="space-y-4 rounded border border-[var(--border)] bg-[var(--surface)] p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded border border-[var(--border)] bg-[var(--bg)] p-3">
+                <div className="card-interactive rounded border border-[var(--border)] bg-[var(--bg)] p-3">
                   <p className="text-[11px] text-[var(--text-secondary)]">Exposición mínima</p>
                   <p className="mt-1 font-heading text-lg font-bold tabular-nums text-[var(--text-primary)]">
-                    {fmtEur(result.estimated_min_eur)}
+                    <AnimatedNumber value={result.estimated_min_eur} format={fmtEur} />
                   </p>
                 </div>
-                <div className="rounded border border-[var(--text-primary)] bg-[var(--bg)] p-3">
+                <div className="card-interactive rounded border border-[var(--text-primary)] bg-[var(--bg)] p-3">
                   <p className="text-[11px] text-[var(--text-secondary)]">Punto medio estimado</p>
                   <p className="mt-1 font-heading text-lg font-bold tabular-nums text-[var(--text-primary)]">
-                    {fmtEur(result.estimated_mid_eur)}
+                    <AnimatedNumber value={result.estimated_mid_eur} format={fmtEur} />
                   </p>
                 </div>
-                <div className="rounded border border-[var(--border)] bg-[var(--bg)] p-3">
+                <div className="card-interactive rounded border border-[var(--border)] bg-[var(--bg)] p-3">
                   <p className="text-[11px] text-[var(--text-secondary)]">Exposición máxima</p>
                   <p className="mt-1 font-heading text-lg font-bold tabular-nums text-[var(--text-primary)]">
-                    {fmtEur(result.estimated_max_eur)}
+                    <AnimatedNumber value={result.estimated_max_eur} format={fmtEur} />
                   </p>
                 </div>
               </div>
@@ -363,7 +364,7 @@ export function FineEstimatorPanel({
                     </span>
                   </span>
                   <span className="font-mono font-bold tabular-nums text-[var(--text-primary)]">
-                    {result.pct_of_legal_cap.toFixed(2)}%
+                    <AnimatedNumber value={result.pct_of_legal_cap} format={(v) => `${v.toFixed(2)}%`} />
                   </span>
                 </div>
                 <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded bg-[var(--bg)]">

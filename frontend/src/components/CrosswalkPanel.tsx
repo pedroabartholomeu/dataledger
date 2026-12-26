@@ -9,7 +9,9 @@ import type {
   FrameworkId,
 } from "../types/crosswalk";
 import type { AppViewId } from "../utils/navigation";
+import { AnimatedNumber } from "./AnimatedNumber";
 import type { CapaFormPrefill } from "./CapaFormModal";
+import { LegalArticleTag } from "./LegalArticleTag";
 
 interface CrosswalkPanelProps {
   connected: boolean;
@@ -18,10 +20,22 @@ interface CrosswalkPanelProps {
 }
 
 const STATUS_META: Record<ControlStatus, { label: string; cls: string }> = {
-  covered: { label: "Cubierto", cls: "border-[var(--ok)] text-[var(--ok)]" },
-  partial: { label: "Parcial", cls: "border-[var(--warn)] text-[var(--warn)]" },
-  gap: { label: "Brecha", cls: "border-[var(--critical)] text-[var(--critical)]" },
-  not_applicable: { label: "N/A", cls: "border-[var(--border)] text-[var(--text-secondary)]" },
+  covered: {
+    label: "Cubierto",
+    cls: "border-emerald-600/40 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-400/15 dark:text-emerald-300",
+  },
+  partial: {
+    label: "Parcial",
+    cls: "border-amber-500/50 bg-amber-500/15 text-amber-800 dark:border-amber-400/50 dark:bg-amber-400/15 dark:text-amber-300",
+  },
+  gap: {
+    label: "Brecha",
+    cls: "border-red-600/40 bg-red-500/10 text-red-700 dark:border-red-400/45 dark:bg-red-400/15 dark:text-red-300",
+  },
+  not_applicable: {
+    label: "N/A",
+    cls: "border-[var(--border)] bg-[var(--bg)] text-[var(--text-secondary)]",
+  },
 };
 
 export function CrosswalkPanel({
@@ -120,7 +134,7 @@ export function CrosswalkPanel({
                 key={fw.framework}
                 type="button"
                 onClick={() => setFrameworkFilter(active ? "ALL" : fw.framework)}
-                className={`cursor-pointer rounded border p-3 text-left transition-colors ${
+                className={`card-interactive cursor-pointer rounded border p-3 text-left ${
                   active
                     ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--surface)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--bg)]"
@@ -134,7 +148,7 @@ export function CrosswalkPanel({
                   {fw.label}
                 </p>
                 <p className="mt-1 font-heading text-xl font-bold tabular-nums">
-                  {fw.coverage_pct.toFixed(1)}%
+                  <AnimatedNumber value={fw.coverage_pct} format={(v) => `${v.toFixed(1)}%`} />
                 </p>
                 <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded bg-black/15">
                   <div
@@ -181,9 +195,9 @@ export function CrosswalkPanel({
         )}
       </div>
 
-      <div className="overflow-x-auto rounded border border-[var(--border)] bg-[var(--surface)]">
+      <div className="max-h-[65vh] overflow-auto rounded border border-[var(--border)] bg-[var(--surface)]">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-[var(--border)] bg-[var(--bg)] text-[11px] text-[var(--text-secondary)]">
+          <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg)] text-[11px] text-[var(--text-secondary)]">
             <tr>
               <th className="px-3 py-2">ID</th>
               <th className="px-3 py-2">Control y Brecha</th>
@@ -225,12 +239,12 @@ export function CrosswalkPanel({
                     <td className="px-3 py-2.5">
                       <div className="flex flex-wrap gap-1">
                         {c.mapped_frameworks.map((m, idx) => (
-                          <span
+                          <LegalArticleTag
                             key={`${c.control_id}-${idx}`}
-                            className="rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]"
-                          >
-                            {m.framework} {m.reference}
-                          </span>
+                            framework={m.framework}
+                            reference={m.reference}
+                            label={`${m.framework} ${m.reference}`}
+                          />
                         ))}
                       </div>
                     </td>
