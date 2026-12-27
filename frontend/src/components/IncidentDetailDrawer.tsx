@@ -306,9 +306,7 @@ export function IncidentDetailDrawer({
                     <span className="font-heading text-xs font-semibold text-[var(--text-primary)]">
                       Borrador ejecutivo (requiere validación humana)
                     </span>
-                    <StatusBadge tone="accent">
-                      {draft.source === "local_ollama" ? "Ollama local" : "Determinista"}
-                    </StatusBadge>
+                    <StatusBadge tone="accent">Determinista</StatusBadge>
                   </div>
                   <pre className="whitespace-pre-wrap font-sans text-[11px] leading-relaxed text-[var(--text-primary)]">
                     {draft.draft}

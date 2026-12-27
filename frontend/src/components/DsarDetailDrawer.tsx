@@ -285,9 +285,7 @@ export function DsarDetailDrawer({ requestId, onClose, onEventAdded }: DsarDetai
                     <h3 className="text-xs font-semibold text-[var(--text-primary)]">
                       Borrador de contestación
                     </h3>
-                    <StatusBadge tone={draft.source === "local_ollama" ? "accent" : "neutral"}>
-                      {draft.source === "local_ollama" ? "Ollama local" : "Determinista"}
-                    </StatusBadge>
+                    <StatusBadge tone="neutral">Determinista</StatusBadge>
                   </div>
                   <pre className="whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
                     {draft.draft}

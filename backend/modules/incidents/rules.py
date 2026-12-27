@@ -282,7 +282,7 @@ def build_deterministic_executive_draft(
     deadlines: list[RegulatoryDeadline],
     rat_checks: list[RATControlCrossCheck],
 ) -> str:
-    """Genera borrador ejecutivo determinista (fallback cuando Ollama local está desactivado)."""
+    """Genera borrador ejecutivo determinista."""
     applicable_clocks = [d for d in deadlines if d.applies]
     clock_lines = [
         f"- {d.obligation_name}: estado={d.status}"

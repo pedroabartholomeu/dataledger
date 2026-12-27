@@ -1,15 +1,12 @@
 from typing import Annotated, Any, Literal
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from backend.core.ai_client import LocalAIClient
 from backend.core.audit_ledger import (
     SQLiteAuditLedgerRepository,
     get_audit_ledger_repository,
     record_ledger_event,
 )
-from backend.core.config import settings
 from backend.core.exporters import build_audit_json_payload, export_to_json_str
 from backend.core.logging_config import get_logger
 from backend.core.pdf_reports import build_dsar_pdf, build_executive_analytics_pdf
@@ -460,25 +457,6 @@ async def generate_dsar_draft_response(
         raise HTTPException(status_code=404, detail="Solicitud DSAR no encontrada")
     evaluation, alerts = evaluate_dsar_request(request, rat_repo.list_all())
     deterministic_draft = build_deterministic_dsar_draft(request, evaluation, alerts)
-
-    if settings.ollama_enabled:
-        client = LocalAIClient()
-        if await client.is_available():
-            try:
-                system_prompt = (
-                    "Redacta un borrador formal de contestación DSAR en español basado exclusivamente "
-                    "en los datos deterministas proporcionados. No incluyas alertas internas."
-                )
-                ai_draft = await client.generate_draft(system_prompt, deterministic_draft)
-                if ai_draft:
-                    return {
-                        "request_id": request_id,
-                        "source": "local_ollama",
-                        "draft": ai_draft,
-                        "requires_human_review": True,
-                    }
-            except (httpx.HTTPError, OSError):
-                logger.info("Fallo Ollama local en borrador DSAR; usando fallback determinista.")
 
     return {
         "request_id": request_id,

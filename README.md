@@ -62,8 +62,6 @@ flowchart LR
     VAULT --> EXP
 ```
 
-La IA local opcional con Ollama (`OLLAMA_ENABLED="false"` por defecto) está restringida a hosts loopback y se reserva exclusivamente para borradores de apoyo no decisorios.
-
 ---
 
 ## Mapa de módulos
@@ -168,12 +166,6 @@ wscript.exe start_dpo_hub.vbs
 ```
 
 El lanzador compila `frontend/dist/` si falta, inicializa `data/workspaces/demo.db` si no existe, arranca FastAPI en `http://127.0.0.1:8000` y abre la interfaz en ventana independiente de Edge o Chrome (`--app=`).
-
-### 5. IA local opcional (Ollama)
-
-```bash
-python scripts/setup_local_ai.py
-```
 
 ---
 

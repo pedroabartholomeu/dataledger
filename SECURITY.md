@@ -6,7 +6,6 @@ DataLedger está diseñado bajo un modelo *local-first* para minimizar la superf
 
 - **Ejecución en loopback:** El servidor FastAPI escucha exclusivamente en `127.0.0.1`. No requiere conectividad a Internet ni envía datos a servicios externos.
 - **Cero telemetría:** Backend y frontend operan sin rastreadores, analítica externa ni envío automático de errores (`TELEMETRY_ENABLED="false"`).
-- **IA local opcional desactivada por defecto:** La integración con Ollama (`OLLAMA_ENABLED="false"`) está restringida a hosts loopback (`127.0.0.1` / `localhost`) y nunca interviene en decisiones legales ni en cálculos de cumplimiento.
 - **Lógica 100 % determinista:** Los cálculos de plazos, detección de brechas, scoring de riesgo, Libro Mayor y Dossier AEPD residen en código Python auditable y cubierto por pruebas unitarias.
 
 ## Autenticación y gestión de la clave maestra

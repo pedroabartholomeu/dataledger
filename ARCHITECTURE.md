@@ -9,9 +9,8 @@ El proyecto se construye de forma iterativa a lo largo de 4 fases documentadas, 
 
 ## 2. Principios Rectores e Invariantes (Reglas de Auditoría)
 
-1. **Frontera estricta entre lógica determinista e IA:**
-   - **Código determinista (Python):** Plazos legales, detección de columnas PII, mapeo de controles técnicos, alertas de brechas de cumplimiento y cálculos de riesgo base. Todo debe ser reproducible, explicable y cubierto por tests unitarios.
-   - **IA Local (Ollama):** Uso exclusivo para tareas de apoyo no decisorias (borradores de respuesta DSAR, resúmenes ejecutivos de informes técnicos del SOC). Nunca decide si procede notificar una brecha ni sustituye el criterio jurídico.
+1. **Lógica 100% determinista (sin IA en la aplicación):**
+   - **Código determinista (Python):** Plazos legales, detección de columnas PII, mapeo de controles técnicos, alertas de brechas de cumplimiento, cálculos de riesgo base, borradores de respuesta DSAR y resúmenes ejecutivos del SOC. Todo debe ser reproducible, explicable, sujeto a validación humana y cubierto por tests unitarios.
 2. **Privacidad Local-First verificable:**
    - Procesamiento 100% local sin envío de expedientes ni contratos a APIs externas.
    - Cero telemetría en dependencias de backend y frontend.
@@ -58,7 +57,7 @@ dpo-ops-hub/
 │   └── antigravity_workflow.md
 ├── backend/
 │   ├── main.py              # Entrada FastAPI
-│   ├── core/                # Núcleo compartido (DB, config, logs sin PII, Ollama, catálogo legal, exportadores)
+│   ├── core/                # Núcleo compartido (DB, config, logs sin PII, catálogo legal, exportadores)
 │   └── modules/             # Dominios independientes
 │       ├── rat_grc/         # Fase 1
 │       ├── shadow_data/     # Fase 2
@@ -66,7 +65,7 @@ dpo-ops-hub/
 │       └── dsar_ops/        # Fase 4
 ├── frontend/                # Interfaz web (tokens de diseño y UI limpia)
 ├── sample_data/             # Datos 100% ficticios para Modo Demo
-├── scripts/                 # Scripts de seed demo y verificación local AI (llmfit/Ollama)
+├── scripts/                 # Scripts de seed demo e iconos de marca
 └── tests/                   # Tests unitarios (TDD para núcleo legal) e integración
 ```
 
@@ -75,7 +74,6 @@ dpo-ops-hub/
 ## 5. Stack Técnico y Criterios de Diseño UI/UX
 
 - **Backend:** Python 3.12+, FastAPI, Pydantic v2, SQLite (vía patrón repositorio), Pytest, Ruff.
-- **IA Local:** Ollama (modelo ágil 4B–8B cuantizado seleccionado en setup mediante `llmfit`).
 - **Frontend:** React + TypeScript + Tailwind CSS + `shadcn/ui` + `Phosphor Icons`.
 - **Dirección Estética:**
   - Base inspirada en **Skymetrics / Mandate-Aviro** (paridad Claro/Oscuro, deltas semánticos limpios) con bordes finos de 1px tipo **Agenvolt** para la vista de triaje SOC–DPO.
@@ -96,5 +94,5 @@ dpo-ops-hub/
 ## 7. Registro Breve de Decisiones (ADRs)
 
 - **ADR-01 (Persistencia):** Se elige SQLite para `v1` local por simplicidad de despliegue y portafolio, encapsulado tras interfaces de repositorio para permitir migración a PostgreSQL sin afectar la lógica de dominio.
-- **ADR-02 (IA Local):** Se descarta ejecutar modelos pesados con offloading a disco (`Magnitude`) dentro de la app para evitar latencia. Se usa `Ollama` (4B–8B) solo para asistencia textual y `llmfit` únicamente en fase de setup.
+- **ADR-02 (Motor 100% Determinista):** Se descarta integrar modelos LLM locales o remotos dentro de la aplicación. Todos los cálculos de cumplimiento, plazos, riesgos y borradores documentales se ejecutan exclusivamente en Python determinista con supervisión humana obligatoria.
 - **ADR-03 (Especificaciones por fase):** Para no sobrecargar el contexto del agente, los detalles de tablas, validaciones de archivos y criterios de cierre viven en `docs/specs/fase_X_*.md` y se redactan justo antes de iniciar cada fase.

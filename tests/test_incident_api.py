@@ -160,7 +160,7 @@ def test_export_incident_csv_markdown_json_and_formula_neutralization(incident_c
     assert incident_client.get("/api/v1/incidents/tickets/INC-EXP-01/export?format=xml").status_code == 422
 
 
-def test_draft_summary_uses_deterministic_fallback_when_ollama_disabled(incident_client):
+def test_draft_summary_returns_deterministic_draft(incident_client):
     incident_client.post("/api/v1/incidents/tickets", json=_payload(incident_id="INC-DRF-01"))
     resp = incident_client.post("/api/v1/incidents/tickets/INC-DRF-01/draft-summary")
     assert resp.status_code == 200

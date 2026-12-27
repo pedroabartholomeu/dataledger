@@ -13,10 +13,6 @@ class Settings(BaseSettings):
     auth_enabled: bool = True
     auth_session_timeout_minutes: int = 30
 
-    ollama_enabled: bool = False
-    ollama_base_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "qwen3.5:4b"
-
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 

@@ -16,8 +16,8 @@ El módulo unifica la trazabilidad transversal de las 4 fases (`RAT Vivo`, `Shad
    - Prohibido almacenar o loguear DNI, correos o nombres reales en `dsar_ops`, métricas agregadas o exportaciones ejecutivas.
 3. **Analítica 100% determinista:**
    - Todos los KPIs (cumplimiento SLA, tiempo medio de respuesta, tasa de prórroga, cuellos de botella por departamento y pulso ejecutivo transversal de las 4 fases) se calculan en Python determinista puro (`analytics.py`).
-4. **Frontera estricta con IA local:**
-   - `LocalAIClient` (Ollama loopback `127.0.0.1`) solo puede redactar borradores de contestación si `OLLAMA_ENABLED=true`. Siempre dispone de fallback determinista estructurado y `requires_human_review = True`.
+4. **Borradores 100% deterministas:**
+   - Los borradores de contestación DSAR se generan de forma determinista y estructurada en Python puro, siempre con `requires_human_review = True`.
 5. **Cero dependencias nuevas** en backend y frontend.
 
 ---

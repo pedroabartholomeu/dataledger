@@ -23,9 +23,8 @@ Construir un **módulo local-first de triaje técnico-legal de incidentes** que 
      - **`CB`** (*Circumstances of Breach*, `0.0`–`1.5`): tríada CIA afectada, intencionalidad maliciosa, estado del cifrado en reposo y recuperación de copias.
    - Umbrales: **`low`** (`< 2.0`), **`medium`** (`2.0`–`2.99`), **`high`** (`3.0`–`3.99`), **`very_high`** (`>= 4.0`).
    - Cada cálculo devuelve `factor_explanations` explicando cada componente numérico.
-3. **Frontera estricta entre lógica determinista e IA:**
-   - El cálculo de riesgo, la aplicabilidad normativa y los relojes se implementan en Python determinista puro (`risk.py` y `rules.py`).
-   - `LocalAIClient` (Ollama loopback `127.0.0.1`) queda reservado exclusivamente para borradores opcionales de resumen ejecutivo cuando `OLLAMA_ENABLED=true`, con fallback determinista cuando está desactivada.
+3. **Motor 100% determinista:**
+   - El cálculo de riesgo, la aplicabilidad normativa, los relojes y los borradores de resumen ejecutivo se implementan en Python determinista puro (`risk.py` y `rules.py`), siempre con `requires_human_review = True`.
 4. **Cero PII individual:** los tickets almacenan únicamente conteos agregados (`estimated_affected_subjects`), categorías de datos y metadatos técnicos. Prohibido almacenar DNI, correos o nombres de afectados individuales en SQLite o logs.
 5. **Cero dependencias nuevas requeridas** en backend ni frontend.
 
@@ -119,7 +118,7 @@ Construir un **módulo local-first de triaje técnico-legal de incidentes** que 
 - `DELETE /tickets/{incident_id}`: elimina ticket y decisiones en cascada (`404` si no existe).
 - `POST /tickets/{incident_id}/decisions`: añade `IncidentDecisionRecord` append-only (`201`).
 - `GET /tickets/{incident_id}/export?format=json|csv|markdown`: evidencia auditable con mitigación *CSV Formula Injection*.
-- `POST /tickets/{incident_id}/draft-summary`: borrador de resumen ejecutivo vía `LocalAIClient` (solo loopback; si Ollama está desactivado devuelve borrador determinista estructurado).
+- `POST /tickets/{incident_id}/draft-summary`: borrador determinista estructurado de resumen ejecutivo.
 
 ### Persistencia desacoplada (`backend/modules/incidents/repository.py`)
 - `IncidentRepository(ABC)` + `SQLiteIncidentRepository` (`incidents_tickets` y `incidents_decisions` append-only con `FOREIGN KEY ... ON DELETE CASCADE`).

@@ -1,15 +1,12 @@
 from typing import Annotated, Any, Literal
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from backend.core.ai_client import LocalAIClient
 from backend.core.audit_ledger import (
     SQLiteAuditLedgerRepository,
     get_audit_ledger_repository,
     record_ledger_event,
 )
-from backend.core.config import settings
 from backend.core.exporters import (
     build_audit_json_payload,
     export_incident_to_csv,
@@ -234,25 +231,6 @@ async def generate_incident_draft_summary(
     deadlines = evaluate_regulatory_deadlines(ticket, risk)
     rat_checks = evaluate_rat_cross_checks(ticket, rat_repo.list_all())
     deterministic_draft = build_deterministic_executive_draft(ticket, risk, deadlines, rat_checks)
-
-    if settings.ollama_enabled:
-        client = LocalAIClient()
-        if await client.is_available():
-            try:
-                system_prompt = (
-                    "Redacta un resumen ejecutivo breve para Dirección/DPO basado exclusivamente "
-                    "en los datos deterministas proporcionados. No alteres niveles de riesgo ni plazos."
-                )
-                ai_draft = await client.generate_draft(system_prompt, deterministic_draft)
-                if ai_draft:
-                    return {
-                        "incident_id": incident_id,
-                        "source": "local_ollama",
-                        "draft": ai_draft,
-                        "requires_human_review": True,
-                    }
-            except (httpx.HTTPError, OSError):
-                logger.info("Fallo Ollama local para borrador; usando fallback determinista.")
 
     return {
         "incident_id": incident_id,

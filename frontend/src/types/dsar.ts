@@ -82,7 +82,7 @@ export interface DSARDetail extends EvaluatedDSAR {
 
 export interface DSARDraftResponse {
   request_id: string;
-  source: "local_ollama" | "deterministic_fallback";
+  source: "deterministic_fallback";
   draft: string;
   requires_human_review: boolean;
 }

@@ -225,7 +225,7 @@ def build_deterministic_dsar_draft(
     evaluation: DSARDeadlineEvaluation,
     alerts: list[DSARRuleAlert],
 ) -> str:
-    """Borrador estructurado determinista para contestación DSAR (fallback sin Ollama)."""
+    """Borrador estructurado determinista para contestación DSAR."""
     right_label = RIGHT_TYPE_LABELS_ES.get(request.right_type, request.right_type.value)
     sla_label = SLA_STATUS_LABELS_ES.get(evaluation.sla_status, evaluation.sla_status)
     lock_note = (

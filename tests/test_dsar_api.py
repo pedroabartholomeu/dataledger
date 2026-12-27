@@ -123,7 +123,7 @@ def test_dsar_crud_lifecycle_and_cascade_events(dsar_client):
     assert dsar_client.get("/api/v1/dsar/requests/DSAR-API-01").status_code == 404
 
 
-def test_dsar_draft_response_uses_deterministic_fallback_when_ollama_disabled(dsar_client):
+def test_dsar_draft_response_returns_deterministic_draft(dsar_client):
     dsar_client.post("/api/v1/dsar/requests", json=_payload(request_id="DSAR-DRF-01"))
     resp = dsar_client.post("/api/v1/dsar/requests/DSAR-DRF-01/draft-response")
     assert resp.status_code == 200
