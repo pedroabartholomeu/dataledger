@@ -20,6 +20,7 @@
 ## Tareas completadas
 - [x] **Fases 1–7 (`v1.0.0`–`v7.2.0`):** cerradas y etiquetadas en `main`.
 - [x] **Release `v8.0.0`:** Gobernanza Senior, Bóveda de Evidencias SHA-256 y Modo Consultoría.
+- [x] **Preparación GitHub `v8.0.0`:** higiene (`.gitignore`, `LICENSE`, `SECURITY.md`, `CHANGELOG.md` verificado), 4 capturas `1440x900` actualizadas tras `a82f3c9` en `docs/screenshots/`, vídeo `docs/media/dataledger_demo_75s.mp4` (`1920x1080`, 30 fps, 87.8 s, recorrido completo en modo claro con audio instrumental Minimalist Tech / Ambient Corporate sin copyright), `docs/screenshots/demo.gif` (`1280x720`, 15 fps, 14 s, 3.45 MB, modo claro) y `README.md` profesional sin emojis con diagrama Mermaid.
 
 ## Próxima acción exacta
-Reiniciar el servidor de **DataLedger** en el puerto `8000` si sigue corriendo una versión previa, o lanzar `wscript.exe start_dpo_hub.vbs` para estrenar `v8.0.0`.
+Revisar y confirmar `git diff` / `git status`, hacer commit de los assets y documentación de publicación `v8.0.0`, y publicar en GitHub configurando los *Topics* sugeridos.

@@ -1,81 +1,187 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/dataledger-icon-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/dataledger-icon-light.png" />
+  <img alt="Logotipo de DataLedger" src="assets/dataledger-icon-light.png" width="84" />
+</picture>
+
 # DataLedger — Local-First Privacy & GRC Suite
 
-Plataforma modular *local-first* que une la operativa diaria de una Oficina de Protección de Datos (DPO) con controles técnicos de ciberseguridad (ISO 27001 / ENS / NIS2) y analítica operativa.
+Plataforma modular *local-first* y 100 % determinista para la operativa diaria de una Oficina de Protección de Datos (DPO) con enfoque en privacidad, ciberseguridad (GRC) y trazabilidad verificable.
 
-## Principios del proyecto
-- **Lógica legal determinista y auditable:** Las reglas de cumplimiento, plazos y brechas de control son código Python probado con tests unitarios, no cajas negras de IA.
-- **IA Local opcional (Ollama):** Reservada exclusivamente para apoyo en redacción de borradores y resúmenes, garantizando que ningún documento salga del equipo.
-- **Modo Demo inmediato:** Incluye un script de datos 100% ficticios para explorar el panel y las alertas sin datos reales.
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![SQLite](https://img.shields.io/badge/SQLite-Local--First-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-4B5563?style=flat-square)
 
-## Hoja de Ruta
-- [x] **Fase 1 (`v1.0`):** RAT Vivo + Mapeo de Controles Art. 32 (ISO 27001 / ENS) *(Completada)*
-- [x] **Fase 2 (`v2.0`):** Detector de *Shadow Data* (CSV / Excel frente al RAT) *(Completada)*
-- [x] **Fase 3 (`v3.0`):** Triaje Técnico-Legal SOC ↔ DPO (RGPD 72h + NIS2 24h + matriz ENISA/AEPD) *(Completada)*
-- [x] **Fase 4 (`v4.0`):** Gestor DSAR (ARSOPOL) + Analítica de cuellos de botella y KPIs *(Completada)*
-- [x] **Fase 5 (`v5.0`–`v5.4`):** Encargados Art. 28, Cribado EIPD (Art. 35), Exportación Ejecutiva PDF, Evaluador TIA (*Schrems II*) y Clasificación EU AI Act + FRIA (Art. 27) *(Completada)*
-- [x] **Fase 6 (`v6.0`–`v6.5`):** Mapa Visual de Flujo de Datos (*Data Lineage*), rebranding **DataLedger**, Sidebar colapsable (5 secciones), Libro Mayor SHA-256, CAPA, Dossier AEPD `.zip`, EIPD completa, LIA, TOMs, NIS2, Retención Art. 32 LOPDGDD, DocGen determinista, Formación Art. 39.1.b, Exención Art. 34.3.a y Mapeo AEPD/INCIBE *(Completada)*
-- [x] **Fase 7 (`v7.0`–`v7.2`):** Capa Estratégica de Dirección (Privacy Gate Art. 25, Simulador CEPD 04/2022, Matriz Multinormativa), bloqueo local PBKDF2, `Ctrl + K`, tooltips legales y Productividad Operativa (Starter Kits, plantillas, respuestas DSAR, Radar `.ics`, Semáforo Pre-Inspección) *(Completada)*
-- [x] **Fase 8 (`v8.0`):** Gobernanza Senior, Bóveda de Evidencias SHA-256 y Modo Consultoría — Dictámenes DPO (Art. 39.1.a), Bóveda local verificable en disco (`09_Boveda_Evidencias/`), Memoria Anual del DPO (Art. 38.3) + Comparador *Diff* de snapshots y Panel Multi-Workspace para DPO externo *(Completada)*
+</div>
 
-## Inicio rápido en local
+---
 
-### Opción A — Modo aplicación única (1 clic, Windows)
-```powershell
-# Arranque silencioso sin consola (recomendado para acceso directo del Escritorio)
-wscript.exe start_dpo_hub.vbs
+## Demo visual
 
-# Arranque con consola visible (Ctrl+C para detener)
-.\start_dpo_hub.ps1
+![DataLedger Demo](docs/screenshots/demo.gif)
 
-# Parada limpia si arrancó en modo silencioso (o botón "Apagar servidor" en el selector de workspace)
-.\stop_dpo_hub.ps1
+[Ver vídeo demo completo en 1080p (~88 s, modo claro, con música instrumental libre de derechos)](docs/media/dataledger_demo_75s.mp4)
+
+---
+
+## Principios de diseño
+
+- **100 % determinista (cero IA en decisiones):** Los plazos legales (24 h NIS2, 72 h RGPD, 1 mes DSAR), la detección de PII, las alertas de controles técnicos (Art. 32 / ISO 27001 / ENS), el cálculo de exposición sancionadora CEPD 04/2022 y el cribado EIPD/TIA/AI Act se ejecutan en código Python auditable y cubierto por tests unitarios.
+- **Local-First verificable:** Ejecución exclusiva en loopback (`127.0.0.1`), cero telemetría y cero envío de expedientes a APIs externas. El registrador sanitizado (`backend/core/logging_config.py`) impide escribir PII en logs.
+- **Libro Mayor SHA-256 (Art. 5.2 RGPD):** Las mutaciones relevantes se encadenan de forma atómica (`audit_ledger_events`, desde `GENESIS`) permitiendo detectar cualquier alteración posterior.
+- **Acceso protegido local:** Configuración de contraseña maestra o llave local (`DL-XXXX-XXXX-XXXX-XXXX`) almacenada únicamente como hash `PBKDF2-HMAC-SHA256` (`310.000` iteraciones + sal aleatoria de 16 bytes) con sesiones en memoria y expiración por inactividad.
+- **Supervisión humana obligatoria:** Los borradores documentales, dictámenes y señales de cumplimiento asisten al criterio jurídico del DPO y nunca sustituyen su validación formal.
+
+---
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    UI["Frontend<br/>React 19 · TypeScript · Tailwind"]
+    API["API REST Protegida<br/>FastAPI · Middleware PBKDF2-SHA256"]
+    ENG["Motor Determinista Python<br/>Reglas legales · Plazos · Scoring"]
+    REPO["Capa de Repositorio<br/>Desacoplada por dominio"]
+    DB["SQLite por Workspace<br/>data/workspaces/&lt;slug&gt;.db"]
+    LEDGER["Libro Mayor SHA-256<br/>audit_ledger_events (append-only)"]
+    VAULT["Bóveda Local de Evidencias<br/>evidences/ + SHA-256 en disco"]
+    EXP["Exportación Verificable<br/>Dossier AEPD .zip · Memoria Anual PDF"]
+
+    UI -->|"HTTP JSON / Cookie HttpOnly"| API
+    API --> ENG
+    ENG --> REPO
+    REPO --> DB
+    REPO --> LEDGER
+    API --> VAULT
+    DB --> EXP
+    LEDGER --> EXP
+    VAULT --> EXP
 ```
-Compila `frontend/dist/` si falta, precarga el workspace `demo` (`data/workspaces/demo.db`), arranca FastAPI solo en loopback `http://127.0.0.1:8000` y abre la aplicación en ventana independiente (Edge/Chrome `--app=`). Pulsa `Ctrl+C` en la consola para detener el servidor limpiamente.
 
-### Workspaces aislados y Backups SQLite
-- Cada cliente dispone de su propia base de datos SQLite en `data/workspaces/<slug>.db` (excluido de Git en `.gitignore`).
-- Desde el selector de workspace del encabezado puedes cambiar de cliente, crear uno nuevo, descargar un backup consistente `.db` o restaurarlo (validando integridad y esquema).
+La IA local opcional con Ollama (`OLLAMA_ENABLED="false"` por defecto) está restringida a hosts loopback y se reserva exclusivamente para borradores de apoyo no decisorios.
 
-### Opción B — Modo desarrollo (dos terminales)
+---
+
+## Mapa de módulos
+
+Organización fiel a los 5 bloques del *Sidebar* de la aplicación:
+
+| Bloque | Módulos incluidos |
+| :--- | :--- |
+| **Gobierno y Dirección** | **Pulso Ejecutivo** (5 pilares + Radar de vencimientos `.ics`), **Dictámenes DPO (Art. 39.1.a)** con detección determinista de riesgo Alto/Crítico asumido por Dirección y PDF firmado, **Privacy Gate (Art. 25 RGPD)** con provisión en 1 clic, **Simulador CEPD 04/2022** (techos Art. 83.4/83.5 y 7 tramos oficiales), **Matriz Multinormativa** (16 controles cruzando RGPD, LOPDGDD, NIS2, ENS y EU AI Act) y acceso a **Vista Multi-Empresa** (modo DPO externo / consultoría). |
+| **Inventario y Flujos** | **RAT Vivo (Art. 30/32)** con EIPD completa (Art. 35/36), Test LIA (Art. 6.1.f), catálogo de TOMs/ENS, EU AI Act + FRIA (Art. 27) y capas Art. 11 LOPDGDD; **Mapa de Flujos** (*Data Lineage* SVG con análisis de *blast radius*); **Shadow Data** (escaneo seguro de CSV/Excel frente al RAT); **Retención y Bloqueo** (Art. 32 LOPDGDD con actas PDF). |
+| **Terceros y Transferencias** | **Proveedores Art. 28** con estado de DPA, borrador contractual determinista, evaluador **TIA (*Schrems II*)** y postura de seguridad **NIS2** (ISO 27001 / ENS / SOC 2 / MFA / pentest). |
+| **Operaciones y Derechos** | **DSAR / ARSOPOL** con relojes condicionales (1 mes / prórroga 2 meses), plantillas deterministas de respuesta (incl. deber de bloqueo Art. 32 LOPDGDD) y analítica de cuellos de botella; **SOC ↔ DPO** con matriz ENISA/AEPD, relojes 24 h NIS2 / 72 h RGPD, exención Art. 34.3.a y mapeo Sede AEPD/INCIBE; **Planes de Acción (CAPA)** con sugerencias deduplicadas. |
+| **Auditoría y Evidencias** | **Libro Mayor SHA-256** con verificación secuencial y exportación PDF/JSON; **Bóveda de Evidencias SHA-256** aislada por workspace con verificación individual y masiva en disco; **Formación Art. 39.1.b**; **Dossier AEPD & Backups** con Semáforo Pre-Inspección, paquete `.zip` firmado (`01_`–`09_` + `manifest.json`), **Memoria Anual del DPO (Art. 38.3)** en PDF/Markdown y **Comparador Histórico (*Diff*)** de snapshots. |
+
+---
+
+## Galería de capturas
+
+| Pulso Ejecutivo | Mapa de Flujos (*Data Lineage*) |
+| :---: | :---: |
+| ![Pulso Ejecutivo](docs/screenshots/pulso_ejecutivo.png) | ![Mapa de Flujos](docs/screenshots/mapa_flujos.png) |
+| **Libro Mayor SHA-256** | **Dossier AEPD & Backups** |
+| ![Libro Mayor SHA-256](docs/screenshots/libro_mayor.png) | ![Dossier AEPD](docs/screenshots/dossier_aepd.png) |
+
+---
+
+## Stack técnico
+
+- **Backend:** Python 3.11+, FastAPI, Uvicorn, Pydantic v2, SQLite (por workspace), `openpyxl`, `python-multipart`, `reportlab`, `httpx`.
+- **Calidad y pruebas backend:** `pytest`, `ruff`.
+- **Frontend:** React 19, TypeScript 5.7, Vite 6, Tailwind CSS 4, `@phosphor-icons/react`, `@fontsource/poppins`, `@fontsource/josefin-sans`, Vitest.
+- **Integridad:** `PBKDF2-HMAC-SHA256` (autenticación local) y cadena `SHA-256` (Libro Mayor, Bóveda y manifiesto del Dossier).
+
+---
+
+## Instalación y ejecución local
+
+### 1. Clonado y entorno virtual
+
 ```bash
-# 1. Crear entorno virtual e instalar dependencias
+git clone https://github.com/<tu-usuario>/dataledger.git
+cd dataledger
+
 python -m venv .venv
-# En Windows:
-.venv\Scripts\activate
-# En Linux/macOS:
+# Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+# Linux / macOS:
 # source .venv/bin/activate
 
 pip install -e ".[dev]"
-
-# 2. Configurar entorno local
 cp .env.example .env
+```
 
-# 3. (Opcional) Comprobar modelo local recomendado con llmfit y Ollama
-python scripts/setup_local_ai.py
+Las dependencias Python están declaradas en `pyproject.toml` (no requiere `requirements.txt`).
 
-# 4. Cargar datos ficticios del Modo Demo
+### 2. Datos de demostración y tests
+
+```bash
+# Cargar workspace demo con datos 100 % ficticios
 python scripts/seed_demo_data.py
 
-# 5. Ejecutar tests unitarios
+# Ejecutar suite de pruebas backend
 pytest
 
-# 6. Arrancar el backend FastAPI
-uvicorn backend.main:app --reload
+# (Opcional) Comprobar estilo y lint
+ruff check .
+```
 
-# 7. Arrancar el frontend (en otra terminal)
+### 3. Modo desarrollo (backend + frontend)
+
+```bash
+# Terminal 1 — Backend FastAPI (loopback local)
+uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+
+# Terminal 2 — Frontend Vite
 cd frontend
 npm install
 npm run dev
 # Abrir http://127.0.0.1:5173
 ```
 
-## Documentación técnica
-- `ARCHITECTURE.md`: Visión, invariantes de auditoría y arquitectura modular.
-- `docs/specs/fase_1_rat.md`: Especificación detallada y criterios de cierre de la Fase 1.
-- `docs/specs/fase_2_shadow_data.md`: Especificación detallada del Detector de *Shadow Data*.
-- `docs/specs/fase_3_incidents.md`: Especificación detallada de Triaje Técnico-Legal SOC ↔ DPO.
-- `docs/specs/fase_4_dsar_ops.md`: Especificación detallada del Gestor DSAR (ARSOPOL) y Analítica Privacy Ops.
-- `docs/specs/fase_5_vendors.md`: Especificación detallada del Registro de Encargados Art. 28 RGPD y arranque silencioso.
-- `docs/specs/v5_1_dpia_screening.md`: Especificación del Cribado Determinista EIPD / DPIA (Art. 35 RGPD, WP248 y AEPD).
-- `docs/specs/v5_2_pdf_export.md`: Especificación de Exportación Ejecutiva a PDF local (`reportlab`).
-- `docs/antigravity_workflow.md`: Flujo de trabajo con agentes y control de calidad.
+Para ejecutar los tests y la verificación de tipos del frontend:
+
+```bash
+cd frontend
+npm run typecheck
+npm test
+npm run build
+```
+
+### 4. Lanzador de escritorio en Windows (1 clic)
+
+```powershell
+# Arranque silencioso sin consola (recomendado para acceso directo)
+wscript.exe start_dpo_hub.vbs
+
+# Arranque con consola visible (Ctrl+C para detener)
+.\start_dpo_hub.ps1
+
+# Parada limpia cuando se inició en segundo plano
+.\stop_dpo_hub.ps1
+```
+
+El lanzador compila `frontend/dist/` si falta, inicializa `data/workspaces/demo.db` si no existe, arranca FastAPI en `http://127.0.0.1:8000` y abre la interfaz en ventana independiente de Edge o Chrome (`--app=`).
+
+### 5. IA local opcional (Ollama)
+
+```bash
+python scripts/setup_local_ai.py
+```
+
+---
+
+## Aviso legal y Licencia
+
+DataLedger es una herramienta técnica de apoyo operativo y gobernanza. Los resultados, evaluaciones de riesgo, estimaciones sancionadoras y borradores documentales generados por la plataforma **no constituyen asesoramiento jurídico** y requieren revisión y validación humana por parte del Delegado de Protección de Datos o del equipo legal competente.
+
+- Seguridad y reporte de vulnerabilidades: [SECURITY.md](SECURITY.md)
+- Historial de cambios: [CHANGELOG.md](CHANGELOG.md)
+- Arquitectura e invariantes de auditoría: [ARCHITECTURE.md](ARCHITECTURE.md)
+- Licencia: [MIT License](LICENSE)
