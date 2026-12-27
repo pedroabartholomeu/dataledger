@@ -24,7 +24,7 @@ Plataforma modular *local-first* y 100 % determinista para la operativa diaria d
 
 ![DataLedger Demo](docs/screenshots/demo.gif)
 
-[Ver vídeo demo completo en 1080p (~88 s, modo claro, con música instrumental libre de derechos)](docs/media/dataledger_demo_75s.mp4)
+<!-- Arrastrar aquí dataledger_demo_75s.mp4 desde el editor web de GitHub -->
 
 ---
 
