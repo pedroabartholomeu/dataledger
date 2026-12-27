@@ -104,7 +104,7 @@ Organización fiel a los 5 bloques del *Sidebar* de la aplicación:
 ### 1. Clonado y entorno virtual
 
 ```bash
-git clone https://github.com/<tu-usuario>/dataledger.git
+git clone https://github.com/pedroabartholomeu/dataledger.git
 cd dataledger
 
 python -m venv .venv
