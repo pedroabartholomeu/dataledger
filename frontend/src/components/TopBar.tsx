@@ -113,7 +113,7 @@ export function TopBar({
   }, [exportOpen]);
 
   return (
-    <header className="sticky top-0 z-20 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/95 px-4 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 flex h-[52px] shrink-0 items-center justify-between gap-3 overflow-visible border-b border-[var(--border)] bg-[var(--surface)]/95 px-4 backdrop-blur-sm">
       <div className="flex min-w-0 items-center gap-2 text-xs">
         <span className="hidden truncate text-[var(--text-secondary)] sm:inline">
           {meta.sectionLabel}
@@ -131,7 +131,7 @@ export function TopBar({
 
       <div className="flex shrink-0 items-center gap-1.5">
         {onOpenCommandPalette && (
-          <Tooltip label="Buscar (Ctrl+K)">
+          <Tooltip label="Buscar (Ctrl+K)" placement="bottom" align="center">
             <button
               type="button"
               onClick={onOpenCommandPalette}
@@ -295,7 +295,7 @@ export function TopBar({
         />
 
         {onOpenConsultancy && (
-          <Tooltip label="Vista Multi-Empresa">
+          <Tooltip label="Vista Multi-Empresa" placement="bottom" align="right">
             <button
               type="button"
               onClick={onOpenConsultancy}
@@ -312,7 +312,7 @@ export function TopBar({
         )}
 
         {onLockSession && (
-          <Tooltip label="Bloquear sesión">
+          <Tooltip label="Bloquear sesión" placement="bottom" align="right">
             <button
               type="button"
               onClick={onLockSession}
@@ -324,19 +324,24 @@ export function TopBar({
           </Tooltip>
         )}
 
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-          title={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:bg-[var(--surface)] dark:border-white/25 dark:bg-[var(--surface)] dark:text-[#F7F6F2]"
+        <Tooltip
+          label={theme === "dark" ? "Modo claro" : "Modo oscuro"}
+          placement="bottom"
+          align="right"
         >
-          {theme === "dark" ? (
-            <Sun size={15} weight="bold" aria-hidden="true" />
-          ) : (
-            <Moon size={15} weight="bold" aria-hidden="true" />
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--text-primary)] hover:bg-[var(--surface)] dark:border-white/25 dark:bg-[var(--surface)] dark:text-[#F7F6F2]"
+          >
+            {theme === "dark" ? (
+              <Sun size={15} weight="bold" aria-hidden="true" />
+            ) : (
+              <Moon size={15} weight="bold" aria-hidden="true" />
+            )}
+          </button>
+        </Tooltip>
 
         {confirmShutdown ? (
           <div className="inline-flex items-center gap-1">
@@ -359,16 +364,17 @@ export function TopBar({
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            disabled={!connected}
-            onClick={() => setConfirmShutdown(true)}
-            aria-label="Apagar servidor local"
-            title="Apagar servidor local"
-            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--critical)] hover:bg-[var(--critical)]/10 disabled:opacity-50 dark:border-red-400/40 dark:bg-[var(--surface)] dark:text-[#F87171]"
-          >
-            <Power size={15} weight="bold" aria-hidden="true" />
-          </button>
+          <Tooltip label="Apagar servidor local" placement="bottom" align="right">
+            <button
+              type="button"
+              disabled={!connected}
+              onClick={() => setConfirmShutdown(true)}
+              aria-label="Apagar servidor local"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--critical)] hover:bg-[var(--critical)]/10 disabled:opacity-50 dark:border-red-400/40 dark:bg-[var(--surface)] dark:text-[#F87171]"
+            >
+              <Power size={15} weight="bold" aria-hidden="true" />
+            </button>
+          </Tooltip>
         )}
       </div>
     </header>

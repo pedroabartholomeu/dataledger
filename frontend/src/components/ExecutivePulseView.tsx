@@ -110,14 +110,14 @@ export function ExecutivePulseView({
   ];
 
   return (
-    <div className="space-y-5">
-      <section className="rounded border border-[var(--border)] bg-[var(--surface)] p-4">
-        <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-3">
+      <section className="rounded border border-[var(--border)] bg-[var(--surface)] p-3">
+        <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
+            <h2 className="font-heading text-sm font-bold text-[var(--text-primary)]">
               Pulso Ejecutivo Privacy Ops (5 pilares)
             </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-[11px] text-[var(--text-secondary)]">
               Resumen determinista transversal · RAT Vivo, Shadow Data, SOC ↔ DPO, DSAR y Proveedores Art. 28
             </p>
           </div>
@@ -140,7 +140,7 @@ export function ExecutivePulseView({
                   type="button"
                   disabled={exportingFormat !== null}
                   onClick={() => void handleExportAnalytics(format)}
-                  className="cursor-pointer rounded px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)] disabled:opacity-50"
+                  className="cursor-pointer rounded px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)] disabled:opacity-50"
                 >
                   {exportingFormat === format ? "..." : label}
                 </button>
@@ -150,9 +150,9 @@ export function ExecutivePulseView({
         </div>
 
         {(analytics?.opinions_risk_assumed_count ?? 0) > 0 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-500/45 bg-amber-500/12 px-3 py-2 text-xs text-amber-900 dark:border-amber-400/45 dark:text-amber-200">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-500/45 bg-amber-500/12 px-2.5 py-1.5 text-xs text-amber-900 dark:border-amber-400/45 dark:text-amber-200">
             <span className="flex items-center gap-1.5">
-              <Warning size={15} className="shrink-0" aria-hidden="true" />
+              <Warning size={14} className="shrink-0" aria-hidden="true" />
               <strong>{analytics?.opinions_risk_assumed_count}</strong> dictamen(es) DPO de riesgo Alto/Crítico han sido rechazados (riesgo asumido por Dirección).
             </span>
             <button
@@ -165,23 +165,23 @@ export function ExecutivePulseView({
           </div>
         )}
 
-        {exportError && <p className="mt-2 text-xs text-[var(--critical)]">{exportError}</p>}
+        {exportError && <p className="mt-1.5 text-xs text-[var(--critical)]">{exportError}</p>}
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
           {pillars.map((pillar) => (
             <button
               key={pillar.key}
               type="button"
               onClick={() => onNavigate(pillar.target)}
-              className="card-interactive cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] p-3 text-left hover:border-[var(--text-primary)]/40"
+              className="card-interactive cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] p-2.5 text-left hover:border-[var(--text-primary)]/40"
             >
-              <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+              <p className="truncate text-[10px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
                 {pillar.label}
               </p>
-              <p className="mt-1 font-heading text-2xl font-bold tabular-nums text-[var(--text-primary)]">
+              <p className="mt-0.5 font-heading text-xl font-bold tabular-nums text-[var(--text-primary)]">
                 {pillar.value}
               </p>
-              <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
+              <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug tabular-nums text-[var(--text-secondary)]">
                 {pillar.detail}
               </p>
             </button>
@@ -189,13 +189,13 @@ export function ExecutivePulseView({
         </div>
       </section>
 
-      <section className="rounded border border-[var(--border)] bg-[var(--surface)] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+      <section className="rounded border border-[var(--border)] bg-[var(--surface)] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
           <div>
-            <h3 className="font-heading text-sm font-bold text-[var(--text-primary)]">
+            <h3 className="font-heading text-xs font-bold text-[var(--text-primary)]">
               Cobertura Multinormativa (5 marcos)
             </h3>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-[11px] text-[var(--text-secondary)]">
               Madurez viva sobre RGPD, LOPDGDD, NIS2, ENS y EU AI Act · Privacy Gate:{" "}
               <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
                 {analytics?.privacy_gate_pending ?? 0}
@@ -220,18 +220,18 @@ export function ExecutivePulseView({
             </button>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {(analytics?.framework_scores ?? []).map((fw) => (
             <button
               key={fw.framework}
               type="button"
               onClick={() => onNavigate("crosswalk")}
-              className="card-interactive cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] p-2.5 text-left hover:border-[var(--text-primary)]/40"
+              className="card-interactive cursor-pointer rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 text-left hover:border-[var(--text-primary)]/40"
             >
               <p className="truncate text-[10px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
                 {fw.label}
               </p>
-              <p className="mt-0.5 font-heading text-lg font-bold tabular-nums text-[var(--text-primary)]">
+              <p className="mt-0.5 font-heading text-base font-bold tabular-nums text-[var(--text-primary)]">
                 <AnimatedNumber value={fw.coverage_pct} format={(v) => `${v.toFixed(1)}%`} />
               </p>
               <div className="mt-1 h-1.5 w-full overflow-hidden rounded bg-[var(--border)]">
@@ -248,52 +248,52 @@ export function ExecutivePulseView({
       <DeadlineRadarCard onNavigate={onNavigate} />
 
       <section className="rounded border border-[var(--border)] bg-[var(--surface)]">
-        <div className="border-b border-[var(--border)] px-4 py-3">
-          <h3 className="font-heading text-sm font-bold text-[var(--text-primary)]">
+        <div className="border-b border-[var(--border)] px-3.5 py-2">
+          <h3 className="font-heading text-xs font-bold text-[var(--text-primary)]">
             Cuellos de botella por departamento
           </h3>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-[11px] text-[var(--text-secondary)]">
             Marcados automáticamente si acumulan vencidas o tiempo medio de resolución superior a 20 días.
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[var(--border)] bg-[var(--bg)] text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
-                <th className="px-4 py-2.5">Departamento</th>
-                <th className="px-4 py-2.5 text-right">Total</th>
-                <th className="px-4 py-2.5 text-right">Abiertas</th>
-                <th className="px-4 py-2.5 text-right">Vencidas</th>
-                <th className="px-4 py-2.5 text-right">Prorrogadas</th>
-                <th className="px-4 py-2.5 text-right">TM resolución</th>
-                <th className="px-4 py-2.5 text-right">SLA</th>
-                <th className="px-4 py-2.5">Estado</th>
+              <tr className="border-b border-[var(--border)] bg-[var(--bg)] text-[10px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+                <th className="px-3 py-1.5">Departamento</th>
+                <th className="px-3 py-1.5 text-right">Total</th>
+                <th className="px-3 py-1.5 text-right">Abiertas</th>
+                <th className="px-3 py-1.5 text-right">Vencidas</th>
+                <th className="px-3 py-1.5 text-right">Prorrogadas</th>
+                <th className="px-3 py-1.5 text-right">TM resolución</th>
+                <th className="px-3 py-1.5 text-right">SLA</th>
+                <th className="px-3 py-1.5">Estado</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {!analytics || analytics.department_bottlenecks.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-5 text-center text-[var(--text-secondary)]">
+                  <td colSpan={8} className="px-3 py-4 text-center text-[var(--text-secondary)]">
                     No hay métricas por departamento todavía.
                   </td>
                 </tr>
               ) : (
                 analytics.department_bottlenecks.map((row) => (
                   <tr key={row.department} className="hover:bg-[var(--bg)]/60">
-                    <td className="px-4 py-2.5 font-medium text-[var(--text-primary)]">
+                    <td className="px-3 py-1.5 font-medium text-[var(--text-primary)]">
                       {row.department}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{row.total_requests}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{row.open_requests}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{row.overdue_count}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{row.extended_count}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">
+                    <td className="px-3 py-1.5 text-right tabular-nums">{row.total_requests}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{row.open_requests}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{row.overdue_count}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{row.extended_count}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">
                       {row.avg_resolution_days === null ? "—" : `${row.avg_resolution_days.toFixed(1)}d`}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">
+                    <td className="px-3 py-1.5 text-right tabular-nums">
                       {row.sla_compliance_pct.toFixed(1)}%
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td className="px-3 py-1.5">
                       {row.is_bottleneck ? (
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge tone="critical">

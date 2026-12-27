@@ -3,9 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { fetchWorkspacesOverview } from "../api/workspacesClient";
 import { AnnualReportAndDiffSection } from "../components/AnnualReportAndDiffSection";
+import { DeadlineRadarCard } from "../components/DeadlineRadarCard";
 import { DpoOpinionsPanel } from "../components/DpoOpinionsPanel";
 import { EvidenceVaultPanel } from "../components/EvidenceVaultPanel";
 import { MultiWorkspacePanel } from "../components/MultiWorkspacePanel";
+import { Tooltip } from "../components/Tooltip";
 import type { DPOOpinion } from "../types/opinions";
 
 const SAMPLE_OPINION: DPOOpinion = {
@@ -82,5 +84,21 @@ describe("DataLedger v8.0.0 — Gobernanza Senior, Bóveda SHA-256 y Modo Consul
     expect(data.total_workspaces).toBe(1);
     expect(spy).toHaveBeenCalledWith(expect.stringContaining("/api/v1/workspaces/overview"));
     spy.mockRestore();
+  });
+
+  it("renderiza Tooltip inferior con z-[9999] y DeadlineRadarCard colapsado por defecto", () => {
+    const tipHtml = renderToStaticMarkup(
+      <Tooltip label="Bloquear sesión" placement="bottom" align="right">
+        <button type="button">Lock</button>
+      </Tooltip>,
+    );
+    expect(tipHtml).toContain("top-[calc(100%+6px)]");
+    expect(tipHtml).toContain("z-[9999]");
+    expect(tipHtml).toContain("right-0");
+
+    const radarHtml = renderToStaticMarkup(<DeadlineRadarCard onNavigate={() => {}} />);
+    expect(radarHtml).toContain('aria-expanded="false"');
+    expect(radarHtml).toContain("Radar de Vencimientos (30 días)");
+    expect(radarHtml).toContain("Exportar .ics");
   });
 });
