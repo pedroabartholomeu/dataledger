@@ -49,3 +49,6 @@ test-results/
 Thumbs.db
 .vscode/
 .idea/
+
+# Estado local de trabajo
+PROJECT_STATUS.md

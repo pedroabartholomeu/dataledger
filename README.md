@@ -182,6 +182,5 @@ python scripts/setup_local_ai.py
 DataLedger es una herramienta técnica de apoyo operativo y gobernanza. Los resultados, evaluaciones de riesgo, estimaciones sancionadoras y borradores documentales generados por la plataforma **no constituyen asesoramiento jurídico** y requieren revisión y validación humana por parte del Delegado de Protección de Datos o del equipo legal competente.
 
 - Seguridad y reporte de vulnerabilidades: [SECURITY.md](SECURITY.md)
-- Historial de cambios: [CHANGELOG.md](CHANGELOG.md)
 - Arquitectura e invariantes de auditoría: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Licencia: [MIT License](LICENSE)
